@@ -92,7 +92,7 @@ class RenderQueue:
     def run_job(
         self,
         job_id: str,
-        renderer: Callable[[CliffordParams], None],
+        renderer: Callable[[CliffordParams, Callable[[float], None] | None], None],
     ) -> None:
         """Execute a render job synchronously."""
         job = self.get(job_id)
@@ -100,8 +100,12 @@ class RenderQueue:
             return
 
         self.update_status(job_id, JobStatus.RUNNING, progress=0.0)
+
+        def _progress(value: float) -> None:
+            self.update_status(job_id, JobStatus.RUNNING, progress=value)
+
         try:
-            renderer(job.params)
+            renderer(job.params, _progress)
             self.update_status(job_id, JobStatus.DONE, progress=1.0)
         except Exception as exc:  # noqa: BLE001
             self.update_status(
