@@ -1,14 +1,14 @@
 """Render job queue backed by SQLite with an in-memory hot cache."""
 
-import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
 from threading import Lock
-from typing import Any
 
 from database import (
     RenderJob as RenderJobRecord,
+)
+from database import (
     create_render_job,
     delete_render_job,
     get_render_job,
