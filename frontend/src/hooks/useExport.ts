@@ -1,5 +1,6 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import type { CliffordParams } from '../lib/types';
+import { toBackendParams } from '../lib/paramConvert';
 
 interface RenderJobStatus {
   jobId: string | null;
@@ -17,15 +18,31 @@ export function useExport() {
     progress: 0,
     error: null,
   });
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const clearPolling = useCallback(() => {
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+      intervalRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      clearPolling();
+    };
+  }, [clearPolling]);
 
   const submitRender = useCallback(async (params: CliffordParams) => {
     setJob({ jobId: null, status: 'queued', progress: 0, error: null });
+    clearPolling();
 
     try {
+      const backendParams = toBackendParams(params);
       const response = await fetch(`${API_BASE}/api/v1/render`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(params),
+        body: JSON.stringify(backendParams),
       });
 
       if (!response.ok) {
@@ -44,14 +61,16 @@ export function useExport() {
         error: err instanceof Error ? err.message : '未知错误',
       }));
     }
-  }, []);
+  }, [clearPolling]);
 
   const pollStatus = useCallback(async (jobId: string) => {
-    const interval = setInterval(async () => {
+    clearPolling();
+
+    intervalRef.current = setInterval(async () => {
       try {
         const response = await fetch(`${API_BASE}/api/v1/render/${jobId}`);
         if (!response.ok) {
-          clearInterval(interval);
+          clearPolling();
           setJob((prev) => ({ ...prev, status: 'failed', error: '查询状态失败' }));
           return;
         }
@@ -70,10 +89,10 @@ export function useExport() {
         }));
 
         if (data.status === 'done' || data.status === 'failed') {
-          clearInterval(interval);
+          clearPolling();
         }
       } catch (err) {
-        clearInterval(interval);
+        clearPolling();
         setJob((prev) => ({
           ...prev,
           status: 'failed',
@@ -81,7 +100,7 @@ export function useExport() {
         }));
       }
     }, 1000);
-  }, []);
+  }, [clearPolling]);
 
   const downloadUrl = job.jobId && job.status === 'done'
     ? `${API_BASE}/api/v1/render/${job.jobId}/download`
