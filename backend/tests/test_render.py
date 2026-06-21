@@ -15,7 +15,7 @@ def test_submit_render_returns_job(client: TestClient) -> None:
         "render": {"iterations": 1_000, "width": 64, "height": 64},
     }
 
-    with patch("routers.render._execute_render"):
+    with patch("routers.render.render_queue.run_job"):
         response = client.post("/api/v1/render", json=payload)
 
     assert response.status_code == 200
@@ -39,7 +39,7 @@ def test_download_render_not_done(client: TestClient) -> None:
         "render": {"iterations": 1_000, "width": 64, "height": 64},
     }
 
-    with patch("routers.render._execute_render"):
+    with patch("routers.render.render_queue.run_job"):
         submit_response = client.post("/api/v1/render", json=payload)
         job_id = submit_response.json()["job_id"]
 
@@ -56,7 +56,7 @@ def test_delete_render(client: TestClient) -> None:
         "render": {"iterations": 1_000, "width": 64, "height": 64},
     }
 
-    with patch("routers.render._execute_render"):
+    with patch("routers.render.render_queue.run_job"):
         submit_response = client.post("/api/v1/render", json=payload)
         job_id = submit_response.json()["job_id"]
 
@@ -88,3 +88,27 @@ def test_render_queue_lifecycle() -> None:
 
     render_queue.delete(job.id)
     assert render_queue.get(job.id) is None
+
+
+def test_submit_render_persists_to_database(client: TestClient) -> None:
+    """Submitting a render job writes a record to the database."""
+    from database import get_render_job
+
+    payload = {
+        "family": "clifford",
+        "version": "1.0.0",
+        "equations": {"a": -1.4, "b": 1.6, "c": 1.0, "d": 0.7},
+        "render": {"iterations": 1_000, "width": 64, "height": 64},
+    }
+
+    with patch("routers.render.render_queue.run_job"):
+        response = client.post("/api/v1/render", json=payload)
+
+    job_id = response.json()["job_id"]
+    from database import _SessionLocal
+
+    with _SessionLocal() as session:
+        record = get_render_job(session, job_id)
+        assert record is not None
+        assert record.status == "queued"
+        assert record.params["family"] == "clifford"
