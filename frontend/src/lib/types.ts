@@ -14,6 +14,7 @@ export interface RenderSettings {
   offsetY: number;
   gamma: number;
   exposure: number;
+  format: 'tiff' | 'png';
 }
 
 export interface PreviewSettings {
