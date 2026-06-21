@@ -46,9 +46,10 @@ def test_numba_import_branch() -> None:
         hist = mod._render_histogram_numba(
             -1.4, 1.6, 1.0, 0.7,
             32, 32,
-            100, 5,
+            100, 0, 5,
             1.0, 0.0, 0.0,
             seeds,
+            None,
         )
         assert hist.shape == (32, 32)
         assert hist.dtype == np.uint32
