@@ -1,0 +1,72 @@
+"""Test to cover offline.py numba branch by mocking numba at import time."""
+
+import sys
+import types
+
+import numpy as np
+
+
+def _make_fake_numba():
+    """Create a fake numba module with njit and prange."""
+    fake_numba = types.ModuleType("numba")
+
+    def njit(*args, **kwargs):
+        if len(args) == 1 and callable(args[0]):
+            return args[0]
+        def decorator(fn):
+            return fn
+        return decorator
+
+    fake_numba.njit = njit
+    fake_numba.prange = range
+    return fake_numba
+
+
+def test_numba_import_branch() -> None:
+    """Re-import offline.py with fake numba to execute lines 14, 80-123."""
+    fake_numba = _make_fake_numba()
+    original_numba = sys.modules.get("numba")
+
+    sys.modules["numba"] = fake_numba
+    try:
+        if "modules.clifford.offline" in sys.modules:
+            del sys.modules["modules.clifford.offline"]
+        if "modules.clifford" in sys.modules:
+            del sys.modules["modules.clifford"]
+        if "modules" in sys.modules:
+            del sys.modules["modules"]
+
+        import modules.clifford.offline as mod
+
+        assert mod._HAS_NUMBA is True
+        assert hasattr(mod, "_clifford_step_numba")
+        assert hasattr(mod, "_render_histogram_numba")
+
+        seeds = np.random.default_rng(42).uniform(-1.0, 1.0, size=(100, 2)).astype(np.float64)
+        hist = mod._render_histogram_numba(
+            -1.4, 1.6, 1.0, 0.7,
+            32, 32,
+            100, 5,
+            1.0, 0.0, 0.0,
+            seeds,
+        )
+        assert hist.shape == (32, 32)
+        assert hist.dtype == np.uint32
+        assert np.sum(hist) > 0
+
+    finally:
+        if "modules.clifford.offline" in sys.modules:
+            del sys.modules["modules.clifford.offline"]
+        if "modules.clifford" in sys.modules:
+            del sys.modules["modules.clifford"]
+        if "modules" in sys.modules:
+            del sys.modules["modules"]
+
+        if original_numba is not None:
+            sys.modules["numba"] = original_numba
+        elif "numba" in sys.modules:
+            del sys.modules["numba"]
+
+        if "modules.clifford.offline" not in sys.modules:
+            import modules.clifford.offline as restored
+            assert restored._HAS_NUMBA is False
