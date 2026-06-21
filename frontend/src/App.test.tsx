@@ -26,12 +26,17 @@ describe('App', () => {
     render(<App />);
     expect(screen.getByText('输出控制')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '导出 TIFF' })).toBeInTheDocument();
+    expect(screen.getByLabelText('导出格式')).toBeInTheDocument();
   });
 
   it('renders candidate section', () => {
     render(<App />);
     expect(screen.getByText('候选方案')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '收藏当前' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '同步到服务器' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '从服务器加载' })).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('预设名称')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '保存为预设' })).toBeInTheDocument();
   });
 
   it('renders color controls', () => {
