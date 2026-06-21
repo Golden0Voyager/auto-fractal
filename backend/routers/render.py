@@ -92,10 +92,7 @@ async def download_render(job_id: str) -> Any:
     if not path.exists():
         raise HTTPException(status_code=404, detail="Output file not found")
 
-    if path.suffix == ".png":
-        media_type = "image/png"
-    else:
-        media_type = "image/tiff"
+    media_type = "image/png" if path.suffix == ".png" else "image/tiff"
 
     return FileResponse(
         path,
