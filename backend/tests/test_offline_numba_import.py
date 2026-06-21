@@ -56,18 +56,18 @@ def test_numba_import_branch() -> None:
         assert np.sum(hist) > 0
 
     finally:
-        if "modules.clifford.offline" in sys.modules:
-            del sys.modules["modules.clifford.offline"]
-        if "modules.clifford" in sys.modules:
-            del sys.modules["modules.clifford"]
-        if "modules" in sys.modules:
-            del sys.modules["modules"]
+        for key in ("modules.clifford.offline", "modules.clifford", "modules"):
+            sys.modules.pop(key, None)
 
+        # Verify the no-numba fallback branch by re-importing while numba is absent.
+        sys.modules.pop("numba", None)
+        import modules.clifford.offline as restored
+        assert restored._HAS_NUMBA is False
+
+        # Restore the real numba state so subsequent tests see the same environment.
         if original_numba is not None:
             sys.modules["numba"] = original_numba
-        elif "numba" in sys.modules:
-            del sys.modules["numba"]
-
-        if "modules.clifford.offline" not in sys.modules:
-            import modules.clifford.offline as restored
-            assert restored._HAS_NUMBA is False
+        for key in ("modules.clifford.offline", "modules.clifford", "modules"):
+            sys.modules.pop(key, None)
+        import modules.clifford.offline as final_mod
+        assert final_mod._HAS_NUMBA is (original_numba is not None)
