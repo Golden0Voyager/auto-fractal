@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { CliffordParams } from '../../lib/types';
 import { useExport } from '../../hooks/useExport';
+import { usePresets } from '../../hooks/usePresets';
 import { DEFAULT_PARAMS, setParamValue } from '../../lib/paramBridge';
 
 interface Candidate {
@@ -18,6 +19,16 @@ interface RightPanelProps {
 
 export function RightPanel({ params, onChange }: RightPanelProps) {
   const { job, submitRender, downloadUrl } = useExport();
+  const {
+    serverPresets,
+    loading: presetsLoading,
+    error: presetsError,
+    saveToServer,
+    loadFromServer,
+    deleteFromServer,
+    syncToServer,
+    clearError,
+  } = usePresets();
 
   const [candidates, setCandidates] = useState<Candidate[]>(() => {
     try {
@@ -27,6 +38,7 @@ export function RightPanel({ params, onChange }: RightPanelProps) {
       return [];
     }
   });
+  const [presetName, setPresetName] = useState('');
 
   useEffect(() => {
     try {
@@ -56,6 +68,24 @@ export function RightPanel({ params, onChange }: RightPanelProps) {
   const deleteCandidate = (id: string) => {
     setCandidates((prev) => prev.filter((candidate) => candidate.id !== id));
   };
+
+  const handleSyncToServer = async () => {
+    clearError();
+    const payload = candidates.map((candidate, index) => ({
+      params: candidate.params,
+      name: `候选 ${index + 1}`,
+    }));
+    await syncToServer(payload);
+  };
+
+  const handleSavePreset = async () => {
+    clearError();
+    const name = presetName.trim() || '未命名预设';
+    await saveToServer(params, name);
+    setPresetName('');
+  };
+
+  const formatLabel = params.render.format === 'png' ? 'PNG' : 'TIFF';
 
   const formatTime = (iso: string) => {
     const date = new Date(iso);
@@ -127,6 +157,23 @@ export function RightPanel({ params, onChange }: RightPanelProps) {
             className="setting-input"
           />
         </div>
+        <div className="setting-row">
+          <label htmlFor="output-format">导出格式</label>
+          <select
+            id="output-format"
+            value={params.render.format}
+            onChange={(event) =>
+              updateParam(
+                'render.format',
+                event.target.value as CliffordParams['render']['format']
+              )
+            }
+            className="setting-input"
+          >
+            <option value="tiff">TIFF</option>
+            <option value="png">PNG</option>
+          </select>
+        </div>
       </div>
 
       <button
@@ -137,16 +184,21 @@ export function RightPanel({ params, onChange }: RightPanelProps) {
       >
         {job.status === 'queued' || job.status === 'running'
           ? '渲染中...'
-          : '导出 TIFF'}
+          : `导出 ${formatLabel}`}
       </button>
 
       {job.status !== 'idle' && (
         <div className="job-status">
           <div>状态: {job.status}</div>
+          {job.status === 'running' && (
+            <div className="job-progress">
+              进度: {Math.round(job.progress * 100)}%
+            </div>
+          )}
           {job.error && <div className="job-error">{job.error}</div>}
           {downloadUrl && (
             <a href={downloadUrl} download className="download-link">
-              下载 TIFF
+              下载 {formatLabel}
             </a>
           )}
         </div>
@@ -161,6 +213,78 @@ export function RightPanel({ params, onChange }: RightPanelProps) {
         >
           收藏当前
         </button>
+
+        <div className="preset-sync-row">
+          <button
+            type="button"
+            className="candidate-sync-button"
+            onClick={handleSyncToServer}
+            disabled={presetsLoading || candidates.length === 0}
+          >
+            同步到服务器
+          </button>
+          <button
+            type="button"
+            className="candidate-load-button"
+            onClick={() => {
+              clearError();
+              loadFromServer();
+            }}
+            disabled={presetsLoading}
+          >
+            从服务器加载
+          </button>
+        </div>
+
+        {presetsError && <div className="preset-error">{presetsError}</div>}
+
+        <div className="preset-save-row">
+          <input
+            type="text"
+            placeholder="预设名称"
+            value={presetName}
+            onChange={(event) => setPresetName(event.target.value)}
+            className="preset-name-input"
+          />
+          <button
+            type="button"
+            className="preset-save-button"
+            onClick={handleSavePreset}
+            disabled={presetsLoading}
+          >
+            保存为预设
+          </button>
+        </div>
+
+        {serverPresets.length > 0 && (
+          <div className="server-presets">
+            <h3>服务端预设</h3>
+            <ul className="preset-list">
+              {serverPresets.map((preset) => (
+                <li key={preset.id} className="preset-item">
+                  <span className="preset-name">{preset.name}</span>
+                  <div className="preset-actions">
+                    <button
+                      type="button"
+                      className="preset-apply-button"
+                      onClick={() => applyCandidate({ id: preset.id, params: preset.params, createdAt: preset.createdAt })}
+                    >
+                      应用
+                    </button>
+                    <button
+                      type="button"
+                      className="preset-delete-button"
+                      onClick={() => deleteFromServer(preset.id)}
+                    >
+                      删除
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         {candidates.length === 0 ? (
           <div className="candidate-empty">暂无候选方案</div>
         ) : (
