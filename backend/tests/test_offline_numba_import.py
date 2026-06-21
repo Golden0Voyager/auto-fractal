@@ -22,6 +22,13 @@ def _make_fake_numba():
     return fake_numba
 
 
+class _MissingNumba(types.ModuleType):
+    """Stand-in for numba that makes ``from numba import ...`` fail."""
+
+    def __getattr__(self, name: str) -> None:
+        raise ImportError(f"cannot import name '{name}' from 'numba'")
+
+
 def test_numba_import_branch() -> None:
     """Re-import offline.py with fake numba to execute lines 14, 80-123."""
     fake_numba = _make_fake_numba()
@@ -59,14 +66,16 @@ def test_numba_import_branch() -> None:
         for key in ("modules.clifford.offline", "modules.clifford", "modules"):
             sys.modules.pop(key, None)
 
-        # Verify the no-numba fallback branch by re-importing while numba is absent.
-        sys.modules.pop("numba", None)
+        # Verify the no-numba fallback branch by making numba imports fail.
+        sys.modules["numba"] = _MissingNumba("numba")
         import modules.clifford.offline as restored
         assert restored._HAS_NUMBA is False
 
         # Restore the real numba state so subsequent tests see the same environment.
         if original_numba is not None:
             sys.modules["numba"] = original_numba
+        else:
+            sys.modules.pop("numba", None)
         for key in ("modules.clifford.offline", "modules.clifford", "modules"):
             sys.modules.pop(key, None)
         import modules.clifford.offline as final_mod
