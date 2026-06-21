@@ -1,0 +1,90 @@
+"""Tests for the render API endpoints."""
+
+from unittest.mock import patch
+
+from fastapi.testclient import TestClient
+from services.queue import render_queue
+
+
+def test_submit_render_returns_job(client: TestClient) -> None:
+    """Submitting a render job returns a job ID and queued status."""
+    payload = {
+        "family": "clifford",
+        "version": "1.0.0",
+        "equations": {"a": -1.4, "b": 1.6, "c": 1.0, "d": 0.7},
+        "render": {"iterations": 1_000, "width": 64, "height": 64},
+    }
+
+    with patch("routers.render._execute_render"):
+        response = client.post("/api/v1/render", json=payload)
+
+    assert response.status_code == 200
+    data = response.json()
+    assert "job_id" in data
+    assert data["status"] == "queued"
+
+
+def test_get_render_status_not_found(client: TestClient) -> None:
+    """Requesting a missing render job returns 404."""
+    response = client.get("/api/v1/render/non-existent-id")
+    assert response.status_code == 404
+
+
+def test_download_render_not_done(client: TestClient) -> None:
+    """Downloading an incomplete job returns 400."""
+    payload = {
+        "family": "clifford",
+        "version": "1.0.0",
+        "equations": {"a": -1.4, "b": 1.6, "c": 1.0, "d": 0.7},
+        "render": {"iterations": 1_000, "width": 64, "height": 64},
+    }
+
+    with patch("routers.render._execute_render"):
+        submit_response = client.post("/api/v1/render", json=payload)
+        job_id = submit_response.json()["job_id"]
+
+    download_response = client.get(f"/api/v1/render/{job_id}/download")
+    assert download_response.status_code == 400
+
+
+def test_delete_render(client: TestClient) -> None:
+    """Deleting a render job removes it."""
+    payload = {
+        "family": "clifford",
+        "version": "1.0.0",
+        "equations": {"a": -1.4, "b": 1.6, "c": 1.0, "d": 0.7},
+        "render": {"iterations": 1_000, "width": 64, "height": 64},
+    }
+
+    with patch("routers.render._execute_render"):
+        submit_response = client.post("/api/v1/render", json=payload)
+        job_id = submit_response.json()["job_id"]
+
+    delete_response = client.delete(f"/api/v1/render/{job_id}")
+    assert delete_response.status_code == 200
+    assert delete_response.json() == {"deleted": True}
+
+    get_response = client.get(f"/api/v1/render/{job_id}")
+    assert get_response.status_code == 404
+
+
+def test_render_queue_lifecycle() -> None:
+    """Render queue tracks job state correctly."""
+    from models.schemas import CliffordParams
+    from services.queue import JobStatus
+
+    params = CliffordParams(
+        equations={"a": -1.4, "b": 1.6, "c": 1.0, "d": 0.7},
+        render={"iterations": 1_000, "width": 64, "height": 64},
+    )
+
+    job = render_queue.submit(params)
+    assert job.status == JobStatus.QUEUED
+
+    updated = render_queue.update_status(job.id, JobStatus.RUNNING, progress=0.5)
+    assert updated is not None
+    assert updated.status == JobStatus.RUNNING
+    assert updated.progress == 0.5
+
+    render_queue.delete(job.id)
+    assert render_queue.get(job.id) is None
