@@ -6,11 +6,11 @@ from fastapi.testclient import TestClient
 
 @pytest.fixture
 def db_path(tmp_path):
-    """Create a temporary database path and initialize it."""
+    """Configure the application to use a temporary database."""
     path = tmp_path / "test.db"
-    from database import init_database
+    from config import settings
 
-    init_database(str(path))
+    settings.database_url = f"sqlite:///{path}"
     return path
 
 

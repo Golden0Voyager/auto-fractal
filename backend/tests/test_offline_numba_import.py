@@ -22,6 +22,13 @@ def _make_fake_numba():
     return fake_numba
 
 
+class _MissingNumba(types.ModuleType):
+    """Stand-in for numba that makes ``from numba import ...`` fail."""
+
+    def __getattr__(self, name: str) -> None:
+        raise ImportError(f"cannot import name '{name}' from 'numba'")
+
+
 def test_numba_import_branch() -> None:
     """Re-import offline.py with fake numba to execute lines 14, 80-123."""
     fake_numba = _make_fake_numba()
@@ -46,27 +53,30 @@ def test_numba_import_branch() -> None:
         hist = mod._render_histogram_numba(
             -1.4, 1.6, 1.0, 0.7,
             32, 32,
-            100, 5,
+            100, 0, 5,
             1.0, 0.0, 0.0,
             seeds,
+            None,
         )
         assert hist.shape == (32, 32)
         assert hist.dtype == np.uint32
         assert np.sum(hist) > 0
 
     finally:
-        if "modules.clifford.offline" in sys.modules:
-            del sys.modules["modules.clifford.offline"]
-        if "modules.clifford" in sys.modules:
-            del sys.modules["modules.clifford"]
-        if "modules" in sys.modules:
-            del sys.modules["modules"]
+        for key in ("modules.clifford.offline", "modules.clifford", "modules"):
+            sys.modules.pop(key, None)
 
+        # Verify the no-numba fallback branch by making numba imports fail.
+        sys.modules["numba"] = _MissingNumba("numba")
+        import modules.clifford.offline as restored
+        assert restored._HAS_NUMBA is False
+
+        # Restore the real numba state so subsequent tests see the same environment.
         if original_numba is not None:
             sys.modules["numba"] = original_numba
-        elif "numba" in sys.modules:
-            del sys.modules["numba"]
-
-        if "modules.clifford.offline" not in sys.modules:
-            import modules.clifford.offline as restored
-            assert restored._HAS_NUMBA is False
+        else:
+            sys.modules.pop("numba", None)
+        for key in ("modules.clifford.offline", "modules.clifford", "modules"):
+            sys.modules.pop(key, None)
+        import modules.clifford.offline as final_mod
+        assert final_mod._HAS_NUMBA is (original_numba is not None)

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import {
   ACCUMULATION_FRAGMENT_SHADER,
   DISPLAY_FRAGMENT_SHADER,
@@ -17,6 +17,14 @@ import type { CliffordParams } from '../../lib/types';
 interface WebGLCanvasProps {
   params: CliffordParams;
   className?: string;
+}
+
+/** Schedule a state update outside the current render/effect cycle. */
+function scheduleStateUpdate<T>(
+  setter: Dispatch<SetStateAction<T>>,
+  value: T
+) {
+  setTimeout(() => setter(value), 0);
 }
 
 const PALETTE_INDEX: Record<CliffordParams['color']['palette'], number> = {
@@ -67,7 +75,9 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
   const [error, setError] = useState<string | null>(null);
   const [fallback, setFallback] = useState(false);
 
-  paramsRef.current = params;
+  useEffect(() => {
+    paramsRef.current = params;
+  }, [params]);
 
   const getParamsSignature = (p: CliffordParams) =>
     JSON.stringify({
@@ -313,10 +323,10 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
         message.toLowerCase().includes('framebuffer')
       ) {
         console.warn('Float FBO unavailable, falling back to single-pass preview:', err);
-        setFallback(true);
+        scheduleStateUpdate<boolean>(setFallback, true);
       } else {
         console.error('WebGL preview setup failed:', err);
-        setError(message);
+        scheduleStateUpdate<string | null>(setError, message);
         return;
       }
     }
@@ -467,7 +477,7 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       console.error('Fallback preview setup failed:', err);
-      setError(message);
+      scheduleStateUpdate<string | null>(setError, message);
     }
   }, [fallback]);
 

@@ -7,12 +7,14 @@ from database import init_database
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from routers import params_router, render_router
+from services.queue import render_queue
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):  # noqa: ARG001
     """Application lifespan manager."""
     init_database()
+    render_queue.recover_jobs()
     yield
 
 

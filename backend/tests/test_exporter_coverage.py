@@ -6,7 +6,8 @@ from unittest.mock import patch
 import numpy as np
 import tifffile
 from models.schemas import CliffordParams
-from services.exporter import _apply_palette, export_tiff
+from PIL import Image
+from services.exporter import _apply_palette, export_png, export_tiff
 
 
 def _make_intensity() -> np.ndarray:
@@ -119,3 +120,18 @@ def test_export_tiff_no_icc_profile(tmp_path: Path) -> None:
     with tifffile.TiffFile(result) as tif:
         tags = tif.pages[0].tags
         assert 34675 not in {tag.code for tag in tags.values()}
+
+
+def test_export_png_creates_valid_file(tmp_path: Path) -> None:
+    """PNG export produces an 8-bit RGB file."""
+    intensity = _make_intensity()
+    params = _make_params()
+    output = tmp_path / "output.png"
+
+    result = export_png(intensity, params, output)
+
+    assert result.exists()
+    with Image.open(result) as image:
+        assert image.format == "PNG"
+        assert image.mode == "RGB"
+        assert image.size == (32, 32)

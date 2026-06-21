@@ -1,14 +1,20 @@
 """Image export service for gallery-quality TIFF output."""
 
 from pathlib import Path
+from typing import Literal
 
 import numpy as np
 import tifffile
 from models.schemas import CliffordParams
+from PIL import Image
 
 # Adobe RGB (1998) profile bytes in compressed form are large; we embed an
 # optional external profile file so the project can stay lightweight.
 ADOBE_RGB_PROFILE_PATH = Path(__file__).parent.parent.parent / "assets" / "AdobeRGB1998.icc"
+
+
+ExportFormat = Literal["tiff", "png"]
+
 
 
 def _apply_palette(
@@ -89,4 +95,33 @@ def export_tiff(
         metadata=metadata,
         extratags=extratags,
     )
+    return output_path
+
+
+def export_png(
+    intensity: np.ndarray,
+    params: CliffordParams,
+    output_path: Path,
+) -> Path:
+    """Export an 8-bit sRGB PNG file.
+
+    Args:
+        intensity: Grayscale intensity array in [0, 1].
+        params: Canonical Clifford parameters (used for palette/background).
+        output_path: Destination file path.
+
+    Returns:
+        The output file path.
+    """
+    rgb = _apply_palette(
+        intensity,
+        params.color.palette,
+        params.color.background,
+    )
+
+    uint8 = (np.clip(rgb, 0.0, 1.0) * 255.0).astype(np.uint8)
+    image = Image.fromarray(uint8)
+
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    image.save(output_path, format="PNG")
     return output_path

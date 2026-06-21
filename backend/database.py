@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from config import settings
-from sqlalchemy import JSON, Column, DateTime, String, create_engine
+from sqlalchemy import JSON, Column, DateTime, Float, String, create_engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 
@@ -38,7 +38,7 @@ class RenderJob(Base):
     params = Column(JSON, nullable=False)
     output_path = Column(String, nullable=True)
     error_message = Column(String, nullable=True)
-    progress = Column(JSON, nullable=True)
+    progress = Column(Float, nullable=True, default=0.0)
     created_at = Column(DateTime, default=lambda: datetime.now(UTC))
     updated_at = Column(DateTime, default=lambda: datetime.now(UTC))
 
@@ -108,3 +108,60 @@ def delete_preset(session: Session, preset_id: str) -> bool:
     session.delete(preset)
     session.commit()
     return True
+
+
+def create_render_job(session: Session, params: dict[str, Any]) -> RenderJob:
+    """Create a new render job record."""
+    job = RenderJob(status="queued", params=params, progress=0.0)
+    session.add(job)
+    session.commit()
+    session.refresh(job)
+    return job
+
+
+def get_render_job(session: Session, job_id: str) -> RenderJob | None:
+    """Retrieve a render job by ID."""
+    return session.query(RenderJob).filter(RenderJob.id == job_id).first()
+
+
+def update_render_job(
+    session: Session,
+    job_id: str,
+    status: str | None = None,
+    output_path: str | None = None,
+    error_message: str | None = None,
+    progress: float | None = None,
+) -> RenderJob | None:
+    """Update a render job's mutable fields and refresh updated_at."""
+    job = get_render_job(session, job_id)
+    if job is None:
+        return None
+
+    if status is not None:
+        job.status = status
+    if output_path is not None:
+        job.output_path = output_path
+    if error_message is not None:
+        job.error_message = error_message
+    if progress is not None:
+        job.progress = progress
+    job.updated_at = datetime.now(UTC)
+
+    session.commit()
+    session.refresh(job)
+    return job
+
+
+def delete_render_job(session: Session, job_id: str) -> bool:
+    """Delete a render job by ID."""
+    job = get_render_job(session, job_id)
+    if job is None:
+        return False
+    session.delete(job)
+    session.commit()
+    return True
+
+
+def list_render_jobs(session: Session) -> list[RenderJob]:
+    """List all render jobs ordered by creation time descending."""
+    return session.query(RenderJob).order_by(RenderJob.created_at.desc()).all()

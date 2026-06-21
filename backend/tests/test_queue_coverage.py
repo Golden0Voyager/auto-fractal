@@ -1,7 +1,7 @@
 """Supplementary tests for queue.py to improve coverage."""
 
 import threading
-from unittest.mock import MagicMock
+from unittest.mock import ANY, MagicMock
 
 from models.schemas import CliffordParams
 from services.queue import JobStatus, RenderJob, RenderQueue
@@ -90,7 +90,7 @@ def test_run_job_success() -> None:
     renderer = MagicMock()
     queue.run_job(job.id, renderer)
 
-    renderer.assert_called_once_with(job.params)
+    renderer.assert_called_once_with(job.params, ANY)
     updated = queue.get(job.id)
     assert updated is not None
     assert updated.status == JobStatus.DONE
