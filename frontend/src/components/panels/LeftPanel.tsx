@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { GeneEditor } from '../ui/GeneEditor';
 import { NumberSlider } from '../ui/NumberSlider';
 import { Slider } from '../ui/Slider';
@@ -38,6 +38,7 @@ export function LeftPanel({ params, onChange }: LeftPanelProps) {
   const sliderValues = paramsToSliderValues(params);
   const defaultSliderValues = paramsToSliderValues(DEFAULT_PARAMS);
   const previousParamsRef = useRef<CliffordParams | null>(null);
+  const [canUndo, setCanUndo] = useState(false);
 
   const handleSliderChange = (name: string, value: number) => {
     const mapping = SENSORY_MAPPINGS.find((m) => m.name === name);
@@ -51,12 +52,15 @@ export function LeftPanel({ params, onChange }: LeftPanelProps) {
 
   const handleRandomize = () => {
     previousParamsRef.current = params;
+    setCanUndo(true);
     onChange(randomizeParams(params));
   };
 
   const handleUndo = () => {
     if (previousParamsRef.current) {
       onChange(previousParamsRef.current);
+      previousParamsRef.current = null;
+      setCanUndo(false);
     }
   };
 
@@ -100,7 +104,7 @@ export function LeftPanel({ params, onChange }: LeftPanelProps) {
               type="button"
               className="undo-button"
               onClick={handleUndo}
-              disabled={!previousParamsRef.current}
+              disabled={!canUndo}
             >
               撤销
             </button>
