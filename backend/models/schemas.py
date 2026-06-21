@@ -25,6 +25,7 @@ class RenderSettings(BaseModel):
     offset_y: float = Field(default=0.0)
     gamma: float = Field(ge=0.1, le=5.0, default=1.0)
     exposure: float = Field(ge=0.1, le=10.0, default=1.0)
+    format: Literal["tiff", "png"] = Field(default="tiff")
 
 
 class ColorSettings(BaseModel):
