@@ -18,6 +18,7 @@ export const DEFAULT_PARAMS: CliffordParams = {
     offsetY: 0.0,
     gamma: 1.0,
     exposure: 1.0,
+    format: 'tiff',
   },
   preview: {
     density: 1.0,
