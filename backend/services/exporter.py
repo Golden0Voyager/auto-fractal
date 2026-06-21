@@ -1,7 +1,6 @@
 """Image export service for gallery-quality TIFF output."""
 
 from pathlib import Path
-
 from typing import Literal
 
 import numpy as np
