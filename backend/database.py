@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from config import settings
-from sqlalchemy import Float, JSON, Column, DateTime, String, create_engine
+from sqlalchemy import JSON, Column, DateTime, Float, String, create_engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 
