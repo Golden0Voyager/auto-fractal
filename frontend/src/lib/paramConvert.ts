@@ -11,24 +11,34 @@ const DEFAULT_BLEND_MODE: ColorSettings['blendMode'] = 'normal';
 
 const DEFAULT_FORMAT: RenderSettings['format'] = 'tiff';
 
+/** Return a shallow copy of `obj` without the listed keys. */
+function omit<T extends Record<string, unknown>, K extends keyof T>(
+  obj: T,
+  ...keys: K[]
+): Omit<T, K> {
+  const copy = { ...obj };
+  for (const key of keys) {
+    delete copy[key];
+  }
+  return copy;
+}
+
 /**
  * Convert frontend CliffordParams to backend-compatible format.
  * - offsetX → offset_x, offsetY → offset_y
  * - Strips frontend-only fields (preview, color.foreground, color.blendMode)
  */
 export function toBackendParams(params: CliffordParams): Record<string, unknown> {
-  const { render, color, preview: _preview, ...rest } = params;
-  const { offsetX, offsetY, ...renderRest } = render;
-  const { foreground: _foreground, blendMode: _blendMode, ...colorRest } = color;
-
   return {
-    ...rest,
+    family: params.family,
+    version: params.version,
+    equations: params.equations,
     render: {
-      ...renderRest,
-      offset_x: offsetX,
-      offset_y: offsetY,
+      ...omit(params.render as unknown as Record<string, unknown>, 'offsetX', 'offsetY'),
+      offset_x: params.render.offsetX,
+      offset_y: params.render.offsetY,
     },
-    color: colorRest,
+    color: omit(params.color as unknown as Record<string, unknown>, 'foreground', 'blendMode'),
   };
 }
 
