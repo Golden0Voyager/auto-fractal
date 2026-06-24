@@ -48,6 +48,10 @@ export function RightPanel({ params, onChange }: RightPanelProps) {
     }
   }, [candidates]);
 
+  useEffect(() => {
+    loadFromServer();
+  }, [loadFromServer]);
+
   const updateParam = <T, >(path: string, value: T) => {
     onChange(setParamValue(params, path, value));
   };

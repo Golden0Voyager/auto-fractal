@@ -1,10 +1,30 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import {
-  ACCUMULATION_FRAGMENT_SHADER,
+  ACCUMULATION_FRAGMENT_SHADER as CLIFFORD_ACCUMULATION,
   DISPLAY_FRAGMENT_SHADER,
-  SINGLE_PASS_FRAGMENT_SHADER,
+  SINGLE_PASS_FRAGMENT_SHADER as CLIFFORD_SINGLE_PASS,
   VERTEX_SHADER,
 } from '../../lib/webgl/clifford.glsl';
+import {
+  ACCUMULATION_FRAGMENT_SHADER as DEJONG_ACCUMULATION,
+  SINGLE_PASS_FRAGMENT_SHADER as DEJONG_SINGLE_PASS,
+} from '../../lib/webgl/dejong.glsl';
+import {
+  ACCUMULATION_FRAGMENT_SHADER as SVENSSON_ACCUMULATION,
+  SINGLE_PASS_FRAGMENT_SHADER as SVENSSON_SINGLE_PASS,
+} from '../../lib/webgl/svensson.glsl';
+import {
+  ACCUMULATION_FRAGMENT_SHADER as GUMOWSKIMIRA_ACCUMULATION,
+  SINGLE_PASS_FRAGMENT_SHADER as GUMOWSKIMIRA_SINGLE_PASS,
+} from '../../lib/webgl/gumowskimira.glsl';
+import {
+  ACCUMULATION_FRAGMENT_SHADER as HOPALONG_ACCUMULATION,
+  SINGLE_PASS_FRAGMENT_SHADER as HOPALONG_SINGLE_PASS,
+} from '../../lib/webgl/hopalong.glsl';
+import {
+  ACCUMULATION_FRAGMENT_SHADER as IKEDA_ACCUMULATION,
+  SINGLE_PASS_FRAGMENT_SHADER as IKEDA_SINGLE_PASS,
+} from '../../lib/webgl/ikeda.glsl';
 import {
   bindTextureUnit,
   createFloatTexture,
@@ -44,6 +64,11 @@ const BLEND_MODE_INDEX: Record<CliffordParams['color']['blendMode'], number> = {
   invert: 5,
 };
 
+const SPLAT_MODE_INDEX: Record<CliffordParams['render']['splatMode'], number> = {
+  gaussian: 0,
+  binning: 1,
+};
+
 // Limit internal rendering resolution so the fallback single-pass preview
 // stays responsive on large monitors.
 const MAX_PREVIEW_PIXELS = 1024;
@@ -59,12 +84,12 @@ function getPreviewIterations(renderIterations: number, max: number): number {
 export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const glRef = useRef<WebGL2RenderingContext | null>(null);
-  const accumulationProgramRef = useRef<WebGLProgram | null>(null);
+  const accumulationProgramsRef = useRef<Record<string, WebGLProgram> | null>(null);
   const displayProgramRef = useRef<WebGLProgram | null>(null);
-  const singlePassProgramRef = useRef<WebGLProgram | null>(null);
-  const accumulationUniformsRef = useRef<Record<string, WebGLUniformLocation | null>>({});
+  const singlePassProgramsRef = useRef<Record<string, WebGLProgram> | null>(null);
+  const accumulationUniformsDictRef = useRef<Record<string, Record<string, WebGLUniformLocation | null>>>({});
   const displayUniformsRef = useRef<Record<string, WebGLUniformLocation | null>>({});
-  const singlePassUniformsRef = useRef<Record<string, WebGLUniformLocation | null>>({});
+  const singlePassUniformsDictRef = useRef<Record<string, Record<string, WebGLUniformLocation | null>>>({});
   const quadRef = useRef<ReturnType<typeof createScreenQuad> | null>(null);
   const fboRef = useRef<{ texture: WebGLTexture; framebuffer: WebGLFramebuffer } | null>(null);
   const animationRef = useRef<number | null>(null);
@@ -81,11 +106,13 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
 
   const getParamsSignature = (p: CliffordParams) =>
     JSON.stringify({
+      family: p.family,
       equations: p.equations,
       render: {
         zoom: p.render.zoom,
         offsetX: p.render.offsetX,
         offsetY: p.render.offsetY,
+        splatMode: p.render.splatMode,
       },
       preview: {
         density: p.preview.density,
@@ -110,13 +137,6 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
     try {
       quadRef.current = createScreenQuad(gl);
 
-      // Try the high-quality accumulation pipeline first.
-      const accumulationProgram = createProgram(
-        gl,
-        VERTEX_SHADER,
-        ACCUMULATION_FRAGMENT_SHADER,
-        { a_position: 0, a_uv: 1 }
-      ).program;
       const displayProgram = createProgram(
         gl,
         VERTEX_SHADER,
@@ -124,22 +144,7 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
         { a_position: 0, a_uv: 1 }
       ).program;
 
-      accumulationProgramRef.current = accumulationProgram;
       displayProgramRef.current = displayProgram;
-
-      accumulationUniformsRef.current = {
-        u_resolution: getUniformLocation(gl, accumulationProgram, 'u_resolution'),
-        u_a: getUniformLocation(gl, accumulationProgram, 'u_a'),
-        u_b: getUniformLocation(gl, accumulationProgram, 'u_b'),
-        u_c: getUniformLocation(gl, accumulationProgram, 'u_c'),
-        u_d: getUniformLocation(gl, accumulationProgram, 'u_d'),
-        u_zoom: getUniformLocation(gl, accumulationProgram, 'u_zoom'),
-        u_offset: getUniformLocation(gl, accumulationProgram, 'u_offset'),
-        u_frame: getUniformLocation(gl, accumulationProgram, 'u_frame'),
-        u_iterations: getUniformLocation(gl, accumulationProgram, 'u_iterations'),
-        u_chaos: getUniformLocation(gl, accumulationProgram, 'u_chaos'),
-        u_density: getUniformLocation(gl, accumulationProgram, 'u_density'),
-      };
 
       displayUniformsRef.current = {
         u_densityTexture: getUniformLocation(gl, displayProgram, 'u_densityTexture'),
@@ -151,6 +156,42 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
         u_palette: getUniformLocation(gl, displayProgram, 'u_palette'),
         u_blendMode: getUniformLocation(gl, displayProgram, 'u_blendMode'),
       };
+
+      const families = ['clifford', 'dejong', 'svensson', 'gumowskimira', 'hopalong', 'ikeda'] as const;
+      const shaders = {
+        clifford: { acc: CLIFFORD_ACCUMULATION, sp: CLIFFORD_SINGLE_PASS },
+        dejong: { acc: DEJONG_ACCUMULATION, sp: DEJONG_SINGLE_PASS },
+        svensson: { acc: SVENSSON_ACCUMULATION, sp: SVENSSON_SINGLE_PASS },
+        gumowskimira: { acc: GUMOWSKIMIRA_ACCUMULATION, sp: GUMOWSKIMIRA_SINGLE_PASS },
+        hopalong: { acc: HOPALONG_ACCUMULATION, sp: HOPALONG_SINGLE_PASS },
+        ikeda: { acc: IKEDA_ACCUMULATION, sp: IKEDA_SINGLE_PASS },
+      };
+
+      // Compile accumulation programs for all families
+      const accPrograms: Record<string, WebGLProgram> = {};
+      const accUniforms: Record<string, Record<string, WebGLUniformLocation | null>> = {};
+
+      for (const fam of families) {
+        const prog = createProgram(gl, VERTEX_SHADER, shaders[fam].acc, { a_position: 0, a_uv: 1 }).program;
+        accPrograms[fam] = prog;
+        accUniforms[fam] = {
+          u_resolution: getUniformLocation(gl, prog, 'u_resolution'),
+          u_a: getUniformLocation(gl, prog, 'u_a'),
+          u_b: getUniformLocation(gl, prog, 'u_b'),
+          u_c: getUniformLocation(gl, prog, 'u_c'),
+          u_d: getUniformLocation(gl, prog, 'u_d'),
+          u_zoom: getUniformLocation(gl, prog, 'u_zoom'),
+          u_offset: getUniformLocation(gl, prog, 'u_offset'),
+          u_frame: getUniformLocation(gl, prog, 'u_frame'),
+          u_iterations: getUniformLocation(gl, prog, 'u_iterations'),
+          u_chaos: getUniformLocation(gl, prog, 'u_chaos'),
+          u_density: getUniformLocation(gl, prog, 'u_density'),
+          u_splatMode: getUniformLocation(gl, prog, 'u_splatMode'),
+        };
+      }
+
+      accumulationProgramsRef.current = accPrograms;
+      accumulationUniformsDictRef.current = accUniforms;
 
       const resize = () => {
         const rect = canvas.getBoundingClientRect();
@@ -203,12 +244,14 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
 
       const render = () => {
         const gl = glRef.current;
-        const accumulationProgram = accumulationProgramRef.current;
         const displayProgram = displayProgramRef.current;
         const fbo = fboRef.current;
-        if (!gl || !accumulationProgram || !displayProgram || !fbo) return;
-
         const p = paramsRef.current;
+        const accumulationProgram = accumulationProgramsRef.current?.[p.family];
+        const uniforms = accumulationUniformsDictRef.current[p.family];
+
+        if (!gl || !accumulationProgram || !uniforms || !displayProgram || !fbo) return;
+
         const currentSig = getParamsSignature(p);
 
         if (currentSig !== lastParamsSigRef.current) {
@@ -228,32 +271,36 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
         gl.blendFunc(gl.ONE, gl.ONE);
 
         gl.uniform2f(
-          accumulationUniformsRef.current.u_resolution,
+          uniforms.u_resolution,
           sizeRef.current.width,
           sizeRef.current.height
         );
-        gl.uniform1f(accumulationUniformsRef.current.u_a, p.equations.a);
-        gl.uniform1f(accumulationUniformsRef.current.u_b, p.equations.b);
-        gl.uniform1f(accumulationUniformsRef.current.u_c, p.equations.c);
-        gl.uniform1f(accumulationUniformsRef.current.u_d, p.equations.d);
-        gl.uniform1f(accumulationUniformsRef.current.u_zoom, p.render.zoom);
+        gl.uniform1f(uniforms.u_a, p.equations.a);
+        gl.uniform1f(uniforms.u_b, p.equations.b);
+        gl.uniform1f(uniforms.u_c, p.equations.c);
+        gl.uniform1f(uniforms.u_d, p.equations.d);
+        gl.uniform1f(uniforms.u_zoom, p.render.zoom);
         gl.uniform2f(
-          accumulationUniformsRef.current.u_offset,
+          uniforms.u_offset,
           p.render.offsetX,
           p.render.offsetY
         );
-        gl.uniform1i(accumulationUniformsRef.current.u_frame, frameRef.current);
+        gl.uniform1i(uniforms.u_frame, frameRef.current);
         gl.uniform1i(
-          accumulationUniformsRef.current.u_iterations,
+          uniforms.u_iterations,
           getPreviewIterations(p.render.iterations, 200)
         );
         gl.uniform1f(
-          accumulationUniformsRef.current.u_chaos,
+          uniforms.u_chaos,
           p.preview.chaos
         );
         gl.uniform1f(
-          accumulationUniformsRef.current.u_density,
+          uniforms.u_density,
           p.preview.density
+        );
+        gl.uniform1i(
+          uniforms.u_splatMode,
+          SPLAT_MODE_INDEX[p.render.splatMode]
         );
 
         drawQuad();
@@ -343,32 +390,45 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
     if (!gl) return;
 
     try {
-      const singlePassProgram = createProgram(
-        gl,
-        VERTEX_SHADER,
-        SINGLE_PASS_FRAGMENT_SHADER,
-        { a_position: 0, a_uv: 1 }
-      ).program;
-      singlePassProgramRef.current = singlePassProgram;
-
-      singlePassUniformsRef.current = {
-        u_resolution: getUniformLocation(gl, singlePassProgram, 'u_resolution'),
-        u_a: getUniformLocation(gl, singlePassProgram, 'u_a'),
-        u_b: getUniformLocation(gl, singlePassProgram, 'u_b'),
-        u_c: getUniformLocation(gl, singlePassProgram, 'u_c'),
-        u_d: getUniformLocation(gl, singlePassProgram, 'u_d'),
-        u_zoom: getUniformLocation(gl, singlePassProgram, 'u_zoom'),
-        u_offset: getUniformLocation(gl, singlePassProgram, 'u_offset'),
-        u_gamma: getUniformLocation(gl, singlePassProgram, 'u_gamma'),
-        u_exposure: getUniformLocation(gl, singlePassProgram, 'u_exposure'),
-        u_background: getUniformLocation(gl, singlePassProgram, 'u_background'),
-        u_foreground: getUniformLocation(gl, singlePassProgram, 'u_foreground'),
-        u_palette: getUniformLocation(gl, singlePassProgram, 'u_palette'),
-        u_iterations: getUniformLocation(gl, singlePassProgram, 'u_iterations'),
-        u_blendMode: getUniformLocation(gl, singlePassProgram, 'u_blendMode'),
-        u_chaos: getUniformLocation(gl, singlePassProgram, 'u_chaos'),
-        u_density: getUniformLocation(gl, singlePassProgram, 'u_density'),
+      const families = ['clifford', 'dejong', 'svensson', 'gumowskimira', 'hopalong', 'ikeda'] as const;
+      const shaders = {
+        clifford: CLIFFORD_SINGLE_PASS,
+        dejong: DEJONG_SINGLE_PASS,
+        svensson: SVENSSON_SINGLE_PASS,
+        gumowskimira: GUMOWSKIMIRA_SINGLE_PASS,
+        hopalong: HOPALONG_SINGLE_PASS,
+        ikeda: IKEDA_SINGLE_PASS,
       };
+
+      const spPrograms: Record<string, WebGLProgram> = {};
+      const spUniforms: Record<string, Record<string, WebGLUniformLocation | null>> = {};
+
+      for (const fam of families) {
+        const prog = createProgram(gl, VERTEX_SHADER, shaders[fam], { a_position: 0, a_uv: 1 }).program;
+        spPrograms[fam] = prog;
+        spUniforms[fam] = {
+          u_resolution: getUniformLocation(gl, prog, 'u_resolution'),
+          u_a: getUniformLocation(gl, prog, 'u_a'),
+          u_b: getUniformLocation(gl, prog, 'u_b'),
+          u_c: getUniformLocation(gl, prog, 'u_c'),
+          u_d: getUniformLocation(gl, prog, 'u_d'),
+          u_zoom: getUniformLocation(gl, prog, 'u_zoom'),
+          u_offset: getUniformLocation(gl, prog, 'u_offset'),
+          u_gamma: getUniformLocation(gl, prog, 'u_gamma'),
+          u_exposure: getUniformLocation(gl, prog, 'u_exposure'),
+          u_background: getUniformLocation(gl, prog, 'u_background'),
+          u_foreground: getUniformLocation(gl, prog, 'u_foreground'),
+          u_palette: getUniformLocation(gl, prog, 'u_palette'),
+          u_iterations: getUniformLocation(gl, prog, 'u_iterations'),
+          u_blendMode: getUniformLocation(gl, prog, 'u_blendMode'),
+          u_chaos: getUniformLocation(gl, prog, 'u_chaos'),
+          u_density: getUniformLocation(gl, prog, 'u_density'),
+          u_splatMode: getUniformLocation(gl, prog, 'u_splatMode'),
+        };
+      }
+
+      singlePassProgramsRef.current = spPrograms;
+      singlePassUniformsDictRef.current = spUniforms;
 
       if (!quadRef.current) {
         quadRef.current = createScreenQuad(gl);
@@ -398,8 +458,9 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
 
       const render = () => {
         const p = paramsRef.current;
-        const program = singlePassProgramRef.current;
-        if (!program) return;
+        const program = singlePassProgramsRef.current?.[p.family];
+        const uniforms = singlePassUniformsDictRef.current[p.family];
+        if (!program || !uniforms) return;
 
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
         gl.clearColor(
@@ -412,53 +473,57 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
 
         gl.useProgram(program);
         gl.uniform2f(
-          singlePassUniformsRef.current.u_resolution,
+          uniforms.u_resolution,
           canvas.width,
           canvas.height
         );
-        gl.uniform1f(singlePassUniformsRef.current.u_a, p.equations.a);
-        gl.uniform1f(singlePassUniformsRef.current.u_b, p.equations.b);
-        gl.uniform1f(singlePassUniformsRef.current.u_c, p.equations.c);
-        gl.uniform1f(singlePassUniformsRef.current.u_d, p.equations.d);
-        gl.uniform1f(singlePassUniformsRef.current.u_zoom, p.render.zoom);
+        gl.uniform1f(uniforms.u_a, p.equations.a);
+        gl.uniform1f(uniforms.u_b, p.equations.b);
+        gl.uniform1f(uniforms.u_c, p.equations.c);
+        gl.uniform1f(uniforms.u_d, p.equations.d);
+        gl.uniform1f(uniforms.u_zoom, p.render.zoom);
         gl.uniform2f(
-          singlePassUniformsRef.current.u_offset,
+          uniforms.u_offset,
           p.render.offsetX,
           p.render.offsetY
         );
-        gl.uniform1f(singlePassUniformsRef.current.u_gamma, p.render.gamma);
-        gl.uniform1f(singlePassUniformsRef.current.u_exposure, p.render.exposure);
+        gl.uniform1f(uniforms.u_gamma, p.render.gamma);
+        gl.uniform1f(uniforms.u_exposure, p.render.exposure);
         gl.uniform3f(
-          singlePassUniformsRef.current.u_background,
+          uniforms.u_background,
           p.color.background[0],
           p.color.background[1],
           p.color.background[2]
         );
         gl.uniform3f(
-          singlePassUniformsRef.current.u_foreground,
+          uniforms.u_foreground,
           p.color.foreground[0],
           p.color.foreground[1],
           p.color.foreground[2]
         );
         gl.uniform1i(
-          singlePassUniformsRef.current.u_palette,
+          uniforms.u_palette,
           PALETTE_INDEX[p.color.palette]
         );
         gl.uniform1i(
-          singlePassUniformsRef.current.u_blendMode,
+          uniforms.u_blendMode,
           BLEND_MODE_INDEX[p.color.blendMode]
         );
         gl.uniform1i(
-          singlePassUniformsRef.current.u_iterations,
+          uniforms.u_iterations,
           getPreviewIterations(p.render.iterations, 500)
         );
         gl.uniform1f(
-          singlePassUniformsRef.current.u_chaos,
+          uniforms.u_chaos,
           p.preview.chaos
         );
         gl.uniform1f(
-          singlePassUniformsRef.current.u_density,
+          uniforms.u_density,
           p.preview.density
+        );
+        gl.uniform1i(
+          uniforms.u_splatMode,
+          SPLAT_MODE_INDEX[p.render.splatMode]
         );
 
         drawQuad();
@@ -491,8 +556,8 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          background: '#000',
-          color: '#ff6b6b',
+          background: 'var(--bg)',
+          color: 'var(--error)',
           padding: '1rem',
           textAlign: 'center',
           fontSize: '0.875rem',

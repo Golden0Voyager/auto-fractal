@@ -1,4 +1,4 @@
-import type { CliffordParams, Preset } from './types';
+import type { AnimationPreset, CliffordParams, Preset, Timeline, AnimationRequest } from './types';
 import { toBackendParams, fromBackendParams } from './paramConvert';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
@@ -19,9 +19,26 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 
 export async function savePreset(params: CliffordParams, name = '未命名预设'): Promise<Preset> {
   const backendParams = toBackendParams(params);
-  return request<Preset>(`/api/v1/params/presets?name=${encodeURIComponent(name)}`, {
+  return request<Preset>('/api/v1/params/presets', {
     method: 'POST',
-    body: JSON.stringify(backendParams),
+    body: JSON.stringify({ params: backendParams, name, is_animation: false }),
+  });
+}
+
+export async function saveAnimationPreset(
+  params: CliffordParams,
+  timeline: Timeline,
+  name = '未命名动画'
+): Promise<AnimationPreset> {
+  const backendParams = toBackendParams(params);
+  return request<AnimationPreset>('/api/v1/params/presets', {
+    method: 'POST',
+    body: JSON.stringify({
+      params: backendParams,
+      name,
+      timeline: timeline as unknown as Record<string, unknown>,
+      is_animation: true,
+    }),
   });
 }
 
@@ -49,4 +66,20 @@ export async function deletePreset(id: string): Promise<{ deleted: boolean }> {
 
 export async function listBuiltinPresets(): Promise<{ presets: string[] }> {
   return request<{ presets: string[] }>('/api/v1/params/clifford/builtins');
+}
+
+export function buildAnimationRequest(
+  params: CliffordParams,
+  timeline: Timeline
+): AnimationRequest {
+  return {
+    family: params.family,
+    version: '1.0.0',
+    timeline,
+    render: params.render,
+    color: {
+      palette: params.color.palette,
+      blendMode: params.color.blendMode,
+    },
+  };
 }

@@ -11,7 +11,7 @@ export function Slider({ mapping, value, defaultValue, onChange }: SliderProps) 
   return (
     <div className="slider-control">
       <label htmlFor={mapping.name}>
-        {mapping.label}
+        <span className="slider-label-text">{mapping.label}</span>
         <span className="slider-value">{Math.round(value)}</span>
       </label>
       <input

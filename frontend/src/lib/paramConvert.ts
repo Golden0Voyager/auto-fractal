@@ -34,7 +34,14 @@ export function toBackendParams(params: CliffordParams): Record<string, unknown>
     version: params.version,
     equations: params.equations,
     render: {
-      ...omit(params.render as unknown as Record<string, unknown>, 'offsetX', 'offsetY'),
+      iterations: params.render.iterations,
+      width: params.render.width,
+      height: params.render.height,
+      zoom: params.render.zoom,
+      gamma: params.render.gamma,
+      exposure: params.render.exposure,
+      format: params.render.format,
+      splat_mode: params.render.splatMode,
       offset_x: params.render.offsetX,
       offset_y: params.render.offsetY,
     },
@@ -54,6 +61,7 @@ export function fromBackendParams(data: Record<string, unknown>): CliffordParams
   const {
     offset_x,
     offset_y,
+    splat_mode,
     ...renderRest
   } = backendRender as Record<string, unknown>;
 
@@ -68,6 +76,7 @@ export function fromBackendParams(data: Record<string, unknown>): CliffordParams
       offsetX: (offset_x as number) ?? 0,
       offsetY: (offset_y as number) ?? 0,
       format: (renderRest['format'] as RenderSettings['format']) ?? DEFAULT_FORMAT,
+      splatMode: (splat_mode as RenderSettings['splatMode']) ?? 'gaussian',
     } as CliffordParams['render'],
     preview: (data['preview'] as PreviewSettings) ?? { ...DEFAULT_PREVIEW },
     color: {

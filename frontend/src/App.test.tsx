@@ -1,36 +1,45 @@
 import { render, screen } from '@testing-library/react';
 import { describe, it, expect } from 'vitest';
 import App from './App';
+import { ThemeProvider } from './context/ThemeProvider';
+
+function renderApp() {
+  return render(
+    <ThemeProvider>
+      <App />
+    </ThemeProvider>
+  );
+}
 
 describe('App', () => {
   it('renders project title', () => {
-    render(<App />);
-    expect(screen.getByText('Tracing & Alienation')).toBeInTheDocument();
+    renderApp();
+    expect(screen.getByText(/Tracing \/ Alienation/)).toBeInTheDocument();
   });
 
-  it('renders sensory controls', () => {
-    render(<App />);
-    expect(screen.getByText('生命张力')).toBeInTheDocument();
-    expect(screen.getByText('混沌侵蚀')).toBeInTheDocument();
-    expect(screen.getByText('伽马校正')).toBeInTheDocument();
+  it('renders parameter controls', () => {
+    renderApp();
+    expect(screen.getByText('粒子密度')).toBeInTheDocument();
+    expect(screen.getByText('混沌微扰')).toBeInTheDocument();
+    expect(screen.getByText('伽马值')).toBeInTheDocument();
   });
 
   it('renders equation controls', () => {
-    render(<App />);
+    renderApp();
     expect(screen.getByText('方程参数')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '随机生成' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '撤销' })).toBeInTheDocument();
   });
 
   it('renders export controls', () => {
-    render(<App />);
+    renderApp();
     expect(screen.getByText('输出控制')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '导出 TIFF' })).toBeInTheDocument();
     expect(screen.getByLabelText('导出格式')).toBeInTheDocument();
   });
 
   it('renders candidate section', () => {
-    render(<App />);
+    renderApp();
     expect(screen.getByText('候选方案')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '收藏当前' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '同步到服务器' })).toBeInTheDocument();
@@ -40,7 +49,7 @@ describe('App', () => {
   });
 
   it('renders color controls', () => {
-    render(<App />);
+    renderApp();
     expect(screen.getByText('色彩参数')).toBeInTheDocument();
     expect(screen.getByLabelText('调色板')).toBeInTheDocument();
     expect(screen.getByLabelText('混合模式')).toBeInTheDocument();
@@ -49,7 +58,7 @@ describe('App', () => {
   });
 
   it('renders fullscreen enter button', () => {
-    render(<App />);
+    renderApp();
     expect(screen.getByRole('button', { name: '沉浸模式' })).toBeInTheDocument();
   });
 });
