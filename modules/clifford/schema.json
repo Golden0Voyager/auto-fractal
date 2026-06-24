@@ -80,19 +80,18 @@
           "type": "number",
           "minimum": 0.1,
           "maximum": 5.0,
-          "default": 1.0
+          "default": 2.0
         },
         "exposure": {
           "type": "number",
           "minimum": 0.1,
           "maximum": 10.0,
-          "default": 1.0
+          "default": 3.0
         },
-        "chaos": {
-          "type": "number",
-          "minimum": 0.0,
-          "maximum": 1.0,
-          "default": 0.27
+        "splat_mode": {
+          "type": "string",
+          "enum": ["gaussian", "binning"],
+          "default": "gaussian"
         }
       },
       "required": ["iterations", "width", "height"]
@@ -141,13 +140,13 @@
           "type": "number",
           "minimum": 0.1,
           "maximum": 10.0,
-          "default": 1.0
+          "default": 5.0
         },
         "chaos": {
           "type": "number",
           "minimum": 0.0,
           "maximum": 1.0,
-          "default": 0.27
+          "default": 0.5
         }
       }
     }

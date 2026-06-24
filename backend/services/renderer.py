@@ -6,26 +6,86 @@ from typing import Literal
 
 import numpy as np
 from config import settings
-from models.schemas import CliffordParams
+from models.schemas import FractalParams
 
 from modules.clifford.offline import render_clifford
+from modules.dejong.offline import render_dejong
+from modules.svensson.offline import render_svensson
+from modules.gumowskimira.offline import render_gumowskimira
+from modules.hopalong.offline import render_hopalong
+from modules.ikeda.offline import render_ikeda
+
+
+def _gaussian_kernel_1d(sigma: float) -> np.ndarray:
+    """Return a normalized 1-D Gaussian kernel for separable convolution."""
+    if sigma <= 0.0:
+        return np.ones(1, dtype=np.float64)
+    radius = max(1, int(np.ceil(sigma * 3.0)))
+    x = np.arange(-radius, radius + 1, dtype=np.float64)
+    kernel = np.exp(-(x * x) / (2.0 * sigma * sigma))
+    kernel /= kernel.sum()
+    return kernel
+
+
+def _gaussian_blur_histogram(hist: np.ndarray, sigma: float = 1.0) -> np.ndarray:
+    """Apply a lightweight separable Gaussian blur to a density histogram.
+
+    The histogram is converted to float64 so fractional kernel weights do not
+    lose precision.  Nearest-edge padding avoids darkening at the borders.
+    """
+    kernel = _gaussian_kernel_1d(sigma)
+    pad = len(kernel) // 2
+    blurred = hist.astype(np.float64, copy=True)
+
+    # Horizontal pass.
+    padded = np.pad(blurred, ((0, 0), (pad, pad)), mode="edge")
+    blurred = np.apply_along_axis(
+        lambda row: np.convolve(row, kernel, mode="valid"),
+        axis=1,
+        arr=padded,
+    )
+
+    # Vertical pass.
+    padded = np.pad(blurred, ((pad, pad), (0, 0)), mode="edge")
+    blurred = np.apply_along_axis(
+        lambda col: np.convolve(col, kernel, mode="valid"),
+        axis=0,
+        arr=padded,
+    )
+
+    return blurred
 
 
 def render_params(
-    params: CliffordParams,
+    params: FractalParams,
     progress_callback: Callable[[float], None] | None = None,
 ) -> np.ndarray:
-    """Render a Clifford attractor from canonical parameters.
+    """Render an attractor from canonical parameters.
 
     Args:
-        params: Canonical Clifford parameters.
+        params: Canonical parameters.
         progress_callback: Optional callback invoked with 0.0-1.0 progress.
 
     Returns:
         2D float32 array in the range [0, 1] with shape
         (render.height, render.width).
     """
-    hist = render_clifford(
+    if params.family == "clifford":
+        render_fn = render_clifford
+    elif params.family == "dejong":
+        render_fn = render_dejong
+    elif params.family == "svensson":
+        render_fn = render_svensson
+    elif params.family == "gumowskimira":
+        render_fn = render_gumowskimira
+    elif params.family == "hopalong":
+        render_fn = render_hopalong
+    elif params.family == "ikeda":
+        render_fn = render_ikeda
+    else:
+        raise ValueError(f"Unknown attractor family: {params.family}")
+
+    hist = render_fn(
         a=params.equations.a,
         b=params.equations.b,
         c=params.equations.c,
@@ -39,12 +99,15 @@ def render_params(
         progress_callback=progress_callback,
     )
 
+    if params.render.splat_mode == "gaussian":
+        hist = _gaussian_blur_histogram(hist)
+
     max_val = float(np.max(hist))
     if max_val <= 0.0:
         return np.zeros((params.render.height, params.render.width), dtype=np.float32)
 
     normalized = hist.astype(np.float32) / max_val
-    normalized = np.power(normalized * params.render.exposure, params.render.gamma)
+    normalized = np.power(normalized * params.render.exposure, 1.0 / params.render.gamma)
     return np.clip(normalized, 0.0, 1.0)
 
 

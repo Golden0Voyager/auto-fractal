@@ -24,6 +24,29 @@ def test_submit_render_returns_job(client: TestClient) -> None:
     assert data["status"] == "queued"
 
 
+def test_submit_render_with_splat_mode(client: TestClient) -> None:
+    """Submitting a render job with an explicit splat_mode succeeds."""
+    payload = {
+        "family": "clifford",
+        "version": "1.0.0",
+        "equations": {"a": -1.4, "b": 1.6, "c": 1.0, "d": 0.7},
+        "render": {
+            "iterations": 1_000,
+            "width": 64,
+            "height": 64,
+            "splat_mode": "binning",
+        },
+    }
+
+    with patch("routers.render.render_queue.run_job"):
+        response = client.post("/api/v1/render", json=payload)
+
+    assert response.status_code == 200
+    data = response.json()
+    assert "job_id" in data
+    assert data["status"] == "queued"
+
+
 def test_get_render_status_not_found(client: TestClient) -> None:
     """Requesting a missing render job returns 404."""
     response = client.get("/api/v1/render/non-existent-id")

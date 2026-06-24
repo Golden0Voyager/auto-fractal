@@ -16,13 +16,16 @@ def test_list_builtin_presets(client: TestClient) -> None:
 def test_create_and_list_preset(client: TestClient) -> None:
     """Create a preset and list it."""
     payload = {
-        "family": "clifford",
-        "version": "1.0.0",
-        "equations": {"a": -1.4, "b": 1.6, "c": 1.0, "d": 0.7},
-        "render": {"iterations": 1_000_000, "width": 1920, "height": 1080},
-        "color": {"palette": "inferno", "background": [0.0, 0.0, 0.0]},
+        "params": {
+            "family": "clifford",
+            "version": "1.0.0",
+            "equations": {"a": -1.4, "b": 1.6, "c": 1.0, "d": 0.7},
+            "render": {"iterations": 1_000_000, "width": 1920, "height": 1080},
+            "color": {"palette": "inferno", "background": [0.0, 0.0, 0.0]},
+        },
+        "name": "test",
     }
-    create_response = client.post("/api/v1/params/presets?name=test", json=payload)
+    create_response = client.post("/api/v1/params/presets", json=payload)
     assert create_response.status_code == 200
     created = create_response.json()
     assert created["name"] == "test"
@@ -38,12 +41,15 @@ def test_create_and_list_preset(client: TestClient) -> None:
 def test_get_preset_by_id(client: TestClient) -> None:
     """Retrieve a preset by ID."""
     payload = {
-        "family": "clifford",
-        "version": "1.0.0",
-        "equations": {"a": -1.4, "b": 1.6, "c": 1.0, "d": 0.7},
-        "render": {"iterations": 1_000_000, "width": 1920, "height": 1080},
+        "params": {
+            "family": "clifford",
+            "version": "1.0.0",
+            "equations": {"a": -1.4, "b": 1.6, "c": 1.0, "d": 0.7},
+            "render": {"iterations": 1_000_000, "width": 1920, "height": 1080},
+        },
+        "name": "by-id",
     }
-    create_response = client.post("/api/v1/params/presets?name=by-id", json=payload)
+    create_response = client.post("/api/v1/params/presets", json=payload)
     created = create_response.json()
 
     response = client.get(f"/api/v1/params/presets/{created['id']}")
@@ -62,12 +68,15 @@ def test_get_preset_not_found(client: TestClient) -> None:
 def test_delete_preset(client: TestClient) -> None:
     """Delete a preset by ID."""
     payload = {
-        "family": "clifford",
-        "version": "1.0.0",
-        "equations": {"a": -1.4, "b": 1.6, "c": 1.0, "d": 0.7},
-        "render": {"iterations": 1_000_000, "width": 1920, "height": 1080},
+        "params": {
+            "family": "clifford",
+            "version": "1.0.0",
+            "equations": {"a": -1.4, "b": 1.6, "c": 1.0, "d": 0.7},
+            "render": {"iterations": 1_000_000, "width": 1920, "height": 1080},
+        },
+        "name": "to-delete",
     }
-    create_response = client.post("/api/v1/params/presets?name=to-delete", json=payload)
+    create_response = client.post("/api/v1/params/presets", json=payload)
     created = create_response.json()
 
     delete_response = client.delete(f"/api/v1/params/presets/{created['id']}")
@@ -78,13 +87,21 @@ def test_delete_preset(client: TestClient) -> None:
     assert get_response.status_code == 404
 
 
-def test_invalid_equation_parameter(client: TestClient) -> None:
-    """Out-of-range equation parameter returns validation error."""
+def test_invalid_splat_mode(client: TestClient) -> None:
+    """An invalid splat_mode returns a 422 validation error."""
     payload = {
-        "family": "clifford",
-        "version": "1.0.0",
-        "equations": {"a": 10.0, "b": 1.6, "c": 1.0, "d": 0.7},
-        "render": {"iterations": 1_000_000, "width": 1920, "height": 1080},
+        "params": {
+            "family": "clifford",
+            "version": "1.0.0",
+            "equations": {"a": -1.4, "b": 1.6, "c": 1.0, "d": 0.7},
+            "render": {
+                "iterations": 1_000_000,
+                "width": 1920,
+                "height": 1080,
+                "splat_mode": "triangle",
+            },
+        },
+        "name": "invalid-splat",
     }
     response = client.post("/api/v1/params/presets", json=payload)
     assert response.status_code == 422
