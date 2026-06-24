@@ -1,15 +1,18 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
+import { useParamHistory } from '../../hooks/useParamHistory';
 import { GeneEditor } from '../ui/GeneEditor';
 import { NumberSlider } from '../ui/NumberSlider';
 import { Slider } from '../ui/Slider';
 import {
   applySliderChange,
   DEFAULT_PARAMS,
+  getDefaultParams,
   paramsToSliderValues,
   randomizeParams,
   setParamValue,
   SENSORY_MAPPINGS,
 } from '../../lib/paramBridge';
+import { PARAM_HINTS } from '../../lib/paramHints';
 import type { CliffordParams } from '../../lib/types';
 
 interface LeftPanelProps {
@@ -34,34 +37,117 @@ const BLEND_MODES: { value: CliffordParams['color']['blendMode']; label: string 
   { value: 'invert', label: '反相' },
 ];
 
+const SPLAT_MODES: { value: CliffordParams['render']['splatMode']; label: string }[] = [
+  { value: 'gaussian', label: '高斯柔化' },
+  { value: 'binning', label: '硬分箱' },
+];
+
+const EQUATION_CONFIGS: Record<
+  CliffordParams['family'],
+  Record<
+    'a' | 'b' | 'c' | 'd',
+    { label: string; min: number; max: number; step: number; disabled?: boolean }
+  >
+> = {
+  clifford: {
+    a: { label: 'a', min: -3, max: 3, step: 0.01 },
+    b: { label: 'b', min: -3, max: 3, step: 0.01 },
+    c: { label: 'c', min: -3, max: 3, step: 0.01 },
+    d: { label: 'd', min: -3, max: 3, step: 0.01 },
+  },
+  dejong: {
+    a: { label: 'a', min: -3, max: 3, step: 0.01 },
+    b: { label: 'b', min: -3, max: 3, step: 0.01 },
+    c: { label: 'c', min: -3, max: 3, step: 0.01 },
+    d: { label: 'd', min: -3, max: 3, step: 0.01 },
+  },
+  svensson: {
+    a: { label: 'a', min: -3, max: 3, step: 0.01 },
+    b: { label: 'b', min: -3, max: 3, step: 0.01 },
+    c: { label: 'c', min: -3, max: 3, step: 0.01 },
+    d: { label: 'd', min: -3, max: 3, step: 0.01 },
+  },
+  gumowskimira: {
+    a: { label: 'a (分歧)', min: -1, max: 1, step: 0.01 },
+    b: { label: 'b (耗散)', min: 0.1, max: 1.5, step: 0.01 },
+    c: { label: 'c (形变)', min: -1.5, max: 1.5, step: 0.01 },
+    d: { label: 'd (收敛度)', min: 0.1, max: 2, step: 0.01 },
+  },
+  hopalong: {
+    a: { label: 'a (星系扰动)', min: 0.1, max: 5.0, step: 0.01 },
+    b: { label: 'b (收敛阻尼)', min: 0.1, max: 3.0, step: 0.01 },
+    c: { label: 'c (对称相移)', min: -5, max: 5, step: 0.01 },
+    d: { label: 'd (未使用)', min: -3, max: 3, step: 0.01, disabled: true },
+  },
+  ikeda: {
+    a: { label: 'a (初始相位)', min: 0.0, max: 2.0, step: 0.01 },
+    b: { label: 'b (弯曲变形)', min: 1.0, max: 15.0, step: 0.1 },
+    c: { label: 'c (相移保护)', min: 0.1, max: 3.0, step: 0.01 },
+    d: { label: 'd (衰减因子)', min: 0.5, max: 0.99, step: 0.01 },
+  },
+};
+
 export function LeftPanel({ params, onChange }: LeftPanelProps) {
   const sliderValues = paramsToSliderValues(params);
   const defaultSliderValues = paramsToSliderValues(DEFAULT_PARAMS);
-  const previousParamsRef = useRef<CliffordParams | null>(null);
-  const [canUndo, setCanUndo] = useState(false);
+  const paramsRef = useRef(params);
+  const {
+    push: commitChange,
+    undo: handleUndo,
+    redo: handleRedo,
+    canUndo,
+    canRedo,
+  } = useParamHistory(params, onChange);
+
+  useEffect(() => {
+    paramsRef.current = params;
+  }, [params]);
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const modifier = event.metaKey || event.ctrlKey;
+      if (!modifier) return;
+
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.isContentEditable ||
+          target.closest('#gene-editor'))
+      ) {
+        return;
+      }
+
+      if (event.key === 'z' || event.key === 'Z') {
+        event.preventDefault();
+        if (event.shiftKey) {
+          handleRedo();
+        } else {
+          handleUndo();
+        }
+      } else if (event.key === 'y' || event.key === 'Y') {
+        event.preventDefault();
+        handleRedo();
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [handleUndo, handleRedo]);
 
   const handleSliderChange = (name: string, value: number) => {
     const mapping = SENSORY_MAPPINGS.find((m) => m.name === name);
     if (!mapping) return;
-    onChange(applySliderChange(params, mapping, value));
+    commitChange(applySliderChange(paramsRef.current, mapping, value));
   };
 
   const updateParam = <T, >(path: string, value: T) => {
-    onChange(setParamValue(params, path, value));
+    commitChange(setParamValue(paramsRef.current, path, value));
   };
 
   const handleRandomize = () => {
-    previousParamsRef.current = params;
-    setCanUndo(true);
-    onChange(randomizeParams(params));
-  };
-
-  const handleUndo = () => {
-    if (previousParamsRef.current) {
-      onChange(previousParamsRef.current);
-      previousParamsRef.current = null;
-      setCanUndo(false);
-    }
+    commitChange(randomizeParams(paramsRef.current));
   };
 
   const rgbToHex = (rgb: [number, number, number]) => {
@@ -81,10 +167,35 @@ export function LeftPanel({ params, onChange }: LeftPanelProps) {
     ];
   };
 
+  const familyHints = PARAM_HINTS[params.family];
+  const defaultParams = getDefaultParams(params.family);
+  const equationConfigs = EQUATION_CONFIGS[params.family];
+
   return (
     <div className="left-panel">
       <section className="panel-section">
-        <h2>感官参数</h2>
+        <h2>算法家族</h2>
+        <div className="select-control">
+          <select
+            id="attractor-family"
+            value={params.family}
+            onChange={(event) => {
+              const selectedFamily = event.target.value as CliffordParams['family'];
+              commitChange(getDefaultParams(selectedFamily));
+            }}
+          >
+            <option value="clifford">Clifford 吸引子</option>
+            <option value="dejong">Peter de Jong 吸引子</option>
+            <option value="svensson">Svensson 吸引子</option>
+            <option value="gumowskimira">Gumowski-Mira 吸引子</option>
+            <option value="hopalong">Hopalong 吸引子</option>
+            <option value="ikeda">Ikeda 吸引子</option>
+          </select>
+        </div>
+      </section>
+
+      <section className="panel-section">
+        <h2>技术参数</h2>
         {SENSORY_MAPPINGS.map((mapping) => (
           <Slider
             key={mapping.name}
@@ -105,8 +216,18 @@ export function LeftPanel({ params, onChange }: LeftPanelProps) {
               className="undo-button"
               onClick={handleUndo}
               disabled={!canUndo}
+              title="撤销"
             >
               撤销
+            </button>
+            <button
+              type="button"
+              className="redo-button"
+              onClick={handleRedo}
+              disabled={!canRedo}
+              title="重做"
+            >
+              重做
             </button>
             <button
               type="button"
@@ -118,39 +239,47 @@ export function LeftPanel({ params, onChange }: LeftPanelProps) {
           </div>
         </div>
         <NumberSlider
-          label="a"
+          label={equationConfigs.a.label}
           value={params.equations.a}
-          defaultValue={DEFAULT_PARAMS.equations.a}
-          min={-3}
-          max={3}
-          step={0.01}
+          defaultValue={defaultParams.equations.a}
+          min={equationConfigs.a.min}
+          max={equationConfigs.a.max}
+          step={equationConfigs.a.step}
+          disabled={equationConfigs.a.disabled}
+          hint={familyHints.a}
           onChange={(value) => updateParam('equations.a', value)}
         />
         <NumberSlider
-          label="b"
+          label={equationConfigs.b.label}
           value={params.equations.b}
-          defaultValue={DEFAULT_PARAMS.equations.b}
-          min={-3}
-          max={3}
-          step={0.01}
+          defaultValue={defaultParams.equations.b}
+          min={equationConfigs.b.min}
+          max={equationConfigs.b.max}
+          step={equationConfigs.b.step}
+          disabled={equationConfigs.b.disabled}
+          hint={familyHints.b}
           onChange={(value) => updateParam('equations.b', value)}
         />
         <NumberSlider
-          label="c"
+          label={equationConfigs.c.label}
           value={params.equations.c}
-          defaultValue={DEFAULT_PARAMS.equations.c}
-          min={-3}
-          max={3}
-          step={0.01}
+          defaultValue={defaultParams.equations.c}
+          min={equationConfigs.c.min}
+          max={equationConfigs.c.max}
+          step={equationConfigs.c.step}
+          disabled={equationConfigs.c.disabled}
+          hint={familyHints.c}
           onChange={(value) => updateParam('equations.c', value)}
         />
         <NumberSlider
-          label="d"
+          label={equationConfigs.d.label}
           value={params.equations.d}
-          defaultValue={DEFAULT_PARAMS.equations.d}
-          min={-3}
-          max={3}
-          step={0.01}
+          defaultValue={defaultParams.equations.d}
+          min={equationConfigs.d.min}
+          max={equationConfigs.d.max}
+          step={equationConfigs.d.step}
+          disabled={equationConfigs.d.disabled}
+          hint={familyHints.d}
           onChange={(value) => updateParam('equations.d', value)}
         />
       </section>
@@ -184,6 +313,30 @@ export function LeftPanel({ params, onChange }: LeftPanelProps) {
           step={0.01}
           onChange={(value) => updateParam('render.offsetY', value)}
         />
+        <div
+          className="select-control"
+          onDoubleClick={() =>
+            updateParam('render.splatMode', DEFAULT_PARAMS.render.splatMode)
+          }
+        >
+          <label htmlFor="splat-mode">分布模式</label>
+          <select
+            id="splat-mode"
+            value={params.render.splatMode}
+            onChange={(event) =>
+              updateParam(
+                'render.splatMode',
+                event.target.value as CliffordParams['render']['splatMode']
+              )
+            }
+          >
+            {SPLAT_MODES.map((mode) => (
+              <option key={mode.value} value={mode.value}>
+                {mode.label}
+              </option>
+            ))}
+          </select>
+        </div>
       </section>
 
       <section className="panel-section">
@@ -267,7 +420,7 @@ export function LeftPanel({ params, onChange }: LeftPanelProps) {
         </div>
       </section>
 
-      <GeneEditor params={params} onChange={onChange} />
+      <GeneEditor params={params} onChange={commitChange} />
     </div>
   );
 }
