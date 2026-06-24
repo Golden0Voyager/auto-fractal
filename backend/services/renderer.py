@@ -10,10 +10,10 @@ from models.schemas import FractalParams
 
 from modules.clifford.offline import render_clifford
 from modules.dejong.offline import render_dejong
-from modules.svensson.offline import render_svensson
 from modules.gumowskimira.offline import render_gumowskimira
 from modules.hopalong.offline import render_hopalong
 from modules.ikeda.offline import render_ikeda
+from modules.svensson.offline import render_svensson
 
 
 def _gaussian_kernel_1d(sigma: float) -> np.ndarray:
