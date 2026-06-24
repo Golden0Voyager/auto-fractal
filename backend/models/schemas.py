@@ -1,17 +1,18 @@
 """Shared Pydantic schemas for auto_fractal parameters."""
 
-from typing import Literal
+from enum import Enum
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
 
 
-class CliffordEquations(BaseModel):
-    """Clifford attractor equation parameters."""
+class AttractorEquations(BaseModel):
+    """Attractor equation parameters."""
 
-    a: float = Field(ge=-3.0, le=3.0, default=-1.4)
-    b: float = Field(ge=-3.0, le=3.0, default=1.6)
-    c: float = Field(ge=-3.0, le=3.0, default=1.0)
-    d: float = Field(ge=-3.0, le=3.0, default=0.7)
+    a: float = Field(ge=-20.0, le=20.0, default=-1.4)
+    b: float = Field(ge=-20.0, le=20.0, default=1.6)
+    c: float = Field(ge=-20.0, le=20.0, default=1.0)
+    d: float = Field(ge=-20.0, le=20.0, default=0.7)
 
 
 class RenderSettings(BaseModel):
@@ -26,6 +27,7 @@ class RenderSettings(BaseModel):
     gamma: float = Field(ge=0.1, le=5.0, default=1.0)
     exposure: float = Field(ge=0.1, le=10.0, default=1.0)
     format: Literal["tiff", "png"] = Field(default="tiff")
+    splat_mode: Literal["gaussian", "binning"] = Field(default="gaussian")
 
 
 class ColorSettings(BaseModel):
@@ -36,12 +38,166 @@ class ColorSettings(BaseModel):
     )
     background: tuple[float, float, float] = Field(default=(0.0, 0.0, 0.0))
 
-
 class CliffordParams(BaseModel):
     """Canonical parameter model for Clifford attractor."""
 
     family: Literal["clifford"] = "clifford"
     version: Literal["1.0.0"] = "1.0.0"
-    equations: CliffordEquations = Field(default_factory=CliffordEquations)
+    equations: AttractorEquations = Field(default_factory=AttractorEquations)
     render: RenderSettings = Field(default_factory=RenderSettings)
     color: ColorSettings = Field(default_factory=ColorSettings)
+
+
+class DeJongParams(BaseModel):
+    """Canonical parameter model for De Jong attractor."""
+
+    family: Literal["dejong"] = "dejong"
+    version: Literal["1.0.0"] = "1.0.0"
+    equations: AttractorEquations = Field(default_factory=AttractorEquations)
+    render: RenderSettings = Field(default_factory=RenderSettings)
+    color: ColorSettings = Field(default_factory=ColorSettings)
+
+
+class SvenssonParams(BaseModel):
+    """Canonical parameter model for Svensson attractor."""
+
+    family: Literal["svensson"] = "svensson"
+    version: Literal["1.0.0"] = "1.0.0"
+    equations: AttractorEquations = Field(default_factory=AttractorEquations)
+    render: RenderSettings = Field(default_factory=RenderSettings)
+    color: ColorSettings = Field(default_factory=ColorSettings)
+
+
+class GumowskiMiraParams(BaseModel):
+    """Canonical parameter model for Gumowski-Mira attractor."""
+
+    family: Literal["gumowskimira"] = "gumowskimira"
+    version: Literal["1.0.0"] = "1.0.0"
+    equations: AttractorEquations = Field(default_factory=AttractorEquations)
+    render: RenderSettings = Field(default_factory=RenderSettings)
+    color: ColorSettings = Field(default_factory=ColorSettings)
+
+
+class HopalongParams(BaseModel):
+    """Canonical parameter model for Hopalong attractor."""
+
+    family: Literal["hopalong"] = "hopalong"
+    version: Literal["1.0.0"] = "1.0.0"
+    equations: AttractorEquations = Field(default_factory=AttractorEquations)
+    render: RenderSettings = Field(default_factory=RenderSettings)
+    color: ColorSettings = Field(default_factory=ColorSettings)
+
+
+class IkedaParams(BaseModel):
+    """Canonical parameter model for Ikeda attractor."""
+
+    family: Literal["ikeda"] = "ikeda"
+    version: Literal["1.0.0"] = "1.0.0"
+    equations: AttractorEquations = Field(default_factory=AttractorEquations)
+    render: RenderSettings = Field(default_factory=RenderSettings)
+    color: ColorSettings = Field(default_factory=ColorSettings)
+
+
+FractalParams = Annotated[
+    CliffordParams
+    | DeJongParams
+    | SvenssonParams
+    | GumowskiMiraParams
+    | HopalongParams
+    | IkedaParams,
+    Field(discriminator="family"),
+]
+
+
+class BlendMode(str, Enum):
+    """Available color blend modes."""
+
+    normal = "normal"
+    multiply = "multiply"
+    screen = "screen"
+    lighten = "lighten"
+    darken = "darken"
+    invert = "invert"
+
+
+class EasingType(str, Enum):
+    """Keyframe interpolation easing functions."""
+
+    linear = "linear"
+    ease_in_quad = "easeInQuad"
+    ease_out_quad = "easeOutQuad"
+    ease_in_out_quad = "easeInOutQuad"
+    ease_in_cubic = "easeInCubic"
+    ease_out_cubic = "easeOutCubic"
+    ease_in_out_cubic = "easeInOutCubic"
+
+
+class KeyframeEquations(BaseModel):
+    """Animatable equation parameters at a keyframe."""
+
+    a: float = Field(ge=-20.0, le=20.0, default=-1.4)
+    b: float = Field(ge=-20.0, le=20.0, default=1.6)
+    c: float = Field(ge=-20.0, le=20.0, default=1.0)
+    d: float = Field(ge=-20.0, le=20.0, default=0.7)
+
+
+class KeyframeRender(BaseModel):
+    """Animatable render parameters at a keyframe."""
+
+    zoom: float = Field(ge=0.1, le=10.0, default=1.0)
+    offset_x: float = Field(default=0.0)
+    offset_y: float = Field(default=0.0)
+    gamma: float = Field(ge=0.1, le=5.0, default=1.0)
+    exposure: float = Field(ge=0.1, le=10.0, default=1.0)
+
+
+class KeyframeColor(BaseModel):
+    """Animatable color parameters at a keyframe."""
+
+    background: tuple[float, float, float] = Field(default=(0.0, 0.0, 0.0))
+    foreground: tuple[float, float, float] = Field(default=(1.0, 1.0, 1.0))
+
+
+class KeyframeParams(BaseModel):
+    """Bundle of all animatable parameters at a keyframe."""
+
+    equations: KeyframeEquations = Field(default_factory=KeyframeEquations)
+    render: KeyframeRender = Field(default_factory=KeyframeRender)
+    color: KeyframeColor = Field(default_factory=KeyframeColor)
+
+
+class Keyframe(BaseModel):
+    """A single keyframe on the animation timeline."""
+
+    time: float = Field(ge=0.0)
+    params: KeyframeParams = Field(default_factory=KeyframeParams)
+    easing: EasingType = Field(default=EasingType.linear)
+
+
+class Timeline(BaseModel):
+    """Animation timeline definition."""
+
+    duration: float = Field(ge=0.1, le=300.0, default=10.0)
+    fps: int = Field(ge=1, le=60, default=30)
+    keyframes: list[Keyframe] = Field(min_length=2)
+
+
+class AnimationColorSettings(BaseModel):
+    """Static color settings for an animation (palette/blend mode do not animate)."""
+
+    palette: Literal["inferno", "viridis", "plasma", "magma", "custom"] = Field(
+        default="inferno"
+    )
+    blend_mode: BlendMode = Field(default=BlendMode.normal)
+
+
+class AnimationRequest(BaseModel):
+    """Canonical request body for rendering a parameter animation."""
+
+    family: Literal[
+        "clifford", "dejong", "svensson", "gumowskimira", "hopalong", "ikeda"
+    ] = Field(default="clifford")
+    version: Literal["1.0.0"] = Field(default="1.0.0")
+    timeline: Timeline
+    render: RenderSettings
+    color: AnimationColorSettings

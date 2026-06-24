@@ -16,13 +16,14 @@ export const DEFAULT_PARAMS: CliffordParams = {
     zoom: 2.5,
     offsetX: 0.0,
     offsetY: 0.0,
-    gamma: 1.0,
-    exposure: 1.0,
+    gamma: 2.0,
+    exposure: 3.0,
     format: 'tiff',
+    splatMode: 'gaussian',
   },
   preview: {
-    density: 1.0,
-    chaos: 0.27,
+    density: 5.0,
+    chaos: 0.5,
   },
   color: {
     palette: 'inferno',
@@ -34,32 +35,32 @@ export const DEFAULT_PARAMS: CliffordParams = {
 
 export const SENSORY_MAPPINGS: SensoryMapping[] = [
   {
-    name: 'lifeTension',
-    label: '生命张力',
+    name: 'density',
+    label: '粒子密度',
     min: 0,
     max: 100,
     step: 1,
     paramPath: 'preview.density',
   },
   {
-    name: 'chaosErosion',
-    label: '混沌侵蚀',
+    name: 'chaos',
+    label: '混沌微扰',
     min: 0,
     max: 100,
     step: 1,
     paramPath: 'preview.chaos',
   },
   {
-    name: 'gammaCorrection',
-    label: '伽马校正',
+    name: 'gamma',
+    label: '伽马值',
     min: 0,
     max: 100,
     step: 1,
     paramPath: 'render.gamma',
   },
   {
-    name: 'luminancePulse',
-    label: '亮度脉动',
+    name: 'exposure',
+    label: '曝光度',
     min: 0,
     max: 100,
     step: 1,
@@ -167,14 +168,93 @@ export function paramsToSliderValues(params: CliffordParams): Record<string, num
 
 export function randomizeParams(params: CliffordParams): CliffordParams {
   const result = structuredClone(params) as CliffordParams;
-  const randomInRange = () => Math.round((Math.random() * 6 - 3) * 100) / 100;
+  const randomInRange = (min: number, max: number) => Math.round((Math.random() * (max - min) + min) * 100) / 100;
 
-  result.equations = {
-    a: randomInRange(),
-    b: randomInRange(),
-    c: randomInRange(),
-    d: randomInRange(),
-  };
+  if (params.family === 'gumowskimira') {
+    result.equations = {
+      a: randomInRange(-1.0, 1.0),
+      b: randomInRange(0.5, 1.0),
+      c: randomInRange(-1.0, 1.0),
+      d: randomInRange(0.1, 1.5),
+    };
+  } else if (params.family === 'hopalong') {
+    result.equations = {
+      a: randomInRange(0.5, 3.0),
+      b: randomInRange(0.5, 3.0),
+      c: randomInRange(-2.0, 2.0),
+      d: randomInRange(-2.0, 2.0),
+    };
+  } else if (params.family === 'ikeda') {
+    result.equations = {
+      a: randomInRange(0.1, 1.0),
+      b: randomInRange(3.0, 8.0),
+      c: randomInRange(0.5, 2.0),
+      d: randomInRange(0.7, 0.95),
+    };
+  } else {
+    result.equations = {
+      a: randomInRange(-3.0, 3.0),
+      b: randomInRange(-3.0, 3.0),
+      c: randomInRange(-3.0, 3.0),
+      d: randomInRange(-3.0, 3.0),
+    };
+  }
 
   return result;
+}
+
+export function getDefaultParams(
+  family: 'clifford' | 'dejong' | 'svensson' | 'gumowskimira' | 'hopalong' | 'ikeda'
+): CliffordParams {
+  if (family === 'dejong') {
+    return {
+      family: 'dejong',
+      version: '1.0.0',
+      equations: { a: 1.4, b: -1.6, c: 1.0, d: 0.7 },
+      render: { ...DEFAULT_PARAMS.render, zoom: 1.5 },
+      preview: { ...DEFAULT_PARAMS.preview },
+      color: { ...DEFAULT_PARAMS.color, palette: 'viridis' },
+    };
+  }
+  if (family === 'svensson') {
+    return {
+      family: 'svensson',
+      version: '1.0.0',
+      equations: { a: 1.4, b: -1.6, c: 1.0, d: 0.7 },
+      render: { ...DEFAULT_PARAMS.render, zoom: 1.5 },
+      preview: { ...DEFAULT_PARAMS.preview },
+      color: { ...DEFAULT_PARAMS.color, palette: 'magma' },
+    };
+  }
+  if (family === 'gumowskimira') {
+    return {
+      family: 'gumowskimira',
+      version: '1.0.0',
+      equations: { a: 0.01, b: 0.99, c: -0.1, d: 1.0 },
+      render: { ...DEFAULT_PARAMS.render, zoom: 1.0 },
+      preview: { ...DEFAULT_PARAMS.preview },
+      color: { ...DEFAULT_PARAMS.color, palette: 'plasma' },
+    };
+  }
+  if (family === 'hopalong') {
+    return {
+      family: 'hopalong',
+      version: '1.0.0',
+      equations: { a: 2.0, b: 1.0, c: 0.0, d: 0.0 },
+      render: { ...DEFAULT_PARAMS.render, zoom: 1.5 },
+      preview: { ...DEFAULT_PARAMS.preview },
+      color: { ...DEFAULT_PARAMS.color, palette: 'inferno' },
+    };
+  }
+  if (family === 'ikeda') {
+    return {
+      family: 'ikeda',
+      version: '1.0.0',
+      equations: { a: 0.4, b: 6.0, c: 1.0, d: 0.9 },
+      render: { ...DEFAULT_PARAMS.render, zoom: 1.2 },
+      preview: { ...DEFAULT_PARAMS.preview },
+      color: { ...DEFAULT_PARAMS.color, palette: 'viridis' },
+    };
+  }
+  return { ...DEFAULT_PARAMS, family: 'clifford' };
 }

@@ -4,11 +4,21 @@ from typing import Any
 
 from database import delete_preset, get_preset_by_id, get_session, list_presets
 from fastapi import APIRouter, Depends, HTTPException
-from models import CliffordParams
+from models import FractalParams
 from models import list_presets as list_clifford_presets
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 router = APIRouter(prefix="/api/v1/params")
+
+
+class PresetCreate(BaseModel):
+    """Request body for creating or updating a preset."""
+
+    params: FractalParams
+    name: str = Field(default="未命名预设")
+    timeline: dict[str, Any] | None = Field(default=None)
+    is_animation: bool = Field(default=False)
 
 
 @router.get("/presets")
@@ -21,6 +31,8 @@ async def get_presets(session: Session = Depends(get_session)) -> list[dict[str,
             "name": preset.name,
             "family": preset.family,
             "params": preset.params,
+            "timeline": preset.timeline,
+            "is_animation": preset.is_animation,
             "created_at": preset.created_at.isoformat() if preset.created_at else None,
         }
         for preset in presets
@@ -29,19 +41,26 @@ async def get_presets(session: Session = Depends(get_session)) -> list[dict[str,
 
 @router.post("/presets")
 async def create_preset_endpoint(
-    params: CliffordParams,
-    name: str = "未命名预设",
+    request: PresetCreate,
     session: Session = Depends(get_session),
 ) -> dict[str, Any]:
     """Save a new parameter preset."""
     from database import create_preset
 
-    preset = create_preset(session, name=name, params=params.model_dump(mode="json"))
+    preset = create_preset(
+        session,
+        name=request.name,
+        params=request.params.model_dump(mode="json"),
+        timeline=request.timeline,
+        is_animation=request.is_animation,
+    )
     return {
         "id": preset.id,
         "name": preset.name,
         "family": preset.family,
         "params": preset.params,
+        "timeline": preset.timeline,
+        "is_animation": preset.is_animation,
         "created_at": preset.created_at.isoformat() if preset.created_at else None,
     }
 
@@ -60,6 +79,8 @@ async def get_preset_endpoint(
         "name": preset.name,
         "family": preset.family,
         "params": preset.params,
+        "timeline": preset.timeline,
+        "is_animation": preset.is_animation,
         "created_at": preset.created_at.isoformat() if preset.created_at else None,
     }
 

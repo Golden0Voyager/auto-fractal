@@ -1,50 +1,49 @@
-# auto_fractal
+# Tracing / Alienation (《溯源与异化》)
 
-《溯源与异化》（Tracing & Alienation）跨媒介分形生成艺术项目。
+[中文说明](README.zh-CN.md) | English
 
-## 简介
+> **"Tracing / Alienation"** is a generative art project exploring the boundary between mathematical determinism and digital mutation.
+> 
+> The project translates the deterministic paths of mathematical formulas into sensory visual entities. Taking the Clifford attractor equation as its logical origin (*Tracing*), it introduces micro-chaotic perturbations into strict algorithm tracks, prompting geometric rules to evolve into organic, high-dimensional structures (*Alienation*). Hovering between **the ephemeral digital flow and the absolute high-fidelity capture**, the project investigates how code transcends its original logic at the edge of algorithmic determinism, self-splitting and mutating into an alienated visual monument.
 
-将严谨的数学决定论（分形算法）转化为有温度、有机的数字视觉生命。项目探讨在代码生成的绝对秩序中，如何通过参数的非线性映射、AI 智能体的语义介入以及物理空间的声场反馈，催生出具有“异化”特征的当代视觉美学。
+---
 
-## MVP 目标
+## Key Features
 
-验证端到端创作闭环：在浏览器中实时调整参数，导出符合画廊印刷标准的 8K TIFF 分形作品。
+- **Dual-Rendering Architecture**: Native WebGL fragment shaders for instant, 60fps interactive web preview combined with parallel JIT-compiled CPU (Numba/NumPy) rendering for extreme high-fidelity capture.
+- **Shared Parametric Contract**: Consistent mathematical representation controlled by canonical schemas in `modules/<family>/schema.json` supporting Clifford, Peter de Jong, and Svensson attractor families.
+- **Sensory Technical Translation**: Interactive sliders mapped directly to technical fields (e.g., particle density, chaos perturbation, exposure, and gamma).
+- **Preset Synchronization**: Offline Preset management with bidirectional synchronization between SQLite database records and the browser's local candidate list.
 
-## 快速开始
+## Quick Start
 
 ```bash
-# 安装后端依赖
+# 1. Install dependencies
 uv sync
 
-# 启动后端服务
+# 2. Run backend FastAPI server (port 8000)
 cd backend && uv run uvicorn main:app --reload --port 8000
 
-# 安装前端依赖
-cd frontend && pnpm install
+# 3. Install frontend dependencies
+cd ../frontend && pnpm install
 
-# 启动前端开发服务器
+# 4. Start frontend Vite dev server
 pnpm dev
 ```
 
-## 测试
+## Running Tests
 
 ```bash
-# 后端测试 + 覆盖率
+# Backend unit & integration tests
 cd backend && uv run pytest --cov
 
-# 前端测试
+# Frontend vitest suite
 cd frontend && pnpm test --run
 ```
 
-## 项目结构
+## Project Directory Layout
 
-- `frontend/` — React + TypeScript + Vite + 原生 WebGL 实时预览
-- `backend/` — FastAPI + Python/Numba 离线渲染服务
-- `modules/` — 分形家族模块（schema + 着色器 + 离线渲染器）
-- `outputs/` — 导出的 TIFF/PNG 作品（gitignored）
-- `tests/` — 跨端确定性回归测试
-- `docs/` — 设计文档
-
-## 许可证
-
-开放核心 + 闭源增值。详见 `CLAUDE.md`。
+- `frontend/` — React + TS + Vite + native WebGL progressive/single-pass canvas.
+- `backend/` — FastAPI + SQLite preset management + offline render queue.
+- `modules/` — Abstract mathematical modules containing parameter schemas and offline CPU renderers.
+- `tests/` — Cross-end mathematical determinism and regression test suite.

@@ -86,4 +86,12 @@ describe('WebGLCanvas', () => {
     const canvas = screen.getByRole('img', { name: '分形实时预览' });
     expect(canvas).toBeInTheDocument();
   });
+
+  it('renders with binning splat mode without throwing', () => {
+    const binningParams = {
+      ...DEFAULT_PARAMS,
+      render: { ...DEFAULT_PARAMS.render, splatMode: 'binning' as const },
+    };
+    expect(() => render(<WebGLCanvas params={binningParams} />)).not.toThrow();
+  });
 });

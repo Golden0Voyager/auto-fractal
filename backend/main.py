@@ -6,8 +6,8 @@ from config import settings
 from database import init_database
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from routers import params_router, render_router
-from services.queue import render_queue
+from routers import agent_router, animation_router, params_router, render_router
+from services.queue import animation_queue, render_queue
 
 
 @asynccontextmanager
@@ -15,6 +15,7 @@ async def lifespan(app: FastAPI):  # noqa: ARG001
     """Application lifespan manager."""
     init_database()
     render_queue.recover_jobs()
+    animation_queue.recover_jobs()
     yield
 
 
@@ -35,6 +36,8 @@ app.add_middleware(
 
 app.include_router(params_router)
 app.include_router(render_router)
+app.include_router(animation_router)
+app.include_router(agent_router)
 
 
 @app.get("/health")

@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException
-from models.schemas import CliffordParams
+from models.schemas import FractalParams
 from services.exporter import export_png, export_tiff
 from services.queue import JobStatus, render_queue
 from services.renderer import get_output_path, render_params
@@ -21,7 +21,7 @@ def _make_renderer(job_id: str):
     """Create a renderer closure bound to a specific job ID."""
 
     def _renderer(
-        params: CliffordParams,
+        params: FractalParams,
         progress_callback: Callable[[float], None] | None,
     ) -> None:
         with _render_semaphore:
@@ -45,7 +45,7 @@ def _make_renderer(job_id: str):
 
 @router.post("")
 async def submit_render(
-    params: CliffordParams,
+    params: FractalParams,
     background_tasks: BackgroundTasks,
 ) -> dict[str, Any]:
     """Submit an offline render job."""

@@ -1,15 +1,44 @@
 import { useState } from 'react';
+import { AnimationPanel } from './components/panels/AnimationPanel';
 import { CenterPanel } from './components/panels/CenterPanel';
 import { LeftPanel } from './components/panels/LeftPanel';
 import { RightPanel } from './components/panels/RightPanel';
 import { WebGLCanvas } from './components/preview/WebGLCanvas';
+import { useAnimationExport } from './hooks/useAnimationExport';
+import { useAnimationPlayback } from './hooks/useAnimationPlayback';
+import { useTimeline } from './hooks/useTimeline';
+import { saveAnimationPreset } from './lib/api';
 import { DEFAULT_PARAMS } from './lib/paramBridge';
-import type { CliffordParams } from './lib/types';
+import type { AnimationRequest, CliffordParams } from './lib/types';
+import { useTheme } from './hooks/useTheme';
 import './App.css';
 
 function App() {
   const [params, setParams] = useState<CliffordParams>(DEFAULT_PARAMS);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [animationMode, setAnimationMode] = useState(false);
+  const { theme, toggleTheme } = useTheme();
+
+  const { timeline, addKeyframe, deleteKeyframe, updateKeyframe, updateDuration, updateFps, setTimelineData } =
+    useTimeline();
+  const { isPlaying, currentTime, play, pause, stop, seek } = useAnimationPlayback(
+    timeline,
+    params,
+    setParams
+  );
+  const { job: animationJob, submitAnimation, downloadUrl, framesUrl } = useAnimationExport();
+
+  const handleExportAnimation = (request: AnimationRequest) => {
+    submitAnimation(request);
+  };
+
+  const handleSaveAnimationPreset = async (name: string) => {
+    try {
+      await saveAnimationPreset(params, timeline, name);
+    } catch (err) {
+      console.error('保存动画预设失败:', err instanceof Error ? err.message : err);
+    }
+  };
 
   if (isFullscreen) {
     return (
@@ -29,14 +58,57 @@ function App() {
   return (
     <div className="app">
       <header className="app-header">
-        <h1>Tracing &amp; Alienation</h1>
-        <p>Cross-Media Fractal Generative Art Project</p>
+        <div className="brand-group">
+          <h1>溯源与异化 ｜ Tracing / Alienation</h1>
+          <p>Generative Art & Mathematical Exploration</p>
+        </div>
+        <div className="header-actions">
+          <button
+            type="button"
+            className="theme-toggle-btn"
+            onClick={toggleTheme}
+            aria-label={theme === 'dark' ? '切换到浅色模式' : '切换到深色模式'}
+          >
+            {theme === 'dark' ? '浅色' : '深色'}
+          </button>
+          <button
+            type="button"
+            className="mode-toggle-btn"
+            onClick={() => setAnimationMode((prev) => !prev)}
+          >
+            {animationMode ? '探索模式' : '动画模式'}
+          </button>
+        </div>
       </header>
 
       <main className="app-main">
         <LeftPanel params={params} onChange={setParams} />
         <CenterPanel params={params} />
-        <RightPanel params={params} onChange={setParams} />
+        {animationMode ? (
+          <AnimationPanel
+            params={params}
+            timeline={timeline}
+            currentTime={currentTime}
+            isPlaying={isPlaying}
+            onPlay={play}
+            onPause={pause}
+            onStop={stop}
+            onSeek={seek}
+            onAddKeyframe={(time) => addKeyframe(time, params)}
+            onDeleteKeyframe={deleteKeyframe}
+            onUpdateKeyframeEasing={(index, easing) => updateKeyframe(index, { easing })}
+            onUpdateDuration={updateDuration}
+            onUpdateFps={updateFps}
+            onTimelineChange={setTimelineData}
+            exportJob={animationJob}
+            onExport={handleExportAnimation}
+            downloadUrl={downloadUrl}
+            framesUrl={framesUrl}
+            onSaveAsPreset={handleSaveAnimationPreset}
+          />
+        ) : (
+          <RightPanel params={params} onChange={setParams} />
+        )}
       </main>
 
       <button

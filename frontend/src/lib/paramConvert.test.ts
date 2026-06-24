@@ -18,6 +18,7 @@ describe('paramConvert', () => {
       gamma: 1.0,
       exposure: 1.0,
       format: 'png',
+      splatMode: 'gaussian',
     },
     preview: { density: 1.0, chaos: 0.27 },
     color: {
@@ -48,6 +49,7 @@ describe('paramConvert', () => {
       expect(render['gamma']).toBe(1.0);
       expect(render['exposure']).toBe(1.0);
       expect(render['format']).toBe('png');
+      expect(render['splat_mode']).toBe('gaussian');
     });
 
     it('strips frontend-only preview field', () => {
@@ -110,6 +112,7 @@ describe('paramConvert', () => {
 
       const result = fromBackendParams(backendData);
       expect(result.render.format).toBe('tiff');
+      expect(result.render.splatMode).toBe('gaussian');
     });
 
     it('fills in default preview when missing from backend', () => {

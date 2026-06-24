@@ -62,6 +62,52 @@ def test_render_params_deterministic() -> None:
     assert np.allclose(image1, image2)
 
 
+def test_render_params_binning_splat_deterministic() -> None:
+    """Binning splat mode is deterministic."""
+    params = CliffordParams(
+        equations={"a": -1.4, "b": 1.6, "c": 1.0, "d": 0.7},
+        render={
+            "iterations": 5_000,
+            "width": 64,
+            "height": 64,
+            "zoom": 1.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "gamma": 1.0,
+            "exposure": 1.0,
+            "splat_mode": "binning",
+        },
+    )
+
+    image1 = render_params(params)
+    image2 = render_params(params)
+
+    assert np.allclose(image1, image2)
+
+
+def test_render_params_gaussian_splat_deterministic() -> None:
+    """Gaussian splat mode is deterministic."""
+    params = CliffordParams(
+        equations={"a": -1.4, "b": 1.6, "c": 1.0, "d": 0.7},
+        render={
+            "iterations": 5_000,
+            "width": 64,
+            "height": 64,
+            "zoom": 1.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "gamma": 1.0,
+            "exposure": 1.0,
+            "splat_mode": "gaussian",
+        },
+    )
+
+    image1 = render_params(params)
+    image2 = render_params(params)
+
+    assert np.allclose(image1, image2)
+
+
 def test_export_tiff_deterministic(tmp_path) -> None:
     """Exporting the same intensity twice produces identical files."""
     intensity = np.random.default_rng(42).random((32, 32)).astype(np.float32)

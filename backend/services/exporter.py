@@ -5,7 +5,7 @@ from typing import Literal
 
 import numpy as np
 import tifffile
-from models.schemas import CliffordParams
+from models.schemas import FractalParams
 from PIL import Image
 
 # Adobe RGB (1998) profile bytes in compressed form are large; we embed an
@@ -54,7 +54,7 @@ def _apply_palette(
 
 def export_tiff(
     intensity: np.ndarray,
-    params: CliffordParams,
+    params: FractalParams,
     output_path: Path,
 ) -> Path:
     """Export a 16-bit TIFF file with optional Adobe RGB ICC profile.
@@ -100,7 +100,7 @@ def export_tiff(
 
 def export_png(
     intensity: np.ndarray,
-    params: CliffordParams,
+    params: FractalParams,
     output_path: Path,
 ) -> Path:
     """Export an 8-bit sRGB PNG file.

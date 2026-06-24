@@ -4,11 +4,11 @@
 
 ## 项目概述
 
-《溯源与异化》（Tracing & Alienation）是一个跨媒介分形生成艺术项目。MVP 阶段聚焦 Clifford 吸引子的端到端创作闭环：浏览器实时预览参数 → 导出 8K TIFF 画廊级数字版画。
+《溯源与异化》（Tracing / Alienation）是一个跨媒介分形生成艺术项目。MVP 阶段聚焦 Clifford 吸引子的端到端创作闭环：浏览器实时预览参数 → 导出 8K TIFF 画廊级数字版画。
 
 ## 核心约束
 
-1. **双轨渲染**：浏览器端原生 WebGL 实时预览，后端 Python + Numba CPU 离线渲染。两者消费同一个 `modules/clifford/schema.json` 参数契约。
+1. **双轨渲染**：浏览器端原生 WebGL 实时预览，后端 Python + Numba CPU 离线渲染。两者根据当前算法家族分别消费对应的 `modules/<family>/schema.json` 参数契约，支持 Clifford、Peter de Jong 及 Svensson 吸引子家族。
 2. **参数即真相源**：所有分形参数以 JSON Schema 为 canonical 格式，感官滑块只是其映射层。
 3. **原生 WebGL**：前端不使用 Three.js 等重型 3D 框架，保持 bundle 精简和渲染管线完全可控。
 4. **本地优先**：MVP 纯本地运行，数据存在 SQLite 与文件系统；云端渲染（Colab / 服务器）仅作弹性 fallback。
