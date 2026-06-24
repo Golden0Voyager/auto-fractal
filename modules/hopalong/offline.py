@@ -119,7 +119,7 @@ if _HAS_NUMBA:
         ny = a - x
         return float(nx), float(ny)
 
-    @njit(parallel=True)
+    @njit
     def _render_batch_numba(
         a: float,
         b: float,
@@ -139,7 +139,7 @@ if _HAS_NUMBA:
         hist: np.ndarray,
     ) -> None:
         """Render one batch of seeds into the shared histogram."""
-        for seed_idx in prange(batch_start, batch_end):
+        for seed_idx in range(batch_start, batch_end):
             x = float(seeds[seed_idx, 0]) * 0.1
             y = float(seeds[seed_idx, 1]) * 0.1
 
