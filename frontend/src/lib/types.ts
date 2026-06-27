@@ -128,6 +128,38 @@ export type CliffordParams =
   | IFSSpecific
   | LSystemSpecific;
 
+/** 基于方程 a/b/c/d 的吸引子家族（均含 equations / preview / render.splatMode）。 */
+export type AttractorParams =
+  | CliffordSpecific
+  | DeJongSpecific
+  | SvenssonSpecific
+  | GumowskiMiraSpecific
+  | HopalongSpecific
+  | IkedaSpecific;
+
+export type AttractorFamily = AttractorParams['family'];
+
+/** 运行时类型守卫：是否为基于方程的吸引子家族。 */
+export function isAttractorParams(p: CliffordParams): p is AttractorParams {
+  return p.family !== 'ifs' && p.family !== 'lsystem';
+}
+
+export function isIFSParams(p: CliffordParams): p is IFSSpecific {
+  return p.family === 'ifs';
+}
+
+export function isLSystemParams(p: CliffordParams): p is LSystemSpecific {
+  return p.family === 'lsystem';
+}
+
+/** L-System 实时预览设置（前端独有，不属于参数 schema）。 */
+export interface LSystemPreviewSettings {
+  /** 重算时机：拖动时实时 / 松手后 / 仅手动触发。 */
+  triggerMode: 'drag' | 'release' | 'manual';
+  /** 预览精度：限制预览代数上限以控制卡顿。 */
+  quality: 'low' | 'medium' | 'high';
+}
+
 export interface KeyframeParams {
   equations: AttractorEquations;
   render: Pick<RenderSettings, 'zoom' | 'offsetX' | 'offsetY' | 'gamma' | 'exposure'>;
