@@ -69,3 +69,17 @@ rtk uv run pytest --cov
 rtk pnpm install
 rtk pnpm dev
 ```
+
+## Agent skills
+
+### Issue tracker
+
+Issues are tracked as GitHub issues with local scratch notes under `.scratch/<feature>/`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five canonical triage labels use their default names. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context — one `CONTEXT.md` at the repo root with `docs/adr/` for architecture decisions. See `docs/agents/domain.md`.

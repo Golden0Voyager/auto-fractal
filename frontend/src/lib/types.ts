@@ -73,13 +73,92 @@ export interface IkedaSpecific extends BaseParams {
   family: 'ikeda';
 }
 
+export interface IFSTransform {
+  a: number;
+  b: number;
+  c: number;
+  d: number;
+  e: number;
+  f: number;
+  prob: number;
+}
+
+export interface IFSSpecific {
+  family: 'ifs';
+  version: '1.0.0';
+  transforms: IFSTransform[];
+  affineMode?: 'deterministic' | 'random';
+  iterations?: number;
+  initialX?: number;
+  initialY?: number;
+  colorByTransform?: boolean;
+  render: RenderSettings;
+  preview: PreviewSettings;
+  color: ColorSettings;
+}
+
+export interface LSystemRule {
+  symbol: string;
+  replacement: string;
+}
+
+export interface LSystemSpecific {
+  family: 'lsystem';
+  version: '1.0.0';
+  axiom: string;
+  rules: LSystemRule[];
+  iterations: number;
+  angle: number;
+  stepLength: number;
+  startingAngle: number;
+  drawSymbols: string;
+  pushPopSymbols: string;
+  turnSymbols: { left: string; right: string };
+  render: Omit<RenderSettings, 'splatMode' | 'iterations'> & { iterations?: never };
+  color: ColorSettings;
+}
+
 export type CliffordParams =
   | CliffordSpecific
   | DeJongSpecific
   | SvenssonSpecific
   | GumowskiMiraSpecific
   | HopalongSpecific
+  | IkedaSpecific
+  | IFSSpecific
+  | LSystemSpecific;
+
+/** 基于方程 a/b/c/d 的吸引子家族（均含 equations / preview / render.splatMode）。 */
+export type AttractorParams =
+  | CliffordSpecific
+  | DeJongSpecific
+  | SvenssonSpecific
+  | GumowskiMiraSpecific
+  | HopalongSpecific
   | IkedaSpecific;
+
+export type AttractorFamily = AttractorParams['family'];
+
+/** 运行时类型守卫：是否为基于方程的吸引子家族。 */
+export function isAttractorParams(p: CliffordParams): p is AttractorParams {
+  return p.family !== 'ifs' && p.family !== 'lsystem';
+}
+
+export function isIFSParams(p: CliffordParams): p is IFSSpecific {
+  return p.family === 'ifs';
+}
+
+export function isLSystemParams(p: CliffordParams): p is LSystemSpecific {
+  return p.family === 'lsystem';
+}
+
+/** L-System 实时预览设置（前端独有，不属于参数 schema）。 */
+export interface LSystemPreviewSettings {
+  /** 重算时机：拖动时实时 / 松手后 / 仅手动触发。 */
+  triggerMode: 'drag' | 'release' | 'manual';
+  /** 预览精度：限制预览代数上限以控制卡顿。 */
+  quality: 'low' | 'medium' | 'high';
+}
 
 export interface KeyframeParams {
   equations: AttractorEquations;

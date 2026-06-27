@@ -1,0 +1,164 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "IFSParams",
+  "type": "object",
+  "properties": {
+    "family": {
+      "type": "string",
+      "const": "ifs"
+    },
+    "version": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "transforms": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "a": { "type": "number", "default": 0.0 },
+          "b": { "type": "number", "default": 0.0 },
+          "c": { "type": "number", "default": 0.0 },
+          "d": { "type": "number", "default": 0.0 },
+          "e": { "type": "number", "default": 0.0 },
+          "f": { "type": "number", "default": 0.0 },
+          "prob": { "type": "number", "minimum": 0.0, "maximum": 1.0, "default": 0.25 }
+        }
+      },
+      "minItems": 1
+    },
+    "affine_mode": {
+      "type": "string",
+      "enum": ["deterministic", "random"],
+      "default": "random"
+    },
+    "iterations": {
+      "type": "integer",
+      "minimum": 1000,
+      "maximum": 500000000,
+      "default": 1000000
+    },
+    "initial_x": {
+      "type": "number",
+      "default": 0.0
+    },
+    "initial_y": {
+      "type": "number",
+      "default": 0.0
+    },
+    "color_by_transform": {
+      "type": "boolean",
+      "default": true
+    },
+    "render": {
+      "type": "object",
+      "properties": {
+        "iterations": {
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 500000000,
+          "default": 10000000
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 64,
+          "maximum": 8192,
+          "default": 1920
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 64,
+          "maximum": 8192,
+          "default": 1080
+        },
+        "zoom": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 10.0,
+          "default": 1.0
+        },
+        "offset_x": {
+          "type": "number",
+          "default": 0.0
+        },
+        "offset_y": {
+          "type": "number",
+          "default": 0.0
+        },
+        "gamma": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 5.0,
+          "default": 2.0
+        },
+        "exposure": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 10.0,
+          "default": 3.0
+        },
+        "splat_mode": {
+          "type": "string",
+          "enum": ["gaussian", "binning"],
+          "default": "gaussian"
+        }
+      },
+      "required": ["iterations", "width", "height"]
+    },
+    "color": {
+      "type": "object",
+      "properties": {
+        "palette": {
+          "type": "string",
+          "enum": ["inferno", "viridis", "plasma", "magma", "custom"],
+          "default": "inferno"
+        },
+        "background": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "minItems": 3,
+          "maxItems": 3,
+          "default": [0.0, 0.0, 0.0]
+        },
+        "blendMode": {
+          "type": "string",
+          "enum": ["normal", "multiply", "screen", "lighten", "darken", "invert"],
+          "default": "normal"
+        },
+        "foreground": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "minItems": 3,
+          "maxItems": 3,
+          "default": [1.0, 1.0, 1.0]
+        }
+      }
+    },
+    "preview": {
+      "type": "object",
+      "properties": {
+        "density": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 10.0,
+          "default": 5.0
+        },
+        "chaos": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0,
+          "default": 0.5
+        }
+      }
+    }
+  },
+  "required": ["family", "version", "transforms", "render"]
+}

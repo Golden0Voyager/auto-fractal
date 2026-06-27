@@ -1,4 +1,12 @@
-import type { CliffordParams, ColorSettings, PreviewSettings, RenderSettings } from './types';
+import {
+  isIFSParams,
+  isLSystemParams,
+  type AttractorEquations,
+  type CliffordParams,
+  type ColorSettings,
+  type PreviewSettings,
+  type RenderSettings,
+} from './types';
 
 /** Default values for frontend-only fields not present in backend schema. */
 const DEFAULT_PREVIEW: PreviewSettings = {
@@ -27,25 +35,65 @@ function omit<T extends Record<string, unknown>, K extends keyof T>(
  * Convert frontend CliffordParams to backend-compatible format.
  * - offsetX → offset_x, offsetY → offset_y
  * - Strips frontend-only fields (preview, color.foreground, color.blendMode)
+ * - IFS / L-System 走各自的载荷结构（transforms / axiom+rules）。
  */
 export function toBackendParams(params: CliffordParams): Record<string, unknown> {
+  const r = params.render;
+  const baseRender: Record<string, unknown> = {
+    width: r.width,
+    height: r.height,
+    zoom: r.zoom,
+    gamma: r.gamma,
+    exposure: r.exposure,
+    format: r.format,
+    offset_x: r.offsetX,
+    offset_y: r.offsetY,
+  };
+  const color = omit(
+    params.color as unknown as Record<string, unknown>,
+    'foreground',
+    'blendMode'
+  );
+
+  if (isIFSParams(params)) {
+    return {
+      family: 'ifs',
+      version: params.version,
+      transforms: params.transforms.map((t) => ({ ...t })),
+      affine_mode: params.affineMode ?? 'random',
+      iterations: params.iterations ?? 1_000_000,
+      initial_x: params.initialX ?? 0,
+      initial_y: params.initialY ?? 0,
+      color_by_transform: params.colorByTransform ?? true,
+      render: { ...baseRender, iterations: params.render.iterations, splat_mode: params.render.splatMode },
+      color,
+    };
+  }
+
+  if (isLSystemParams(params)) {
+    return {
+      family: 'lsystem',
+      version: params.version,
+      axiom: params.axiom,
+      rules: params.rules.map((rule) => ({ ...rule })),
+      iterations: params.iterations,
+      angle: params.angle,
+      step_length: params.stepLength,
+      starting_angle: params.startingAngle,
+      draw_symbols: params.drawSymbols,
+      push_pop_symbols: params.pushPopSymbols,
+      turn_symbols: { ...params.turnSymbols },
+      render: baseRender,
+      color,
+    };
+  }
+
   return {
     family: params.family,
     version: params.version,
     equations: params.equations,
-    render: {
-      iterations: params.render.iterations,
-      width: params.render.width,
-      height: params.render.height,
-      zoom: params.render.zoom,
-      gamma: params.render.gamma,
-      exposure: params.render.exposure,
-      format: params.render.format,
-      splat_mode: params.render.splatMode,
-      offset_x: params.render.offsetX,
-      offset_y: params.render.offsetY,
-    },
-    color: omit(params.color as unknown as Record<string, unknown>, 'foreground', 'blendMode'),
+    render: { ...baseRender, iterations: params.render.iterations, splat_mode: params.render.splatMode },
+    color,
   };
 }
 
@@ -70,19 +118,19 @@ export function fromBackendParams(data: Record<string, unknown>): CliffordParams
   return {
     family: (data['family'] as CliffordParams['family']) ?? 'clifford',
     version: (data['version'] as CliffordParams['version']) ?? '1.0.0',
-    equations: data['equations'] as CliffordParams['equations'],
+    equations: data['equations'] as AttractorEquations,
     render: {
       ...renderRest,
       offsetX: (offset_x as number) ?? 0,
       offsetY: (offset_y as number) ?? 0,
       format: (renderRest['format'] as RenderSettings['format']) ?? DEFAULT_FORMAT,
       splatMode: (splat_mode as RenderSettings['splatMode']) ?? 'gaussian',
-    } as CliffordParams['render'],
+    } as RenderSettings,
     preview: (data['preview'] as PreviewSettings) ?? { ...DEFAULT_PREVIEW },
     color: {
       ...backendColor,
       foreground: (backendColor['foreground'] as [number, number, number]) ?? [...DEFAULT_FOREGROUND],
       blendMode: (backendColor['blendMode'] as ColorSettings['blendMode']) ?? DEFAULT_BLEND_MODE,
-    } as CliffordParams['color'],
-  };
+    } as ColorSettings,
+  } as CliffordParams;
 }
