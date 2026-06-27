@@ -73,13 +73,60 @@ export interface IkedaSpecific extends BaseParams {
   family: 'ikeda';
 }
 
+export interface IFSTransform {
+  a: number;
+  b: number;
+  c: number;
+  d: number;
+  e: number;
+  f: number;
+  prob: number;
+}
+
+export interface IFSSpecific {
+  family: 'ifs';
+  version: '1.0.0';
+  transforms: IFSTransform[];
+  affineMode?: 'deterministic' | 'random';
+  iterations?: number;
+  initialX?: number;
+  initialY?: number;
+  colorByTransform?: boolean;
+  render: RenderSettings;
+  preview: PreviewSettings;
+  color: ColorSettings;
+}
+
+export interface LSystemRule {
+  symbol: string;
+  replacement: string;
+}
+
+export interface LSystemSpecific {
+  family: 'lsystem';
+  version: '1.0.0';
+  axiom: string;
+  rules: LSystemRule[];
+  iterations: number;
+  angle: number;
+  stepLength: number;
+  startingAngle: number;
+  drawSymbols: string;
+  pushPopSymbols: string;
+  turnSymbols: { left: string; right: string };
+  render: Omit<RenderSettings, 'splatMode' | 'iterations'> & { iterations?: never };
+  color: ColorSettings;
+}
+
 export type CliffordParams =
   | CliffordSpecific
   | DeJongSpecific
   | SvenssonSpecific
   | GumowskiMiraSpecific
   | HopalongSpecific
-  | IkedaSpecific;
+  | IkedaSpecific
+  | IFSSpecific
+  | LSystemSpecific;
 
 export interface KeyframeParams {
   equations: AttractorEquations;
