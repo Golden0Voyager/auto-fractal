@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { toBackendParams, fromBackendParams } from './paramConvert';
 import { DEFAULT_PARAMS } from './paramBridge';
-import type { CliffordParams } from './types';
+import type { AttractorParams, CliffordParams } from './types';
 
 describe('paramConvert', () => {
   const sampleParams: CliffordParams = {
@@ -96,7 +96,7 @@ describe('paramConvert', () => {
         },
       };
 
-      const result = fromBackendParams(backendData);
+      const result = fromBackendParams(backendData) as AttractorParams;
       expect(result.render.offsetX).toBe(0.5);
       expect(result.render.offsetY).toBe(-0.3);
     });
@@ -110,7 +110,7 @@ describe('paramConvert', () => {
         color: { palette: 'inferno', background: [0, 0, 0] },
       };
 
-      const result = fromBackendParams(backendData);
+      const result = fromBackendParams(backendData) as AttractorParams;
       expect(result.render.format).toBe('tiff');
       expect(result.render.splatMode).toBe('gaussian');
     });
@@ -124,7 +124,7 @@ describe('paramConvert', () => {
         color: { palette: 'inferno', background: [0, 0, 0] },
       };
 
-      const result = fromBackendParams(backendData);
+      const result = fromBackendParams(backendData) as AttractorParams;
       expect(result.preview).toEqual({ density: 1.0, chaos: 0.27 });
     });
 
@@ -137,7 +137,7 @@ describe('paramConvert', () => {
         color: { palette: 'viridis', background: [0.1, 0.1, 0.1] },
       };
 
-      const result = fromBackendParams(backendData);
+      const result = fromBackendParams(backendData) as AttractorParams;
       expect(result.color.foreground).toEqual([1.0, 1.0, 1.0]);
       expect(result.color.blendMode).toBe('normal');
       expect(result.color.palette).toBe('viridis');
@@ -154,7 +154,7 @@ describe('paramConvert', () => {
         color: { palette: 'inferno', background: [0, 0, 0] },
       };
 
-      const result = fromBackendParams(backendData);
+      const result = fromBackendParams(backendData) as AttractorParams;
       expect(result.preview).toEqual({ density: 5.0, chaos: 0.5 });
     });
   });
@@ -162,7 +162,7 @@ describe('paramConvert', () => {
   describe('round-trip', () => {
     it('preserves values through toBackend → fromBackend', () => {
       const backend = toBackendParams(sampleParams);
-      const roundTripped = fromBackendParams(backend);
+      const roundTripped = fromBackendParams(backend) as AttractorParams;
 
       expect(roundTripped.render.offsetX).toBe(sampleParams.render.offsetX);
       expect(roundTripped.render.offsetY).toBe(sampleParams.render.offsetY);
@@ -177,7 +177,7 @@ describe('paramConvert', () => {
 
     it('restores frontend-only fields with defaults after round-trip', () => {
       const backend = toBackendParams(sampleParams);
-      const roundTripped = fromBackendParams(backend);
+      const roundTripped = fromBackendParams(backend) as AttractorParams;
 
       // preview is stripped by toBackend, so fromBackend fills defaults
       expect(roundTripped.preview).toEqual({ density: 1.0, chaos: 0.27 });
@@ -191,7 +191,7 @@ describe('paramConvert', () => {
 
     it('works with DEFAULT_PARAMS', () => {
       const backend = toBackendParams(DEFAULT_PARAMS);
-      const roundTripped = fromBackendParams(backend);
+      const roundTripped = fromBackendParams(backend) as AttractorParams;
 
       expect(roundTripped.render.offsetX).toBe(DEFAULT_PARAMS.render.offsetX);
       expect(roundTripped.render.offsetY).toBe(DEFAULT_PARAMS.render.offsetY);

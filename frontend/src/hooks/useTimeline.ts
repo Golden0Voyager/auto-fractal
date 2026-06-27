@@ -1,4 +1,5 @@
 import { useState, useCallback } from 'react';
+import { isAttractorParams } from '../lib/types';
 import type { CliffordParams, EasingType, Keyframe, Timeline } from '../lib/types';
 
 const DEFAULT_DURATION = 10;
@@ -6,7 +7,9 @@ const DEFAULT_FPS = 30;
 
 function extractKeyframeParams(params: CliffordParams): Keyframe['params'] {
   return {
-    equations: { ...params.equations },
+    equations: isAttractorParams(params)
+      ? { ...params.equations }
+      : { a: 0, b: 0, c: 0, d: 0 },
     render: {
       zoom: params.render.zoom,
       offsetX: params.render.offsetX,

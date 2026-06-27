@@ -118,5 +118,5 @@ export function paramsAtTime(
       background: interpolated.color.background,
       foreground: interpolated.color.foreground,
     },
-  };
+  } as CliffordParams;
 }

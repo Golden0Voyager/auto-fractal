@@ -10,6 +10,7 @@ import {
   SENSORY_MAPPINGS,
   sliderToParam,
 } from './paramBridge';
+import type { AttractorParams } from './types';
 
 describe('paramBridge', () => {
   it('returns default parameter values', () => {
@@ -38,7 +39,7 @@ describe('paramBridge', () => {
 
   it('applies slider change to parameters', () => {
     const mapping = SENSORY_MAPPINGS.find((m) => m.name === 'chaos')!;
-    const updated = applySliderChange(DEFAULT_PARAMS, mapping, 50);
+    const updated = applySliderChange(DEFAULT_PARAMS, mapping, 50) as AttractorParams;
     expect(updated.preview.chaos).toBeCloseTo(0.5, 2);
   });
 
@@ -55,7 +56,7 @@ describe('paramBridge', () => {
   });
 
   it('randomizes equations within bounds while preserving other params', () => {
-    const randomized = randomizeParams(DEFAULT_PARAMS);
+    const randomized = randomizeParams(DEFAULT_PARAMS) as AttractorParams;
 
     expect(randomized.equations.a).toBeGreaterThanOrEqual(-3);
     expect(randomized.equations.a).toBeLessThanOrEqual(3);
@@ -78,28 +79,30 @@ describe('paramBridge', () => {
   });
 
   it('defaults splatMode to gaussian for all families', () => {
-    expect(getDefaultParams('clifford').render.splatMode).toBe('gaussian');
-    expect(getDefaultParams('dejong').render.splatMode).toBe('gaussian');
-    expect(getDefaultParams('svensson').render.splatMode).toBe('gaussian');
-    expect(getDefaultParams('gumowskimira').render.splatMode).toBe('gaussian');
-    expect(getDefaultParams('hopalong').render.splatMode).toBe('gaussian');
-    expect(getDefaultParams('ikeda').render.splatMode).toBe('gaussian');
+    const splat = (f: Parameters<typeof getDefaultParams>[0]) =>
+      (getDefaultParams(f) as AttractorParams).render.splatMode;
+    expect(splat('clifford')).toBe('gaussian');
+    expect(splat('dejong')).toBe('gaussian');
+    expect(splat('svensson')).toBe('gaussian');
+    expect(splat('gumowskimira')).toBe('gaussian');
+    expect(splat('hopalong')).toBe('gaussian');
+    expect(splat('ikeda')).toBe('gaussian');
   });
 
   it('randomizes equations for new families within specific bounds', () => {
-    const gum = randomizeParams(getDefaultParams('gumowskimira'));
+    const gum = randomizeParams(getDefaultParams('gumowskimira')) as AttractorParams;
     expect(gum.equations.a).toBeGreaterThanOrEqual(-1.0);
     expect(gum.equations.a).toBeLessThanOrEqual(1.0);
     expect(gum.equations.b).toBeGreaterThanOrEqual(0.5);
     expect(gum.equations.b).toBeLessThanOrEqual(1.0);
 
-    const hop = randomizeParams(getDefaultParams('hopalong'));
+    const hop = randomizeParams(getDefaultParams('hopalong')) as AttractorParams;
     expect(hop.equations.a).toBeGreaterThanOrEqual(0.5);
     expect(hop.equations.a).toBeLessThanOrEqual(3.0);
     expect(hop.equations.c).toBeGreaterThanOrEqual(-2.0);
     expect(hop.equations.c).toBeLessThanOrEqual(2.0);
 
-    const ike = randomizeParams(getDefaultParams('ikeda'));
+    const ike = randomizeParams(getDefaultParams('ikeda')) as AttractorParams;
     expect(ike.equations.a).toBeGreaterThanOrEqual(0.1);
     expect(ike.equations.a).toBeLessThanOrEqual(1.0);
     expect(ike.equations.d).toBeGreaterThanOrEqual(0.7);

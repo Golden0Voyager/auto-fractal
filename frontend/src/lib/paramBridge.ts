@@ -1,6 +1,12 @@
-import type { CliffordParams, SensoryMapping } from './types';
+import type {
+  AttractorParams,
+  CliffordParams,
+  CliffordSpecific,
+  IFSSpecific,
+  SensoryMapping,
+} from './types';
 
-export const DEFAULT_PARAMS: CliffordParams = {
+export const DEFAULT_PARAMS: CliffordSpecific = {
   family: 'clifford',
   version: '1.0.0',
   equations: {
@@ -160,7 +166,14 @@ export function applySliderChange(
 export function paramsToSliderValues(params: CliffordParams): Record<string, number> {
   const result: Record<string, number> = {};
   for (const mapping of SENSORY_MAPPINGS) {
-    const paramValue = getParamValue<number>(params, mapping.paramPath);
+    // 某些家族（如 L-System）缺少 preview 字段，跳过无法解析的路径。
+    let paramValue: number;
+    try {
+      paramValue = getParamValue<number>(params, mapping.paramPath);
+    } catch {
+      continue;
+    }
+    if (typeof paramValue !== 'number' || Number.isNaN(paramValue)) continue;
     result[mapping.name] = paramToSlider(mapping, paramValue);
   }
   return result;
@@ -172,44 +185,47 @@ export function randomizeParams(params: CliffordParams): CliffordParams {
 
   if (params.family === 'ifs') {
     const n = 2 + Math.floor(Math.random() * 4);
-    result.transforms = Array.from({ length: n }, () => ({
+    (result as IFSSpecific).transforms = Array.from({ length: n }, () => ({
       a: randomInRange(-2, 2), b: randomInRange(-2, 2),
       c: randomInRange(-2, 2), d: randomInRange(-2, 2),
       e: randomInRange(-1, 1), f: randomInRange(-1, 1),
       prob: 1 / n,
     }));
-    return result as CliffordParams;
+    return result;
   }
   if (params.family === 'lsystem') {
-    (result as any).angle = 30 + Math.floor(Math.random() * 120);
-    (result as any).stepLength = 5 + Math.floor(Math.random() * 20);
-    (result as any).iterations = 3 + Math.floor(Math.random() * 4);
-    return result as CliffordParams;
+    const ls = result as Extract<CliffordParams, { family: 'lsystem' }>;
+    ls.angle = 30 + Math.floor(Math.random() * 120);
+    ls.stepLength = 5 + Math.floor(Math.random() * 20);
+    ls.iterations = 3 + Math.floor(Math.random() * 4);
+    return result;
   }
 
+  // 其余均为基于方程的吸引子家族，统一窄化后改写 equations。
+  const attractor = result as AttractorParams;
   if (params.family === 'gumowskimira') {
-    result.equations = {
+    attractor.equations = {
       a: randomInRange(-1.0, 1.0),
       b: randomInRange(0.5, 1.0),
       c: randomInRange(-1.0, 1.0),
       d: randomInRange(0.1, 1.5),
     };
   } else if (params.family === 'hopalong') {
-    result.equations = {
+    attractor.equations = {
       a: randomInRange(0.5, 3.0),
       b: randomInRange(0.5, 3.0),
       c: randomInRange(-2.0, 2.0),
       d: randomInRange(-2.0, 2.0),
     };
   } else if (params.family === 'ikeda') {
-    result.equations = {
+    attractor.equations = {
       a: randomInRange(0.1, 1.0),
       b: randomInRange(3.0, 8.0),
       c: randomInRange(0.5, 2.0),
       d: randomInRange(0.7, 0.95),
     };
   } else {
-    result.equations = {
+    attractor.equations = {
       a: randomInRange(-3.0, 3.0),
       b: randomInRange(-3.0, 3.0),
       c: randomInRange(-3.0, 3.0),
@@ -240,6 +256,9 @@ export function getDefaultParams(
     } as CliffordParams;
   }
   if (family === 'lsystem') {
+    const { splatMode: _splatMode, iterations: _iterations, ...lsRender } = DEFAULT_PARAMS.render;
+    void _splatMode;
+    void _iterations;
     return {
       family: 'lsystem', version: '1.0.0',
       axiom: 'F',
@@ -247,7 +266,7 @@ export function getDefaultParams(
       iterations: 4, angle: 60, stepLength: 10, startingAngle: 0,
       drawSymbols: 'F', pushPopSymbols: '[]',
       turnSymbols: { left: '+', right: '-' },
-      render: { ...DEFAULT_PARAMS.render, width: 1920, height: 1080, zoom: 1.0 },
+      render: { ...lsRender, width: 1920, height: 1080, zoom: 1.0 },
       color: { ...DEFAULT_PARAMS.color, palette: 'viridis' },
     } as CliffordParams;
   }

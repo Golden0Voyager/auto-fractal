@@ -1,4 +1,4 @@
-import type { AnimationPreset, CliffordParams, Preset, Timeline, AnimationRequest } from './types';
+import type { AnimationPreset, CliffordParams, Preset, Timeline, AnimationRequest, RenderSettings } from './types';
 import { toBackendParams, fromBackendParams } from './paramConvert';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
@@ -76,7 +76,7 @@ export function buildAnimationRequest(
     family: params.family,
     version: '1.0.0',
     timeline,
-    render: params.render,
+    render: params.render as RenderSettings,
     color: {
       palette: params.color.palette,
       blendMode: params.color.blendMode,
