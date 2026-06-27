@@ -250,7 +250,8 @@ export function getDefaultParams(
       ],
       affineMode: 'random', iterations: 1_000_000,
       initialX: 0, initialY: 0, colorByTransform: true,
-      render: { ...DEFAULT_PARAMS.render, zoom: 2.0 },
+      // 默认 Barnsley 蕨 y∈[0,10]，按 orbitToScreen 可视窗口 [-2,2] 居中取景。
+      render: { ...DEFAULT_PARAMS.render, zoom: 0.4, offsetX: -0.1, offsetY: -2.0 },
       preview: { ...DEFAULT_PARAMS.preview },
       color: { ...DEFAULT_PARAMS.color, palette: 'viridis' },
     } as CliffordParams;
