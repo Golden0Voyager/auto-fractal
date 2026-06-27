@@ -204,9 +204,9 @@ def _segments_to_image(
     # Draw each segment as a 1-pixel-wide line
     for x1, y1, x2, y2 in segments:
         px1 = (x1 - center_x) * scale + width / 2.0 + offset_x * width / 2.0
-        py1 = (y1 - center_y) * scale + height / 2.0 + offset_y * height / 2.0
+        py1 = -(y1 - center_y) * scale + height / 2.0 + offset_y * height / 2.0
         px2 = (x2 - center_x) * scale + width / 2.0 + offset_x * width / 2.0
-        py2 = (y2 - center_y) * scale + height / 2.0 + offset_y * height / 2.0
+        py2 = -(y2 - center_y) * scale + height / 2.0 + offset_y * height / 2.0
         draw.line([(px1, py1), (px2, py2)], fill=(*fg_int, 255), width=1)
 
     # Convert to float32 RGB array
@@ -274,6 +274,11 @@ def render_lsystem(
     Returns:
         ``(height, width, 3)`` float32 array in [0, 1].
     """
+    if iterations > 9:
+        raise ValueError(
+            f"iterations must be <= 9, got {iterations}"
+        )
+
     if progress_callback is not None:
         progress_callback(0.0)
 

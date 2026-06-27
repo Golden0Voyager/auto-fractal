@@ -255,7 +255,7 @@ class TestRenderLsystem:
         img = render_lsystem(
             axiom="F",
             rules=[{"symbol": "F", "replacement": "FF"}],
-            iterations=20,
+            iterations=9,
             angle=90.0,
             step_length=1.0,
             starting_angle=0.0,
