@@ -363,6 +363,8 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
         glCtx.disable(glCtx.BLEND);
         glCtx.clearColor(p.color.background[0], p.color.background[1], p.color.background[2], 1.0);
         glCtx.clear(glCtx.COLOR_BUFFER_BIT);
+        // 绑定默认 VAO，避免线段属性指针污染累积管线的 quad VAO。
+        glCtx.bindVertexArray(null);
         lr.draw(glCtx);
       };
 
@@ -634,6 +636,7 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
           gl.disable(gl.BLEND);
           gl.clearColor(p.color.background[0], p.color.background[1], p.color.background[2], 1.0);
           gl.clear(gl.COLOR_BUFFER_BIT);
+          gl.bindVertexArray(null);
           lr.draw(gl);
           animationRef.current = requestAnimationFrame(render);
           return;
