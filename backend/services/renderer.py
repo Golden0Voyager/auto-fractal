@@ -12,7 +12,9 @@ from modules.clifford.offline import render_clifford
 from modules.dejong.offline import render_dejong
 from modules.gumowskimira.offline import render_gumowskimira
 from modules.hopalong.offline import render_hopalong
+from modules.ifs.offline import render_ifs
 from modules.ikeda.offline import render_ikeda
+from modules.lsystem.offline import render_lsystem
 from modules.svensson.offline import render_svensson
 
 
@@ -70,6 +72,29 @@ def render_params(
         2D float32 array in the range [0, 1] with shape
         (render.height, render.width).
     """
+    # L-System returns RGB directly — handle before the density-histogram path.
+    if params.family == "lsystem":
+        return render_lsystem(
+            axiom=params.axiom,
+            rules=[r.model_dump() for r in params.rules],
+            iterations=params.iterations,
+            angle=params.angle,
+            step_length=params.step_length,
+            starting_angle=params.starting_angle,
+            draw_symbols=params.draw_symbols,
+            push_pop_symbols=params.push_pop_symbols,
+            turn_symbols=params.turn_symbols.model_dump(),
+            width=params.render.width,
+            height=params.render.height,
+            zoom=params.render.zoom,
+            offset_x=params.render.offset_x,
+            offset_y=params.render.offset_y,
+            gamma=params.render.gamma,
+            exposure=params.render.exposure,
+            color=params.color.model_dump(),
+            progress_callback=progress_callback,
+        )
+
     if params.family == "clifford":
         render_fn = render_clifford
     elif params.family == "dejong":
@@ -80,24 +105,38 @@ def render_params(
         render_fn = render_gumowskimira
     elif params.family == "hopalong":
         render_fn = render_hopalong
+    elif params.family == "ifs":
+        render_fn = render_ifs
     elif params.family == "ikeda":
         render_fn = render_ikeda
     else:
         raise ValueError(f"Unknown attractor family: {params.family}")
 
-    hist = render_fn(
-        a=params.equations.a,
-        b=params.equations.b,
-        c=params.equations.c,
-        d=params.equations.d,
-        width=params.render.width,
-        height=params.render.height,
-        iterations=params.render.iterations,
-        zoom=params.render.zoom,
-        offset_x=params.render.offset_x,
-        offset_y=params.render.offset_y,
-        progress_callback=progress_callback,
-    )
+    if params.family == "ifs":
+        hist = render_fn(
+            transforms=[t.model_dump() for t in params.transforms],
+            width=params.render.width,
+            height=params.render.height,
+            iterations=params.iterations,
+            zoom=params.render.zoom,
+            offset_x=params.render.offset_x,
+            offset_y=params.render.offset_y,
+            progress_callback=progress_callback,
+        )
+    else:
+        hist = render_fn(
+            a=params.equations.a,
+            b=params.equations.b,
+            c=params.equations.c,
+            d=params.equations.d,
+            width=params.render.width,
+            height=params.render.height,
+            iterations=params.render.iterations,
+            zoom=params.render.zoom,
+            offset_x=params.render.offset_x,
+            offset_y=params.render.offset_y,
+            progress_callback=progress_callback,
+        )
 
     if params.render.splat_mode == "gaussian":
         hist = _gaussian_blur_histogram(hist)
