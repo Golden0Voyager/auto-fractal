@@ -98,13 +98,74 @@ class IkedaParams(BaseModel):
     color: ColorSettings = Field(default_factory=ColorSettings)
 
 
+class IFSTransform(BaseModel):
+    """A single affine transform for IFS rendering."""
+
+    a: float = Field(default=0.0)
+    b: float = Field(default=0.0)
+    c: float = Field(default=0.0)
+    d: float = Field(default=0.0)
+    e: float = Field(default=0.0)
+    f: float = Field(default=0.0)
+    prob: float = Field(ge=0.0, le=1.0, default=0.25)
+
+
+class IFSParams(BaseModel):
+    """Canonical parameter model for Iterated Function System (IFS)."""
+
+    family: Literal["ifs"] = "ifs"
+    version: Literal["1.0.0"] = "1.0.0"
+    transforms: list[IFSTransform] = Field(min_length=1)
+    affine_mode: Literal["deterministic", "random"] = Field(default="random")
+    iterations: int = Field(ge=1_000, le=500_000_000, default=1_000_000)
+    initial_x: float = Field(default=0.0)
+    initial_y: float = Field(default=0.0)
+    color_by_transform: bool = Field(default=True)
+    render: RenderSettings = Field(default_factory=RenderSettings)
+    color: ColorSettings = Field(default_factory=ColorSettings)
+
+
+class LSystemRule(BaseModel):
+    """A single L-System production rule."""
+
+    symbol: str = Field(min_length=1, max_length=1)
+    replacement: str = Field(min_length=1)
+
+
+class LSystemTurnSymbols(BaseModel):
+    """Symbols used for turning in L-System rendering."""
+
+    left: str = Field(default="+", max_length=1)
+    right: str = Field(default="-", max_length=1)
+
+
+class LSystemParams(BaseModel):
+    """Canonical parameter model for L-System fractals."""
+
+    family: Literal["lsystem"] = "lsystem"
+    version: Literal["1.0.0"] = "1.0.0"
+    axiom: str = Field(default="F", min_length=1)
+    rules: list[LSystemRule] = Field(min_length=1)
+    iterations: int = Field(ge=1, le=9, default=4)
+    angle: float = Field(default=25.0)
+    step_length: float = Field(default=10.0)
+    starting_angle: float = Field(default=90.0)
+    draw_symbols: str = Field(default="F")
+    push_pop_symbols: str = Field(default="[]")
+    turn_symbols: LSystemTurnSymbols = Field(default_factory=LSystemTurnSymbols)
+    render: RenderSettings = Field(default_factory=RenderSettings)
+    color: ColorSettings = Field(default_factory=ColorSettings)
+
+
 FractalParams = Annotated[
     CliffordParams
     | DeJongParams
     | SvenssonParams
     | GumowskiMiraParams
     | HopalongParams
-    | IkedaParams,
+    | IkedaParams
+    | IFSParams
+    | LSystemParams,
     Field(discriminator="family"),
 ]
 
@@ -195,7 +256,8 @@ class AnimationRequest(BaseModel):
     """Canonical request body for rendering a parameter animation."""
 
     family: Literal[
-        "clifford", "dejong", "svensson", "gumowskimira", "hopalong", "ikeda"
+        "clifford", "dejong", "svensson", "gumowskimira", "hopalong", "ikeda",
+        "ifs", "lsystem",
     ] = Field(default="clifford")
     version: Literal["1.0.0"] = Field(default="1.0.0")
     timeline: Timeline
