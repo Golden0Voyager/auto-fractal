@@ -170,6 +170,23 @@ export function randomizeParams(params: CliffordParams): CliffordParams {
   const result = structuredClone(params) as CliffordParams;
   const randomInRange = (min: number, max: number) => Math.round((Math.random() * (max - min) + min) * 100) / 100;
 
+  if (params.family === 'ifs') {
+    const n = 2 + Math.floor(Math.random() * 4);
+    result.transforms = Array.from({ length: n }, () => ({
+      a: randomInRange(-2, 2), b: randomInRange(-2, 2),
+      c: randomInRange(-2, 2), d: randomInRange(-2, 2),
+      e: randomInRange(-1, 1), f: randomInRange(-1, 1),
+      prob: 1 / n,
+    }));
+    return result as CliffordParams;
+  }
+  if (params.family === 'lsystem') {
+    (result as any).angle = 30 + Math.floor(Math.random() * 120);
+    (result as any).stepLength = 5 + Math.floor(Math.random() * 20);
+    (result as any).iterations = 3 + Math.floor(Math.random() * 4);
+    return result as CliffordParams;
+  }
+
   if (params.family === 'gumowskimira') {
     result.equations = {
       a: randomInRange(-1.0, 1.0),
@@ -204,8 +221,36 @@ export function randomizeParams(params: CliffordParams): CliffordParams {
 }
 
 export function getDefaultParams(
-  family: 'clifford' | 'dejong' | 'svensson' | 'gumowskimira' | 'hopalong' | 'ikeda'
+  family: 'clifford' | 'dejong' | 'svensson' | 'gumowskimira' | 'hopalong' | 'ikeda' | 'ifs' | 'lsystem'
 ): CliffordParams {
+  if (family === 'ifs') {
+    return {
+      family: 'ifs', version: '1.0.0',
+      transforms: [
+        { a: 0.0, b: 0.0, c: 0.0, d: 0.16, e: 0.0, f: 0.0, prob: 0.01 },
+        { a: 0.85, b: 0.04, c: -0.04, d: 0.85, e: 0.0, f: 1.6, prob: 0.85 },
+        { a: 0.2, b: -0.26, c: 0.23, d: 0.22, e: 0.0, f: 1.6, prob: 0.07 },
+        { a: -0.15, b: 0.28, c: 0.26, d: 0.24, e: 0.0, f: 0.44, prob: 0.07 },
+      ],
+      affineMode: 'random', iterations: 1_000_000,
+      initialX: 0, initialY: 0, colorByTransform: true,
+      render: { ...DEFAULT_PARAMS.render, zoom: 2.0 },
+      preview: { ...DEFAULT_PARAMS.preview },
+      color: { ...DEFAULT_PARAMS.color, palette: 'viridis' },
+    } as CliffordParams;
+  }
+  if (family === 'lsystem') {
+    return {
+      family: 'lsystem', version: '1.0.0',
+      axiom: 'F',
+      rules: [{ symbol: 'F', replacement: 'F+F--F+F' }],
+      iterations: 4, angle: 60, stepLength: 10, startingAngle: 0,
+      drawSymbols: 'F', pushPopSymbols: '[]',
+      turnSymbols: { left: '+', right: '-' },
+      render: { ...DEFAULT_PARAMS.render, width: 1920, height: 1080, zoom: 1.0 },
+      color: { ...DEFAULT_PARAMS.color, palette: 'viridis' },
+    } as CliffordParams;
+  }
   if (family === 'dejong') {
     return {
       family: 'dejong',
