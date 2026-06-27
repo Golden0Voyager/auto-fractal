@@ -26,13 +26,27 @@ import {
   SINGLE_PASS_FRAGMENT_SHADER as IKEDA_SINGLE_PASS,
 } from '../../lib/webgl/ikeda.glsl';
 import {
+  ACCUMULATION_FRAGMENT_SHADER as IFS_ACCUMULATION,
+  SINGLE_PASS_FRAGMENT_SHADER as IFS_SINGLE_PASS,
+} from '../../lib/webgl/ifs.glsl';
+import {
   bindTextureUnit,
   createFloatTexture,
   createFramebuffer,
   createScreenQuad,
 } from '../../lib/webgl/accumulation';
 import { createProgram, getUniformLocation } from '../../lib/webgl/renderer';
-import type { CliffordParams } from '../../lib/types';
+import { createLSystemRenderer, type LSystemRenderer } from '../../lib/webgl/lsystemRenderer';
+import { runLSystem } from '../../lib/lsystemTurtle';
+import {
+  isAttractorParams,
+  isIFSParams,
+  isLSystemParams,
+  type CliffordParams,
+  type IFSSpecific,
+  type LSystemSpecific,
+  type RenderSettings,
+} from '../../lib/types';
 
 interface WebGLCanvasProps {
   params: CliffordParams;
@@ -64,10 +78,65 @@ const BLEND_MODE_INDEX: Record<CliffordParams['color']['blendMode'], number> = {
   invert: 5,
 };
 
-const SPLAT_MODE_INDEX: Record<CliffordParams['render']['splatMode'], number> = {
+const SPLAT_MODE_INDEX: Record<RenderSettings['splatMode'], number> = {
   gaussian: 0,
   binning: 1,
 };
+
+// IFS 着色器的变换 uniform 名称（最多 6 个变换，每个 a..f + p）。
+const IFS_UNIFORM_KEYS: string[] = (() => {
+  const keys = ['u_numTransforms'];
+  for (let i = 0; i < 6; i++) {
+    for (const ch of ['a', 'b', 'c', 'd', 'e', 'f', 'p']) {
+      keys.push(`u_t${i}_${ch}`);
+    }
+  }
+  return keys;
+})();
+
+function addIFSUniformLocations(
+  gl: WebGL2RenderingContext,
+  prog: WebGLProgram,
+  dict: Record<string, WebGLUniformLocation | null>
+) {
+  for (const key of IFS_UNIFORM_KEYS) {
+    dict[key] = getUniformLocation(gl, prog, key);
+  }
+}
+
+function uploadIFSUniforms(
+  gl: WebGL2RenderingContext,
+  uniforms: Record<string, WebGLUniformLocation | null>,
+  p: IFSSpecific
+) {
+  const numT = Math.min(p.transforms.length, 6);
+  gl.uniform1i(uniforms.u_numTransforms, numT);
+  for (let i = 0; i < numT; i++) {
+    const t = p.transforms[i];
+    gl.uniform1f(uniforms[`u_t${i}_a`], t.a);
+    gl.uniform1f(uniforms[`u_t${i}_b`], t.b);
+    gl.uniform1f(uniforms[`u_t${i}_c`], t.c);
+    gl.uniform1f(uniforms[`u_t${i}_d`], t.d);
+    gl.uniform1f(uniforms[`u_t${i}_e`], t.e);
+    gl.uniform1f(uniforms[`u_t${i}_f`], t.f);
+    gl.uniform1f(uniforms[`u_t${i}_p`], t.prob);
+  }
+}
+
+// L-System 的结构签名：仅 turtle/规则相关字段变化才需要重新展开线段。
+function lsystemStructuralSignature(p: LSystemSpecific): string {
+  return JSON.stringify({
+    axiom: p.axiom,
+    rules: p.rules,
+    iterations: p.iterations,
+    angle: p.angle,
+    stepLength: p.stepLength,
+    startingAngle: p.startingAngle,
+    drawSymbols: p.drawSymbols,
+    pushPopSymbols: p.pushPopSymbols,
+    turnSymbols: p.turnSymbols,
+  });
+}
 
 // Limit internal rendering resolution so the fallback single-pass preview
 // stays responsive on large monitors.
@@ -97,6 +166,8 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
   const frameRef = useRef(0);
   const sampleCountRef = useRef(0);
   const sizeRef = useRef({ width: 0, height: 0 });
+  const lsystemRendererRef = useRef<LSystemRenderer | null>(null);
+  const lsystemSigRef = useRef<string>('');
   const [error, setError] = useState<string | null>(null);
   const [fallback, setFallback] = useState(false);
 
@@ -104,21 +175,33 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
     paramsRef.current = params;
   }, [params]);
 
-  const getParamsSignature = (p: CliffordParams) =>
-    JSON.stringify({
+  const getParamsSignature = (p: CliffordParams) => {
+    const view = {
       family: p.family,
-      equations: p.equations,
-      render: {
-        zoom: p.render.zoom,
-        offsetX: p.render.offsetX,
-        offsetY: p.render.offsetY,
+      zoom: p.render.zoom,
+      offsetX: p.render.offsetX,
+      offsetY: p.render.offsetY,
+    };
+    if (isLSystemParams(p)) {
+      return JSON.stringify({ ...view, ls: lsystemStructuralSignature(p) });
+    }
+    if (isIFSParams(p)) {
+      return JSON.stringify({
+        ...view,
+        transforms: p.transforms,
         splatMode: p.render.splatMode,
-      },
-      preview: {
         density: p.preview.density,
         chaos: p.preview.chaos,
-      },
+      });
+    }
+    return JSON.stringify({
+      ...view,
+      equations: p.equations,
+      splatMode: p.render.splatMode,
+      density: p.preview.density,
+      chaos: p.preview.chaos,
     });
+  };
 
   const lastParamsSigRef = useRef(getParamsSignature(params));
 
@@ -157,7 +240,7 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
         u_blendMode: getUniformLocation(gl, displayProgram, 'u_blendMode'),
       };
 
-      const families = ['clifford', 'dejong', 'svensson', 'gumowskimira', 'hopalong', 'ikeda'] as const;
+      const families = ['clifford', 'dejong', 'svensson', 'gumowskimira', 'hopalong', 'ikeda', 'ifs'] as const;
       const shaders = {
         clifford: { acc: CLIFFORD_ACCUMULATION, sp: CLIFFORD_SINGLE_PASS },
         dejong: { acc: DEJONG_ACCUMULATION, sp: DEJONG_SINGLE_PASS },
@@ -165,6 +248,7 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
         gumowskimira: { acc: GUMOWSKIMIRA_ACCUMULATION, sp: GUMOWSKIMIRA_SINGLE_PASS },
         hopalong: { acc: HOPALONG_ACCUMULATION, sp: HOPALONG_SINGLE_PASS },
         ikeda: { acc: IKEDA_ACCUMULATION, sp: IKEDA_SINGLE_PASS },
+        ifs: { acc: IFS_ACCUMULATION, sp: IFS_SINGLE_PASS },
       };
 
       // Compile accumulation programs for all families
@@ -188,6 +272,9 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
           u_density: getUniformLocation(gl, prog, 'u_density'),
           u_splatMode: getUniformLocation(gl, prog, 'u_splatMode'),
         };
+        if (fam === 'ifs') {
+          addIFSUniformLocations(gl, prog, accUniforms[fam]);
+        }
       }
 
       accumulationProgramsRef.current = accPrograms;
@@ -242,15 +329,60 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
         gl.drawArrays(gl.TRIANGLES, 0, quad.count);
       };
 
+      // L-System：独立的线段管线，不经过累积/显示。线段在结构签名变化时重算。
+      const drawLSystem = (glCtx: WebGL2RenderingContext, p: LSystemSpecific) => {
+        if (!lsystemRendererRef.current) {
+          lsystemRendererRef.current = createLSystemRenderer(glCtx);
+        }
+        const lr = lsystemRendererRef.current;
+        lr.resize(sizeRef.current.width, sizeRef.current.height);
+
+        const sig = lsystemStructuralSignature(p);
+        if (sig !== lsystemSigRef.current) {
+          lr.setSegments(
+            runLSystem({
+              axiom: p.axiom,
+              rules: p.rules,
+              iterations: p.iterations,
+              angle: p.angle,
+              stepLength: p.stepLength,
+              startingAngle: p.startingAngle,
+              drawSymbols: p.drawSymbols,
+              pushPopSymbols: p.pushPopSymbols,
+              turnSymbols: p.turnSymbols,
+            })
+          );
+          lsystemSigRef.current = sig;
+        }
+
+        lr.setStyle(p.color.foreground, p.color.background, BLEND_MODE_INDEX[p.color.blendMode]);
+        lr.setView(p.render.zoom, [p.render.offsetX, p.render.offsetY]);
+
+        glCtx.bindFramebuffer(glCtx.FRAMEBUFFER, null);
+        glCtx.viewport(0, 0, sizeRef.current.width, sizeRef.current.height);
+        glCtx.disable(glCtx.BLEND);
+        glCtx.clearColor(p.color.background[0], p.color.background[1], p.color.background[2], 1.0);
+        glCtx.clear(glCtx.COLOR_BUFFER_BIT);
+        lr.draw(glCtx);
+      };
+
       const render = () => {
         const gl = glRef.current;
+        const p = paramsRef.current;
+        if (!gl) return;
+
+        if (isLSystemParams(p)) {
+          drawLSystem(gl, p);
+          animationRef.current = requestAnimationFrame(render);
+          return;
+        }
+
         const displayProgram = displayProgramRef.current;
         const fbo = fboRef.current;
-        const p = paramsRef.current;
         const accumulationProgram = accumulationProgramsRef.current?.[p.family];
         const uniforms = accumulationUniformsDictRef.current[p.family];
 
-        if (!gl || !accumulationProgram || !uniforms || !displayProgram || !fbo) return;
+        if (!accumulationProgram || !uniforms || !displayProgram || !fbo) return;
 
         const currentSig = getParamsSignature(p);
 
@@ -275,10 +407,14 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
           sizeRef.current.width,
           sizeRef.current.height
         );
-        gl.uniform1f(uniforms.u_a, p.equations.a);
-        gl.uniform1f(uniforms.u_b, p.equations.b);
-        gl.uniform1f(uniforms.u_c, p.equations.c);
-        gl.uniform1f(uniforms.u_d, p.equations.d);
+        if (isIFSParams(p)) {
+          uploadIFSUniforms(gl, uniforms, p);
+        } else if (isAttractorParams(p)) {
+          gl.uniform1f(uniforms.u_a, p.equations.a);
+          gl.uniform1f(uniforms.u_b, p.equations.b);
+          gl.uniform1f(uniforms.u_c, p.equations.c);
+          gl.uniform1f(uniforms.u_d, p.equations.d);
+        }
         gl.uniform1f(uniforms.u_zoom, p.render.zoom);
         gl.uniform2f(
           uniforms.u_offset,
@@ -355,6 +491,11 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
           cancelAnimationFrame(animationRef.current);
           animationRef.current = null;
         }
+        if (lsystemRendererRef.current) {
+          lsystemRendererRef.current.free();
+          lsystemRendererRef.current = null;
+          lsystemSigRef.current = '';
+        }
       };
     } catch (err) {
       // Ensure we do not leave an incomplete FBO bound for fallback rendering.
@@ -390,7 +531,7 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
     if (!gl) return;
 
     try {
-      const families = ['clifford', 'dejong', 'svensson', 'gumowskimira', 'hopalong', 'ikeda'] as const;
+      const families = ['clifford', 'dejong', 'svensson', 'gumowskimira', 'hopalong', 'ikeda', 'ifs'] as const;
       const shaders = {
         clifford: CLIFFORD_SINGLE_PASS,
         dejong: DEJONG_SINGLE_PASS,
@@ -398,6 +539,7 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
         gumowskimira: GUMOWSKIMIRA_SINGLE_PASS,
         hopalong: HOPALONG_SINGLE_PASS,
         ikeda: IKEDA_SINGLE_PASS,
+        ifs: IFS_SINGLE_PASS,
       };
 
       const spPrograms: Record<string, WebGLProgram> = {};
@@ -425,6 +567,9 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
           u_density: getUniformLocation(gl, prog, 'u_density'),
           u_splatMode: getUniformLocation(gl, prog, 'u_splatMode'),
         };
+        if (fam === 'ifs') {
+          addIFSUniformLocations(gl, prog, spUniforms[fam]);
+        }
       }
 
       singlePassProgramsRef.current = spPrograms;
@@ -458,6 +603,42 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
 
       const render = () => {
         const p = paramsRef.current;
+
+        if (isLSystemParams(p)) {
+          if (!lsystemRendererRef.current) {
+            lsystemRendererRef.current = createLSystemRenderer(gl);
+          }
+          const lr = lsystemRendererRef.current;
+          lr.resize(canvas.width, canvas.height);
+          const sig = lsystemStructuralSignature(p);
+          if (sig !== lsystemSigRef.current) {
+            lr.setSegments(
+              runLSystem({
+                axiom: p.axiom,
+                rules: p.rules,
+                iterations: p.iterations,
+                angle: p.angle,
+                stepLength: p.stepLength,
+                startingAngle: p.startingAngle,
+                drawSymbols: p.drawSymbols,
+                pushPopSymbols: p.pushPopSymbols,
+                turnSymbols: p.turnSymbols,
+              })
+            );
+            lsystemSigRef.current = sig;
+          }
+          lr.setStyle(p.color.foreground, p.color.background, BLEND_MODE_INDEX[p.color.blendMode]);
+          lr.setView(p.render.zoom, [p.render.offsetX, p.render.offsetY]);
+          gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+          gl.viewport(0, 0, canvas.width, canvas.height);
+          gl.disable(gl.BLEND);
+          gl.clearColor(p.color.background[0], p.color.background[1], p.color.background[2], 1.0);
+          gl.clear(gl.COLOR_BUFFER_BIT);
+          lr.draw(gl);
+          animationRef.current = requestAnimationFrame(render);
+          return;
+        }
+
         const program = singlePassProgramsRef.current?.[p.family];
         const uniforms = singlePassUniformsDictRef.current[p.family];
         if (!program || !uniforms) return;
@@ -477,10 +658,14 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
           canvas.width,
           canvas.height
         );
-        gl.uniform1f(uniforms.u_a, p.equations.a);
-        gl.uniform1f(uniforms.u_b, p.equations.b);
-        gl.uniform1f(uniforms.u_c, p.equations.c);
-        gl.uniform1f(uniforms.u_d, p.equations.d);
+        if (isIFSParams(p)) {
+          uploadIFSUniforms(gl, uniforms, p);
+        } else if (isAttractorParams(p)) {
+          gl.uniform1f(uniforms.u_a, p.equations.a);
+          gl.uniform1f(uniforms.u_b, p.equations.b);
+          gl.uniform1f(uniforms.u_c, p.equations.c);
+          gl.uniform1f(uniforms.u_d, p.equations.d);
+        }
         gl.uniform1f(uniforms.u_zoom, p.render.zoom);
         gl.uniform2f(
           uniforms.u_offset,

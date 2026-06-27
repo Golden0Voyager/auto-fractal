@@ -1,8 +1,19 @@
 import { WebGLCanvas } from '../preview/WebGLCanvas';
-import type { CliffordParams } from '../../lib/types';
+import { isAttractorParams, isIFSParams, type CliffordParams } from '../../lib/types';
 
 interface CenterPanelProps {
   params: CliffordParams;
+}
+
+function describeParams(params: CliffordParams): string {
+  if (isAttractorParams(params)) {
+    const e = params.equations;
+    return `COEFFS: a=${e.a.toFixed(2)} b=${e.b.toFixed(2)} c=${e.c.toFixed(2)} d=${e.d.toFixed(2)}`;
+  }
+  if (isIFSParams(params)) {
+    return `TRANSFORMS: ${params.transforms.length}`;
+  }
+  return `AXIOM: ${params.axiom} // GEN: ${params.iterations}`;
 }
 
 export function CenterPanel({ params }: CenterPanelProps) {
@@ -22,7 +33,7 @@ export function CenterPanel({ params }: CenterPanelProps) {
       <div className="canvas-signature">
         <span className="sig-item">FAMILY: {params.family.toUpperCase()}</span>
         <span className="sig-divider">//</span>
-        <span className="sig-item">COEFFS: a={params.equations.a.toFixed(2)} b={params.equations.b.toFixed(2)} c={params.equations.c.toFixed(2)} d={params.equations.d.toFixed(2)}</span>
+        <span className="sig-item">{describeParams(params)}</span>
         <span className="sig-divider">//</span>
         <span className="sig-item">RES: {params.render.width}x{params.render.height}</span>
       </div>

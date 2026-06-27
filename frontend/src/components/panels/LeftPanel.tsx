@@ -1,8 +1,11 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParamHistory } from '../../hooks/useParamHistory';
 import { GeneEditor } from '../ui/GeneEditor';
 import { NumberSlider } from '../ui/NumberSlider';
 import { Slider } from '../ui/Slider';
+import { IFSEditor } from './IFSEditor';
+import { LSystemEditor } from './LSystemEditor';
+import { LSysPreviewSettings } from './LSysPreviewSettings';
 import {
   applySliderChange,
   DEFAULT_PARAMS,
@@ -13,7 +16,15 @@ import {
   SENSORY_MAPPINGS,
 } from '../../lib/paramBridge';
 import { PARAM_HINTS } from '../../lib/paramHints';
-import type { CliffordParams } from '../../lib/types';
+import {
+  isAttractorParams,
+  isIFSParams,
+  isLSystemParams,
+  type AttractorFamily,
+  type CliffordParams,
+  type LSystemPreviewSettings,
+  type RenderSettings,
+} from '../../lib/types';
 
 interface LeftPanelProps {
   params: CliffordParams;
@@ -37,13 +48,13 @@ const BLEND_MODES: { value: CliffordParams['color']['blendMode']; label: string 
   { value: 'invert', label: '反相' },
 ];
 
-const SPLAT_MODES: { value: CliffordParams['render']['splatMode']; label: string }[] = [
+const SPLAT_MODES: { value: RenderSettings['splatMode']; label: string }[] = [
   { value: 'gaussian', label: '高斯柔化' },
   { value: 'binning', label: '硬分箱' },
 ];
 
 const EQUATION_CONFIGS: Record<
-  CliffordParams['family'],
+  AttractorFamily,
   Record<
     'a' | 'b' | 'c' | 'd',
     { label: string; min: number; max: number; step: number; disabled?: boolean }
@@ -91,6 +102,10 @@ export function LeftPanel({ params, onChange }: LeftPanelProps) {
   const sliderValues = paramsToSliderValues(params);
   const defaultSliderValues = paramsToSliderValues(DEFAULT_PARAMS);
   const paramsRef = useRef(params);
+  const [lsysPreview, setLsysPreview] = useState<LSystemPreviewSettings>({
+    triggerMode: 'release',
+    quality: 'medium',
+  });
   const {
     push: commitChange,
     undo: handleUndo,
@@ -168,8 +183,14 @@ export function LeftPanel({ params, onChange }: LeftPanelProps) {
   };
 
   const familyHints = PARAM_HINTS[params.family];
+  const isAttractor = isAttractorParams(params);
+  const isLs = isLSystemParams(params);
+  const isIfs = isIFSParams(params);
+  const equationConfigs = isAttractorParams(params) ? EQUATION_CONFIGS[params.family] : null;
   const defaultParams = getDefaultParams(params.family);
-  const equationConfigs = EQUATION_CONFIGS[params.family];
+  const defaultEquations = isAttractorParams(defaultParams)
+    ? defaultParams.equations
+    : { a: 0, b: 0, c: 0, d: 0 };
 
   return (
     <div className="left-panel">
@@ -190,26 +211,30 @@ export function LeftPanel({ params, onChange }: LeftPanelProps) {
             <option value="gumowskimira">Gumowski-Mira 吸引子</option>
             <option value="hopalong">Hopalong 吸引子</option>
             <option value="ikeda">Ikeda 吸引子</option>
+            <option value="ifs">IFS 迭代函数系统</option>
+            <option value="lsystem">L-System 林氏系统</option>
           </select>
         </div>
       </section>
 
-      <section className="panel-section">
-        <h2>技术参数</h2>
-        {SENSORY_MAPPINGS.map((mapping) => (
-          <Slider
-            key={mapping.name}
-            mapping={mapping}
-            value={sliderValues[mapping.name] ?? mapping.min}
-            defaultValue={defaultSliderValues[mapping.name] ?? mapping.min}
-            onChange={(value) => handleSliderChange(mapping.name, value)}
-          />
-        ))}
-      </section>
+      {!isLs && (
+        <section className="panel-section">
+          <h2>技术参数</h2>
+          {SENSORY_MAPPINGS.map((mapping) => (
+            <Slider
+              key={mapping.name}
+              mapping={mapping}
+              value={sliderValues[mapping.name] ?? mapping.min}
+              defaultValue={defaultSliderValues[mapping.name] ?? mapping.min}
+              onChange={(value) => handleSliderChange(mapping.name, value)}
+            />
+          ))}
+        </section>
+      )}
 
       <section className="panel-section">
         <div className="section-header">
-          <h2>方程参数</h2>
+          <h2>{isAttractor ? '方程参数' : isIfs ? '仿射变换' : 'L-System 规则'}</h2>
           <div className="section-actions">
             <button
               type="button"
@@ -238,50 +263,70 @@ export function LeftPanel({ params, onChange }: LeftPanelProps) {
             </button>
           </div>
         </div>
-        <NumberSlider
-          label={equationConfigs.a.label}
-          value={params.equations.a}
-          defaultValue={defaultParams.equations.a}
-          min={equationConfigs.a.min}
-          max={equationConfigs.a.max}
-          step={equationConfigs.a.step}
-          disabled={equationConfigs.a.disabled}
-          hint={familyHints.a}
-          onChange={(value) => updateParam('equations.a', value)}
-        />
-        <NumberSlider
-          label={equationConfigs.b.label}
-          value={params.equations.b}
-          defaultValue={defaultParams.equations.b}
-          min={equationConfigs.b.min}
-          max={equationConfigs.b.max}
-          step={equationConfigs.b.step}
-          disabled={equationConfigs.b.disabled}
-          hint={familyHints.b}
-          onChange={(value) => updateParam('equations.b', value)}
-        />
-        <NumberSlider
-          label={equationConfigs.c.label}
-          value={params.equations.c}
-          defaultValue={defaultParams.equations.c}
-          min={equationConfigs.c.min}
-          max={equationConfigs.c.max}
-          step={equationConfigs.c.step}
-          disabled={equationConfigs.c.disabled}
-          hint={familyHints.c}
-          onChange={(value) => updateParam('equations.c', value)}
-        />
-        <NumberSlider
-          label={equationConfigs.d.label}
-          value={params.equations.d}
-          defaultValue={defaultParams.equations.d}
-          min={equationConfigs.d.min}
-          max={equationConfigs.d.max}
-          step={equationConfigs.d.step}
-          disabled={equationConfigs.d.disabled}
-          hint={familyHints.d}
-          onChange={(value) => updateParam('equations.d', value)}
-        />
+        {isAttractorParams(params) && equationConfigs ? (
+          <>
+            <NumberSlider
+              label={equationConfigs.a.label}
+              value={params.equations.a}
+              defaultValue={defaultEquations.a}
+              min={equationConfigs.a.min}
+              max={equationConfigs.a.max}
+              step={equationConfigs.a.step}
+              disabled={equationConfigs.a.disabled}
+              hint={familyHints.a}
+              onChange={(value) => updateParam('equations.a', value)}
+            />
+            <NumberSlider
+              label={equationConfigs.b.label}
+              value={params.equations.b}
+              defaultValue={defaultEquations.b}
+              min={equationConfigs.b.min}
+              max={equationConfigs.b.max}
+              step={equationConfigs.b.step}
+              disabled={equationConfigs.b.disabled}
+              hint={familyHints.b}
+              onChange={(value) => updateParam('equations.b', value)}
+            />
+            <NumberSlider
+              label={equationConfigs.c.label}
+              value={params.equations.c}
+              defaultValue={defaultEquations.c}
+              min={equationConfigs.c.min}
+              max={equationConfigs.c.max}
+              step={equationConfigs.c.step}
+              disabled={equationConfigs.c.disabled}
+              hint={familyHints.c}
+              onChange={(value) => updateParam('equations.c', value)}
+            />
+            <NumberSlider
+              label={equationConfigs.d.label}
+              value={params.equations.d}
+              defaultValue={defaultEquations.d}
+              min={equationConfigs.d.min}
+              max={equationConfigs.d.max}
+              step={equationConfigs.d.step}
+              disabled={equationConfigs.d.disabled}
+              hint={familyHints.d}
+              onChange={(value) => updateParam('equations.d', value)}
+            />
+          </>
+        ) : isIFSParams(params) ? (
+          <IFSEditor
+            transforms={params.transforms}
+            onChange={(transforms) => updateParam('transforms', transforms)}
+          />
+        ) : isLSystemParams(params) ? (
+          <>
+            <LSystemEditor params={params} onChange={updateParam} />
+            <LSysPreviewSettings
+              triggerMode={lsysPreview.triggerMode}
+              quality={lsysPreview.quality}
+              onChange={(key, value) =>
+                setLsysPreview((prev) => ({ ...prev, [key]: value }))
+              }
+            />
+          </>
+        ) : null}
       </section>
 
       <section className="panel-section">
@@ -313,30 +358,32 @@ export function LeftPanel({ params, onChange }: LeftPanelProps) {
           step={0.01}
           onChange={(value) => updateParam('render.offsetY', value)}
         />
-        <div
-          className="select-control"
-          onDoubleClick={() =>
-            updateParam('render.splatMode', DEFAULT_PARAMS.render.splatMode)
-          }
-        >
-          <label htmlFor="splat-mode">分布模式</label>
-          <select
-            id="splat-mode"
-            value={params.render.splatMode}
-            onChange={(event) =>
-              updateParam(
-                'render.splatMode',
-                event.target.value as CliffordParams['render']['splatMode']
-              )
+        {!isLSystemParams(params) && (
+          <div
+            className="select-control"
+            onDoubleClick={() =>
+              updateParam('render.splatMode', DEFAULT_PARAMS.render.splatMode)
             }
           >
-            {SPLAT_MODES.map((mode) => (
-              <option key={mode.value} value={mode.value}>
-                {mode.label}
-              </option>
-            ))}
-          </select>
-        </div>
+            <label htmlFor="splat-mode">分布模式</label>
+            <select
+              id="splat-mode"
+              value={params.render.splatMode}
+              onChange={(event) =>
+                updateParam(
+                  'render.splatMode',
+                  event.target.value as RenderSettings['splatMode']
+                )
+              }
+            >
+              {SPLAT_MODES.map((mode) => (
+                <option key={mode.value} value={mode.value}>
+                  {mode.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
       </section>
 
       <section className="panel-section">
