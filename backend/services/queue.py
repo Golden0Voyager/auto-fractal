@@ -15,8 +15,8 @@ from database import (
     get_animation_job,
     get_render_job,
     init_database,
-    list_animation_jobs,
-    list_render_jobs,
+    list_pending_render_jobs,
+    list_pending_animation_jobs,
     update_animation_job,
     update_render_job,
 )
@@ -156,10 +156,12 @@ class RenderQueue:
         """Load unfinished jobs from the database on startup.
 
         Running jobs are marked as failed because the in-process worker did not
-        survive the restart. Queued jobs are preserved so the queue can resume.
+        survive the restart. Queued and failed jobs are preserved so the queue
+        can resume. Done/cancelled jobs are skipped to avoid loading the entire
+        job history into memory.
         """
         with self._session() as session:
-            records = list_render_jobs(session)
+            records = list_pending_render_jobs(session)
             recovered: list[RenderJob] = []
             for record in records:
                 if record.status == JobStatus.RUNNING.value:
@@ -173,14 +175,8 @@ class RenderQueue:
                     if record is None:
                         continue
 
-                if record.status in {
-                    JobStatus.QUEUED.value,
-                    JobStatus.FAILED.value,
-                    JobStatus.DONE.value,
-                    JobStatus.CANCELLED.value,
-                }:
-                    job = self._record_to_job(record)
-                    recovered.append(job)
+                job = self._record_to_job(record)
+                recovered.append(job)
 
         with self._lock:
             for job in recovered:
@@ -336,9 +332,13 @@ class AnimationQueue:
         return deleted
 
     def recover_jobs(self) -> list[AnimationJob]:
-        """Load unfinished animation jobs from the database on startup."""
+        """Load unfinished animation jobs from the database on startup.
+
+        Running jobs are marked as failed. Queued and failed jobs are preserved.
+        Done/cancelled jobs are skipped to avoid loading the entire job history.
+        """
         with self._session() as session:
-            records = list_animation_jobs(session)
+            records = list_pending_animation_jobs(session)
             recovered: list[AnimationJob] = []
             for record in records:
                 if record.status == JobStatus.RUNNING.value:
@@ -352,14 +352,8 @@ class AnimationQueue:
                     if record is None:
                         continue
 
-                if record.status in {
-                    JobStatus.QUEUED.value,
-                    JobStatus.FAILED.value,
-                    JobStatus.DONE.value,
-                    JobStatus.CANCELLED.value,
-                }:
-                    job = self._record_to_job(record)
-                    recovered.append(job)
+                job = self._record_to_job(record)
+                recovered.append(job)
 
         with self._lock:
             for job in recovered:
