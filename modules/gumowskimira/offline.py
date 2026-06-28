@@ -9,19 +9,24 @@ from typing import cast
 
 import numpy as np
 
+from modules._seed import seed_count_for_iterations as _seed_count_for_iterations
+
 try:
     from numba import njit, prange
 
     _HAS_NUMBA = True
 except ImportError:
     _HAS_NUMBA = False
-    njit = None  # type: ignore[assignment]
+
+    def njit(*args, **kwargs):  # type: ignore[no-redef]
+        """No-op decorator when Numba is unavailable."""
+        if len(args) == 1 and callable(args[0]):
+            return args[0]
+        def decorator(fn):
+            return fn
+        return decorator
+
     prange = range  # type: ignore[assignment]
-
-
-# Fixed upper bound for seed count.
-_MAX_SEEDS = 4096
-_SEED_ALIGN = 64
 
 
 def _gumowskimira_step(
@@ -34,36 +39,19 @@ def _gumowskimira_step(
 ) -> tuple[np.ndarray, np.ndarray]:
     """Vectorized Gumowski-Mira attractor iteration.
 
-    Note: parameters c and d are used in the non-linear F(x) term if needed,
-    or we can keep it standard where F(x) = a*x + 2*(1-a)*x^2/(1+x^2).
-    To allow 4 degrees of freedom, we parameterize F(x) = a*x + (c - a)*x^2/(d + x^2).
-    This generalizes the standard formula (which is c = 2*(1-a), d = 1.0)
-    allowing users to control the shape and symmetry more dynamically.
-    For standard Gumowski-Mira, c can be chosen or customized.
+    We generalize F(x) = a*x + (c * x*x) / (d + x*x) allowing users to
+    control the shape and symmetry more dynamically.
     """
-    # Standard: F(x) = a * x + (2 * (1 - a) * x * x) / (1 + x * x)
-    # We generalize to: F(x) = a * x + (c * x * x) / (d + x * x)
-    # If c or d are close to zero, we add a tiny epsilon to prevent division by zero.
     denom = np.abs(d) + x * x
     denom = np.where(denom < 1e-9, 1e-9, denom)
     f_x = a * x + (c * x * x) / denom
     nx = b * y + f_x
 
-    # To calculate y_{n+1} = -x_n + f(x_{n+1})
     denom_nx = np.abs(d) + nx * nx
     denom_nx = np.where(denom_nx < 1e-9, 1e-9, denom_nx)
     f_nx = a * nx + (c * nx * nx) / denom_nx
     ny = -x + f_nx
     return nx, ny
-
-
-def _seed_count_for_iterations(iterations: int) -> int:
-    """Return a fixed seed count aligned to ``_SEED_ALIGN``."""
-    if iterations <= 0:
-        return _SEED_ALIGN
-    raw = max(_SEED_ALIGN, iterations // 100)
-    aligned = ((raw + _SEED_ALIGN - 1) // _SEED_ALIGN) * _SEED_ALIGN
-    return min(aligned, _MAX_SEEDS)
 
 
 def _render_histogram_numpy(
@@ -83,8 +71,6 @@ def _render_histogram_numpy(
 ) -> np.ndarray:
     """Render a 2D density histogram using NumPy vectorization."""
     n_seeds = len(seeds)
-    # Gumowski-Mira attractors have a wider scale than [-2, 2].
-    # We initial seed in a smaller bounded box and trace coordinates.
     x = seeds[:, 0].copy() * 0.1
     y = seeds[:, 1].copy() * 0.1
 
@@ -107,15 +93,12 @@ def _render_histogram_numpy(
             x[:active], y[:active], a, b, c, d
         )
 
-        # Scale factor for Gumowski-Mira: usually bounded around [-20, 20].
-        # We divide by 20.0 to map to roughly [-1.0, 1.0] before zoom/offset
         px = ((x[:active] / 20.0) * zoom + offset_x) * width / 4.0 + width / 2.0
         py = ((y[:active] / 20.0) * zoom + offset_y) * height / 4.0 + height / 2.0
         px = px.astype(np.int32)
         py = py.astype(np.int32)
 
         valid = (px >= 0) & (px < width) & (py >= 0) & (py < height)
-        # Bounding check for infinite divergence
         valid &= np.isfinite(x[:active]) & np.isfinite(y[:active])
         np.add.at(hist, (py[valid], px[valid]), 1)
 
@@ -147,7 +130,7 @@ if _HAS_NUMBA:
         ny = -x + f_nx
         return float(nx), float(ny)
 
-    @njit
+    @njit(parallel=True, cache=True)
     def _render_batch_numba(
         a: float,
         b: float,
@@ -162,31 +145,37 @@ if _HAS_NUMBA:
         offset_x: float,
         offset_y: float,
         seeds: np.ndarray,
-        batch_start: int,
-        batch_end: int,
-        hist: np.ndarray,
+        thread_hists: np.ndarray,
     ) -> None:
-        """Render one batch of seeds into the shared histogram."""
-        for seed_idx in range(batch_start, batch_end):
-            x = float(seeds[seed_idx, 0]) * 0.1
-            y = float(seeds[seed_idx, 1]) * 0.1
+        """Render all seeds in parallel using per-thread histograms."""
+        n_seeds = len(seeds)
+        n_threads = len(thread_hists)
+        chunk = (n_seeds + n_threads - 1) // n_threads
 
-            for _ in range(warmup):
-                x, y = _gumowskimira_step_numba(x, y, a, b, c, d)
+        for thread_idx in prange(n_threads):
+            start = thread_idx * chunk
+            end = min(start + chunk, n_seeds)
+            local_hist = thread_hists[thread_idx]
 
-            total = base_iters + (1 if seed_idx < remainder else 0)
-            for _ in range(total):
-                x, y = _gumowskimira_step_numba(x, y, a, b, c, d)
+            for seed_idx in range(start, end):
+                x = float(seeds[seed_idx, 0]) * 0.1
+                y = float(seeds[seed_idx, 1]) * 0.1
 
-                # Boundary safety guard for divergent orbits.
-                if not (np.isfinite(x) and np.isfinite(y)):
-                    break
+                for _ in range(warmup):
+                    x, y = _gumowskimira_step_numba(x, y, a, b, c, d)
 
-                px = int(((x / 20.0) * zoom + offset_x) * width / 4.0 + width / 2.0)
-                py = int(((y / 20.0) * zoom + offset_y) * height / 4.0 + height / 2.0)
+                total = base_iters + (1 if seed_idx < remainder else 0)
+                for _ in range(total):
+                    x, y = _gumowskimira_step_numba(x, y, a, b, c, d)
 
-                if 0 <= px < width and 0 <= py < height:
-                    hist[py, px] += 1
+                    if not (np.isfinite(x) and np.isfinite(y)):
+                        break
+
+                    px = int(((x / 20.0) * zoom + offset_x) * width / 4.0 + width / 2.0)
+                    py = int(((y / 20.0) * zoom + offset_y) * height / 4.0 + height / 2.0)
+
+                    if 0 <= px < width and 0 <= py < height:
+                        local_hist[py, px] += 1
 
     def _render_histogram_numba(
         a: float,
@@ -204,36 +193,26 @@ if _HAS_NUMBA:
         seeds: np.ndarray,
         progress_callback: Callable[[float], None] | None,
     ) -> np.ndarray:
-        """Render a 2D density histogram using batched Numba parallelism."""
-        hist = np.zeros((height, width), dtype=np.uint32)
-        n_seeds = len(seeds)
-        batch_size = 512
-        n_batches = (n_seeds + batch_size - 1) // batch_size
+        """Render a 2D density histogram using parallel Numba."""
+        try:
+            import numba as _numba
+            n_threads = _numba.get_num_threads()
+        except Exception:
+            n_threads = 1
 
-        for batch_idx in range(n_batches):
-            start = batch_idx * batch_size
-            end = min(start + batch_size, n_seeds)
-            _render_batch_numba(
-                a,
-                b,
-                c,
-                d,
-                width,
-                height,
-                base_iters,
-                remainder,
-                warmup,
-                zoom,
-                offset_x,
-                offset_y,
-                seeds,
-                start,
-                end,
-                hist,
-            )
-            if progress_callback is not None:
-                progress_callback(min(1.0, (batch_idx + 1) / n_batches))
+        thread_hists = np.zeros((n_threads, height, width), dtype=np.uint32)
+        _render_batch_numba(
+            a, b, c, d,
+            width, height,
+            base_iters, remainder, warmup,
+            zoom, offset_x, offset_y,
+            seeds,
+            thread_hists,
+        )
+        hist = thread_hists.sum(axis=0, dtype=np.uint32)
 
+        if progress_callback is not None:
+            progress_callback(1.0)
         return hist
 
 
