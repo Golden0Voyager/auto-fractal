@@ -1,7 +1,7 @@
-import type { AnimationPreset, CliffordParams, Preset, Timeline, AnimationRequest, RenderSettings } from './types';
+import type { AnimationPreset, CliffordParams, Preset, Timeline, AnimationRequest } from './types';
+import { isLSystemParams } from './types';
 import { toBackendParams, fromBackendParams } from './paramConvert';
-
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+import { API_BASE } from './apiBase';
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const response = await fetch(`${API_BASE}${path}`, {
@@ -72,11 +72,29 @@ export function buildAnimationRequest(
   params: CliffordParams,
   timeline: Timeline
 ): AnimationRequest {
+  // Convert frontend camelCase render fields to backend snake_case so that
+  // Pydantic can deserialize them correctly (offset_x / offset_y).
+  const r = params.render as Record<string, unknown>;
+  // L-System render omits splatMode and iterations; the backend fills defaults.
+  const renderPayload: Record<string, unknown> = {
+    width: r.width,
+    height: r.height,
+    zoom: r.zoom,
+    offset_x: r.offsetX,
+    offset_y: r.offsetY,
+    gamma: r.gamma,
+    exposure: r.exposure,
+    format: r.format,
+  };
+  if (!isLSystemParams(params)) {
+    renderPayload['iterations'] = r.iterations;
+    renderPayload['splat_mode'] = r.splatMode;
+  }
   return {
     family: params.family,
     version: '1.0.0',
     timeline,
-    render: params.render as RenderSettings,
+    render: renderPayload as unknown as AnimationRequest['render'],
     color: {
       palette: params.color.palette,
       blendMode: params.color.blendMode,
