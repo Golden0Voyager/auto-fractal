@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import type { CliffordParams } from '../lib/types';
 import { toBackendParams } from '../lib/paramConvert';
+import { API_BASE } from '../lib/apiBase';
 
 interface RenderJobStatus {
   jobId: string | null;
@@ -8,8 +9,6 @@ interface RenderJobStatus {
   progress: number;
   error: string | null;
 }
-
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
 
 export function useExport() {
   const [job, setJob] = useState<RenderJobStatus>({
