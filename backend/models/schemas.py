@@ -37,6 +37,18 @@ class ColorSettings(BaseModel):
         default="inferno"
     )
     background: tuple[float, float, float] = Field(default=(0.0, 0.0, 0.0))
+    foreground: tuple[float, float, float] = Field(default=(1.0, 1.0, 1.0))
+    blend_mode: Literal[
+        "normal", "multiply", "screen", "lighten", "darken", "invert"
+    ] = Field(default="normal")
+
+
+class PreviewSettings(BaseModel):
+    """Frontend-only preview display settings (not used for offline rendering)."""
+
+    density: float = Field(ge=0.1, le=10.0, default=1.0)
+    chaos: float = Field(ge=0.0, le=1.0, default=0.27)
+
 
 class CliffordParams(BaseModel):
     """Canonical parameter model for Clifford attractor."""
@@ -46,6 +58,7 @@ class CliffordParams(BaseModel):
     equations: AttractorEquations = Field(default_factory=AttractorEquations)
     render: RenderSettings = Field(default_factory=RenderSettings)
     color: ColorSettings = Field(default_factory=ColorSettings)
+    preview: PreviewSettings = Field(default_factory=PreviewSettings)
 
 
 class DeJongParams(BaseModel):
@@ -56,6 +69,7 @@ class DeJongParams(BaseModel):
     equations: AttractorEquations = Field(default_factory=AttractorEquations)
     render: RenderSettings = Field(default_factory=RenderSettings)
     color: ColorSettings = Field(default_factory=ColorSettings)
+    preview: PreviewSettings = Field(default_factory=PreviewSettings)
 
 
 class SvenssonParams(BaseModel):
@@ -66,6 +80,7 @@ class SvenssonParams(BaseModel):
     equations: AttractorEquations = Field(default_factory=AttractorEquations)
     render: RenderSettings = Field(default_factory=RenderSettings)
     color: ColorSettings = Field(default_factory=ColorSettings)
+    preview: PreviewSettings = Field(default_factory=PreviewSettings)
 
 
 class GumowskiMiraParams(BaseModel):
@@ -76,6 +91,7 @@ class GumowskiMiraParams(BaseModel):
     equations: AttractorEquations = Field(default_factory=AttractorEquations)
     render: RenderSettings = Field(default_factory=RenderSettings)
     color: ColorSettings = Field(default_factory=ColorSettings)
+    preview: PreviewSettings = Field(default_factory=PreviewSettings)
 
 
 class HopalongParams(BaseModel):
@@ -86,6 +102,7 @@ class HopalongParams(BaseModel):
     equations: AttractorEquations = Field(default_factory=AttractorEquations)
     render: RenderSettings = Field(default_factory=RenderSettings)
     color: ColorSettings = Field(default_factory=ColorSettings)
+    preview: PreviewSettings = Field(default_factory=PreviewSettings)
 
 
 class IkedaParams(BaseModel):
@@ -96,6 +113,7 @@ class IkedaParams(BaseModel):
     equations: AttractorEquations = Field(default_factory=AttractorEquations)
     render: RenderSettings = Field(default_factory=RenderSettings)
     color: ColorSettings = Field(default_factory=ColorSettings)
+    preview: PreviewSettings = Field(default_factory=PreviewSettings)
 
 
 class IFSTransform(BaseModel):
@@ -115,7 +133,7 @@ class IFSParams(BaseModel):
 
     family: Literal["ifs"] = "ifs"
     version: Literal["1.0.0"] = "1.0.0"
-    transforms: list[IFSTransform] = Field(min_length=1)
+    transforms: list[IFSTransform] = Field(min_length=1, max_length=6)
     affine_mode: Literal["deterministic", "random"] = Field(default="random")
     iterations: int = Field(ge=1_000, le=500_000_000, default=1_000_000)
     initial_x: float = Field(default=0.0)
@@ -123,6 +141,7 @@ class IFSParams(BaseModel):
     color_by_transform: bool = Field(default=True)
     render: RenderSettings = Field(default_factory=RenderSettings)
     color: ColorSettings = Field(default_factory=ColorSettings)
+    preview: PreviewSettings = Field(default_factory=PreviewSettings)
 
 
 class LSystemRule(BaseModel):
@@ -155,6 +174,7 @@ class LSystemParams(BaseModel):
     turn_symbols: LSystemTurnSymbols = Field(default_factory=LSystemTurnSymbols)
     render: RenderSettings = Field(default_factory=RenderSettings)
     color: ColorSettings = Field(default_factory=ColorSettings)
+    preview: PreviewSettings = Field(default_factory=PreviewSettings)
 
 
 FractalParams = Annotated[
@@ -219,12 +239,43 @@ class KeyframeColor(BaseModel):
     foreground: tuple[float, float, float] = Field(default=(1.0, 1.0, 1.0))
 
 
+class KeyframeIFSTransform(BaseModel):
+    """Animatable IFS transform at a keyframe (all coefficients can interpolate)."""
+
+    a: float = Field(default=0.0)
+    b: float = Field(default=0.0)
+    c: float = Field(default=0.0)
+    d: float = Field(default=0.0)
+    e: float = Field(default=0.0)
+    f: float = Field(default=0.0)
+    prob: float = Field(ge=0.0, le=1.0, default=0.25)
+
+
+class KeyframeLSystemRule(BaseModel):
+    """Animatable L-System rule at a keyframe (replacement string can change)."""
+
+    symbol: str = Field(min_length=1, max_length=1)
+    replacement: str = Field(min_length=1)
+
+
 class KeyframeParams(BaseModel):
-    """Bundle of all animatable parameters at a keyframe."""
+    """Bundle of all animatable parameters at a keyframe.
+
+    For attractor families (clifford, dejong, etc.) the ``equations`` field
+    is used.  For IFS, the ``ifs_transforms`` field is used.  For L-System,
+    the ``lsystem`` field is used.  Only the field matching the animation's
+    ``family`` is relevant; the others remain at defaults.
+    """
 
     equations: KeyframeEquations = Field(default_factory=KeyframeEquations)
     render: KeyframeRender = Field(default_factory=KeyframeRender)
     color: KeyframeColor = Field(default_factory=KeyframeColor)
+    # IFS-specific animatable parameters
+    ifs_transforms: list[KeyframeIFSTransform] = Field(default_factory=list)
+    # L-System-specific animatable parameters
+    lsystem_angle: float = Field(default=25.0)
+    lsystem_step_length: float = Field(default=10.0)
+    lsystem_rules: list[KeyframeLSystemRule] = Field(default_factory=list)
 
 
 class Keyframe(BaseModel):

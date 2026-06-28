@@ -17,33 +17,24 @@ from typing import cast
 
 import numpy as np
 
+from modules._seed import seed_count_for_iterations as _seed_count_for_iterations
+
 try:
-    from numba import njit
+    from numba import njit, prange
 
     _HAS_NUMBA = True
 except ImportError:
     _HAS_NUMBA = False
-    njit = None  # type: ignore[assignment]
 
+    def njit(*args, **kwargs):  # type: ignore[no-redef]
+        """No-op decorator when Numba is unavailable."""
+        if len(args) == 1 and callable(args[0]):
+            return args[0]
+        def decorator(fn):
+            return fn
+        return decorator
 
-# Fixed upper bound for seed count. Keeps memory usage constant regardless of
-# ``iterations`` and makes the total work O(iterations) instead of
-# O(iterations^2).
-_MAX_SEEDS = 4096
-_SEED_ALIGN = 64
-
-
-def _seed_count_for_iterations(iterations: int) -> int:
-    """Return a fixed seed count aligned to ``_SEED_ALIGN``.
-
-    Each seed runs ``iterations // n_seeds`` (plus at most one extra) steps,
-    so the total number of orbit evaluations is exactly ``iterations``.
-    """
-    if iterations <= 0:
-        return _SEED_ALIGN
-    raw = max(_SEED_ALIGN, iterations // 100)
-    aligned = ((raw + _SEED_ALIGN - 1) // _SEED_ALIGN) * _SEED_ALIGN
-    return min(aligned, _MAX_SEEDS)
+    prange = range  # type: ignore[assignment]
 
 
 def _normalize_probs(transforms: list[dict[str, float]]) -> np.ndarray:
@@ -180,7 +171,7 @@ if _HAS_NUMBA:
                 return i
         return n_t - 1
 
-    @njit
+    @njit(parallel=True, cache=True)
     def _render_batch_numba(
         t_a: np.ndarray,
         t_b: np.ndarray,
@@ -199,42 +190,58 @@ if _HAS_NUMBA:
         offset_x: float,
         offset_y: float,
         seeds: np.ndarray,
-        batch_start: int,
-        batch_end: int,
-        hist: np.ndarray,
+        thread_hists: np.ndarray,
         seed: int,
     ) -> None:
-        """Render one batch of seeds into the shared histogram."""
-        # Seed Numba's internal RNG deterministically so that repeated calls
-        # with the same inputs produce identical output.  Combine the user's
-        # ``seed`` with ``batch_start`` so that different user seeds produce
-        # different transform selection sequences.
-        np.random.seed(seed + batch_start)
+        """Render all seeds in parallel using per-thread histograms.
 
-        for seed_idx in range(batch_start, batch_end):
-            x = float(seeds[seed_idx, 0])
-            y = float(seeds[seed_idx, 1])
+        Each ``prange`` iteration corresponds to one thread, which processes
+        a contiguous block of seeds sequentially.  This avoids race
+        conditions on the shared histogram while enabling real parallelism.
 
-            for _ in range(warmup):
-                idx = _select_transform(np.random.random(), t_cumsum, n_t)
-                x, y = _ifs_step_numba(
-                    x, y,
-                    t_a[idx], t_b[idx], t_c[idx], t_d[idx], t_e[idx], t_f[idx],
-                )
+        Determinism is preserved because: (1) each seed's RNG is seeded with
+        ``seed + seed_idx`` independently of chunk/thread layout, (2) each
+        thread writes exclusively to its own sub-histogram, and (3) the caller
+        merges per-thread histograms in a deterministic order.
+        """
+        n_seeds = len(seeds)
+        n_threads = len(thread_hists)
+        chunk = (n_seeds + n_threads - 1) // n_threads
 
-            total = base_iters + (1 if seed_idx < remainder else 0)
-            for _ in range(total):
-                idx = _select_transform(np.random.random(), t_cumsum, n_t)
-                x, y = _ifs_step_numba(
-                    x, y,
-                    t_a[idx], t_b[idx], t_c[idx], t_d[idx], t_e[idx], t_f[idx],
-                )
+        for thread_idx in prange(n_threads):
+            start = thread_idx * chunk
+            end = min(start + chunk, n_seeds)
+            local_hist = thread_hists[thread_idx]
 
-                px = int((x * zoom + offset_x) * width / 4.0 + width / 2.0)
-                py = int((y * zoom + offset_y) * height / 4.0 + height / 2.0)
+            for seed_idx in range(start, end):
+                # Seed per-seed so that each seed's RNG state is independent
+                # of the chunk/thread layout.  This preserves cross-machine
+                # determinism regardless of ``n_threads``.
+                np.random.seed(seed + seed_idx)
 
-                if 0 <= px < width and 0 <= py < height:
-                    hist[py, px] += 1
+                x = float(seeds[seed_idx, 0])
+                y = float(seeds[seed_idx, 1])
+
+                for _ in range(warmup):
+                    idx = _select_transform(np.random.random(), t_cumsum, n_t)
+                    x, y = _ifs_step_numba(
+                        x, y,
+                        t_a[idx], t_b[idx], t_c[idx], t_d[idx], t_e[idx], t_f[idx],
+                    )
+
+                total = base_iters + (1 if seed_idx < remainder else 0)
+                for _ in range(total):
+                    idx = _select_transform(np.random.random(), t_cumsum, n_t)
+                    x, y = _ifs_step_numba(
+                        x, y,
+                        t_a[idx], t_b[idx], t_c[idx], t_d[idx], t_e[idx], t_f[idx],
+                    )
+
+                    px = int((x * zoom + offset_x) * width / 4.0 + width / 2.0)
+                    py = int((y * zoom + offset_y) * height / 4.0 + height / 2.0)
+
+                    if 0 <= px < width and 0 <= py < height:
+                        local_hist[py, px] += 1
 
     def _render_histogram_numba(
         transforms: list[dict[str, float]],
@@ -250,7 +257,11 @@ if _HAS_NUMBA:
         seed: int,
         progress_callback: Callable[[float], None] | None,
     ) -> np.ndarray:
-        """Render a 2D density histogram using batched Numba parallelism."""
+        """Render a 2D density histogram using parallel Numba.
+
+        Allocates one histogram per thread to avoid write races, then merges
+        them deterministically with ``np.sum(axis=0)``.
+        """
         n_t = len(transforms)
         t_a = np.array([t["a"] for t in transforms], dtype=np.float64)
         t_b = np.array([t["b"] for t in transforms], dtype=np.float64)
@@ -260,40 +271,38 @@ if _HAS_NUMBA:
         t_f = np.array([t["f"] for t in transforms], dtype=np.float64)
         t_cumsum = np.cumsum(_normalize_probs(transforms))
 
-        hist = np.zeros((height, width), dtype=np.uint32)
-        n_seeds = len(seeds)
-        batch_size = 512
-        n_batches = (n_seeds + batch_size - 1) // batch_size
+        try:
+            import numba as _numba
+            n_threads = _numba.get_num_threads()
+        except Exception:
+            n_threads = 1
 
-        for batch_idx in range(n_batches):
-            start = batch_idx * batch_size
-            end = min(start + batch_size, n_seeds)
-            _render_batch_numba(
-                t_a,
-                t_b,
-                t_c,
-                t_d,
-                t_e,
-                t_f,
-                t_cumsum,
-                n_t,
-                width,
-                height,
-                base_iters,
-                remainder,
-                warmup,
-                zoom,
-                offset_x,
-                offset_y,
-                seeds,
-                start,
-                end,
-                hist,
-                seed,
-            )
-            if progress_callback is not None:
-                progress_callback(min(1.0, (batch_idx + 1) / n_batches))
+        thread_hists = np.zeros((n_threads, height, width), dtype=np.uint32)
+        _render_batch_numba(
+            t_a,
+            t_b,
+            t_c,
+            t_d,
+            t_e,
+            t_f,
+            t_cumsum,
+            n_t,
+            width,
+            height,
+            base_iters,
+            remainder,
+            warmup,
+            zoom,
+            offset_x,
+            offset_y,
+            seeds,
+            thread_hists,
+            seed,
+        )
+        hist = thread_hists.sum(axis=0, dtype=np.uint32)
 
+        if progress_callback is not None:
+            progress_callback(1.0)
         return hist
 
 
@@ -337,6 +346,10 @@ def render_ifs(
     """
     if not transforms:
         raise ValueError("At least one transform is required.")
+    if len(transforms) > 6:
+        raise ValueError(
+            f"IFS supports at most 6 transforms, got {len(transforms)}."
+        )
 
     rng = np.random.default_rng(seed)
     n_seeds = _seed_count_for_iterations(iterations)

@@ -25,7 +25,8 @@
           "prob": { "type": "number", "minimum": 0.0, "maximum": 1.0, "default": 0.25 }
         }
       },
-      "minItems": 1
+      "minItems": 1,
+      "maxItems": 6
     },
     "affine_mode": {
       "type": "string",
