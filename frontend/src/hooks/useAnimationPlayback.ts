@@ -14,6 +14,7 @@ export function useAnimationPlayback(
   const timelineRef = useRef(timeline);
   const baseParamsRef = useRef(baseParams);
   const onParamsChangeRef = useRef(onParamsChange);
+  const currentTimeRef = useRef(0);
   const tickRef = useRef<(timestamp: number) => void>(() => {});
 
   useEffect(() => {
@@ -28,6 +29,11 @@ export function useAnimationPlayback(
     onParamsChangeRef.current = onParamsChange;
   }, [onParamsChange]);
 
+  // Keep currentTimeRef in sync with the state value.
+  useEffect(() => {
+    currentTimeRef.current = currentTime;
+  }, [currentTime]);
+
   const tick = useCallback((timestamp: number) => {
     if (lastTimestampRef.current === null) {
       lastTimestampRef.current = timestamp;
@@ -35,17 +41,19 @@ export function useAnimationPlayback(
     const delta = (timestamp - lastTimestampRef.current) / 1000;
     lastTimestampRef.current = timestamp;
 
-    setCurrentTime((prevTime) => {
-      const currentTimeline = timelineRef.current;
-      let nextTime = prevTime + delta;
-      if (nextTime >= currentTimeline.duration) {
-        nextTime = 0;
-      }
-      onParamsChangeRef.current(
-        paramsAtTime(currentTimeline, nextTime, baseParamsRef.current)
-      );
-      return nextTime;
-    });
+    // Compute next time from the ref (not the state updater) so that
+    // setCurrentTime remains a pure function and onParamsChange is called
+    // exactly once per tick.
+    const currentTimeline = timelineRef.current;
+    let nextTime = currentTimeRef.current + delta;
+    if (nextTime >= currentTimeline.duration) {
+      nextTime = 0;
+    }
+    currentTimeRef.current = nextTime;
+    setCurrentTime(nextTime);
+    onParamsChangeRef.current(
+      paramsAtTime(currentTimeline, nextTime, baseParamsRef.current)
+    );
 
     rafRef.current = requestAnimationFrame(tickRef.current);
   }, []);
@@ -73,6 +81,7 @@ export function useAnimationPlayback(
   const seek = useCallback(
     (time: number) => {
       const clamped = Math.max(0, Math.min(timeline.duration, time));
+      currentTimeRef.current = clamped;
       setCurrentTime(clamped);
       onParamsChange(paramsAtTime(timeline, clamped, baseParams));
     },
@@ -81,6 +90,7 @@ export function useAnimationPlayback(
 
   const stop = useCallback(() => {
     pause();
+    currentTimeRef.current = 0;
     setCurrentTime(0);
     onParamsChange(paramsAtTime(timeline, 0, baseParams));
   }, [pause, timeline, baseParams, onParamsChange]);

@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import type { CliffordParams, Timeline } from '../../lib/types';
 import { toBackendParams } from '../../lib/paramConvert';
-
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+import { API_BASE } from '../../lib/apiBase';
 
 interface AgentDraftSectionProps {
   baseParams: CliffordParams;

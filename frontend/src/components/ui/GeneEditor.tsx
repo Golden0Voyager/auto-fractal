@@ -1,13 +1,5 @@
-import { useState, useEffect, type Dispatch, type SetStateAction } from 'react';
+import { useState } from 'react';
 import type { CliffordParams } from '../../lib/types';
-
-/** Schedule a state update outside the current effect cycle. */
-function scheduleStateUpdate<T>(
-  setter: Dispatch<SetStateAction<T>>,
-  value: T
-) {
-  setTimeout(() => setter(value), 0);
-}
 
 interface GeneEditorProps {
   params: CliffordParams;
@@ -15,12 +7,10 @@ interface GeneEditorProps {
 }
 
 export function GeneEditor({ params, onChange }: GeneEditorProps) {
+  // Only initialize from params on mount; no effect sync to avoid
+  // clobbering in-progress edits when external params change.
   const [text, setText] = useState(() => JSON.stringify(params, null, 2));
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    scheduleStateUpdate(setText, JSON.stringify(params, null, 2));
-  }, [params]);
 
   const handleBlur = () => {
     try {

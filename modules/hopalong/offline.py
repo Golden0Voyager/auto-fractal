@@ -9,19 +9,24 @@ from typing import cast
 
 import numpy as np
 
+from modules._seed import seed_count_for_iterations as _seed_count_for_iterations
+
 try:
     from numba import njit, prange
 
     _HAS_NUMBA = True
 except ImportError:
     _HAS_NUMBA = False
-    njit = None  # type: ignore[assignment]
+
+    def njit(*args, **kwargs):  # type: ignore[no-redef]
+        """No-op decorator when Numba is unavailable."""
+        if len(args) == 1 and callable(args[0]):
+            return args[0]
+        def decorator(fn):
+            return fn
+        return decorator
+
     prange = range  # type: ignore[assignment]
-
-
-# Fixed upper bound for seed count.
-_MAX_SEEDS = 4096
-_SEED_ALIGN = 64
 
 
 def _hopalong_step(
@@ -30,22 +35,18 @@ def _hopalong_step(
     a: float,
     b: float,
     c: float,
-    d: float,  # d is unused, but kept for signature consistency
+    d: float,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Vectorized Hopalong attractor iteration."""
+    """Vectorized Hopalong attractor iteration.
+
+    Formula: x' = y - sgn(x) * sqrt(|b*x - c|),  y' = a - x + d
+    The ``d`` parameter acts as a vertical offset, shifting the attractor
+    in the y-direction.  When d=0 the classic Hopalong formula is recovered.
+    """
     sgn = np.where(x >= 0.0, 1.0, -1.0)
     nx = y - sgn * np.sqrt(np.abs(b * x - c))
-    ny = a - x
+    ny = a - x + d
     return nx, ny
-
-
-def _seed_count_for_iterations(iterations: int) -> int:
-    """Return a fixed seed count aligned to ``_SEED_ALIGN``."""
-    if iterations <= 0:
-        return _SEED_ALIGN
-    raw = max(_SEED_ALIGN, iterations // 100)
-    aligned = ((raw + _SEED_ALIGN - 1) // _SEED_ALIGN) * _SEED_ALIGN
-    return min(aligned, _MAX_SEEDS)
 
 
 def _render_histogram_numpy(
@@ -89,7 +90,6 @@ def _render_histogram_numpy(
         )
 
         # Scale factor for Hopalong: usually bounded around [-25, 25].
-        # We divide by 25.0 to map to roughly [-1.0, 1.0] before zoom/offset.
         px = ((x[:active] / 25.0) * zoom + offset_x) * width / 4.0 + width / 2.0
         py = ((y[:active] / 25.0) * zoom + offset_y) * height / 4.0 + height / 2.0
         px = px.astype(np.int32)
@@ -111,15 +111,18 @@ if _HAS_NUMBA:
 
     @njit(cache=True)
     def _hopalong_step_numba(
-        x: float, y: float, a: float, b: float, c: float
+        x: float, y: float, a: float, b: float, c: float, d: float
     ) -> tuple[float, float]:
-        """Single Hopalong attractor iteration."""
+        """Single Hopalong attractor iteration.
+
+        Formula: x' = y - sgn(x) * sqrt(|b*x - c|),  y' = a - x + d
+        """
         sgn = 1.0 if x >= 0.0 else -1.0
         nx = y - sgn * np.sqrt(abs(b * x - c))
-        ny = a - x
+        ny = a - x + d
         return float(nx), float(ny)
 
-    @njit
+    @njit(parallel=True, cache=True)
     def _render_batch_numba(
         a: float,
         b: float,
@@ -134,30 +137,37 @@ if _HAS_NUMBA:
         offset_x: float,
         offset_y: float,
         seeds: np.ndarray,
-        batch_start: int,
-        batch_end: int,
-        hist: np.ndarray,
+        thread_hists: np.ndarray,
     ) -> None:
-        """Render one batch of seeds into the shared histogram."""
-        for seed_idx in range(batch_start, batch_end):
-            x = float(seeds[seed_idx, 0]) * 0.1
-            y = float(seeds[seed_idx, 1]) * 0.1
+        """Render all seeds in parallel using per-thread histograms."""
+        n_seeds = len(seeds)
+        n_threads = len(thread_hists)
+        chunk = (n_seeds + n_threads - 1) // n_threads
 
-            for _ in range(warmup):
-                x, y = _hopalong_step_numba(x, y, a, b, c)
+        for thread_idx in prange(n_threads):
+            start = thread_idx * chunk
+            end = min(start + chunk, n_seeds)
+            local_hist = thread_hists[thread_idx]
 
-            total = base_iters + (1 if seed_idx < remainder else 0)
-            for _ in range(total):
-                x, y = _hopalong_step_numba(x, y, a, b, c)
+            for seed_idx in range(start, end):
+                x = float(seeds[seed_idx, 0]) * 0.1
+                y = float(seeds[seed_idx, 1]) * 0.1
 
-                if not (np.isfinite(x) and np.isfinite(y)):
-                    break
+                for _ in range(warmup):
+                    x, y = _hopalong_step_numba(x, y, a, b, c, d)
 
-                px = int(((x / 25.0) * zoom + offset_x) * width / 4.0 + width / 2.0)
-                py = int(((y / 25.0) * zoom + offset_y) * height / 4.0 + height / 2.0)
+                total = base_iters + (1 if seed_idx < remainder else 0)
+                for _ in range(total):
+                    x, y = _hopalong_step_numba(x, y, a, b, c, d)
 
-                if 0 <= px < width and 0 <= py < height:
-                    hist[py, px] += 1
+                    if not (np.isfinite(x) and np.isfinite(y)):
+                        break
+
+                    px = int(((x / 25.0) * zoom + offset_x) * width / 4.0 + width / 2.0)
+                    py = int(((y / 25.0) * zoom + offset_y) * height / 4.0 + height / 2.0)
+
+                    if 0 <= px < width and 0 <= py < height:
+                        local_hist[py, px] += 1
 
     def _render_histogram_numba(
         a: float,
@@ -175,36 +185,26 @@ if _HAS_NUMBA:
         seeds: np.ndarray,
         progress_callback: Callable[[float], None] | None,
     ) -> np.ndarray:
-        """Render a 2D density histogram using batched Numba parallelism."""
-        hist = np.zeros((height, width), dtype=np.uint32)
-        n_seeds = len(seeds)
-        batch_size = 512
-        n_batches = (n_seeds + batch_size - 1) // batch_size
+        """Render a 2D density histogram using parallel Numba."""
+        try:
+            import numba as _numba
+            n_threads = _numba.get_num_threads()
+        except Exception:
+            n_threads = 1
 
-        for batch_idx in range(n_batches):
-            start = batch_idx * batch_size
-            end = min(start + batch_size, n_seeds)
-            _render_batch_numba(
-                a,
-                b,
-                c,
-                d,
-                width,
-                height,
-                base_iters,
-                remainder,
-                warmup,
-                zoom,
-                offset_x,
-                offset_y,
-                seeds,
-                start,
-                end,
-                hist,
-            )
-            if progress_callback is not None:
-                progress_callback(min(1.0, (batch_idx + 1) / n_batches))
+        thread_hists = np.zeros((n_threads, height, width), dtype=np.uint32)
+        _render_batch_numba(
+            a, b, c, d,
+            width, height,
+            base_iters, remainder, warmup,
+            zoom, offset_x, offset_y,
+            seeds,
+            thread_hists,
+        )
+        hist = thread_hists.sum(axis=0, dtype=np.uint32)
 
+        if progress_callback is not None:
+            progress_callback(1.0)
         return hist
 
 

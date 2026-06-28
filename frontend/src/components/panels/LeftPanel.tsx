@@ -166,19 +166,24 @@ export function LeftPanel({ params, onChange }: LeftPanelProps) {
   };
 
   const rgbToHex = (rgb: [number, number, number]) => {
-    const toHex = (n: number) =>
-      Math.round(n * 255)
+    const toHex = (n: number) => {
+      const clamped = Math.max(0, Math.min(1, n));
+      return Math.round(clamped * 255)
         .toString(16)
         .padStart(2, '0');
+    };
     return `#${toHex(rgb[0])}${toHex(rgb[1])}${toHex(rgb[2])}`;
   };
 
   const hexToRgb = (hex: string): [number, number, number] => {
     const clean = hex.replace('#', '');
+    const r = parseInt(clean.slice(0, 2), 16);
+    const g = parseInt(clean.slice(2, 4), 16);
+    const b = parseInt(clean.slice(4, 6), 16);
     return [
-      parseInt(clean.slice(0, 2), 16) / 255,
-      parseInt(clean.slice(2, 4), 16) / 255,
-      parseInt(clean.slice(4, 6), 16) / 255,
+      isNaN(r) ? 0 : r / 255,
+      isNaN(g) ? 0 : g / 255,
+      isNaN(b) ? 0 : b / 255,
     ];
   };
 

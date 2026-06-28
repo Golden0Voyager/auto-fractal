@@ -108,9 +108,9 @@ def _turtle_walk(
             break
 
         if char == left_char:
-            heading -= angle
-        elif char == right_char:
             heading += angle
+        elif char == right_char:
+            heading -= angle
         elif push_char and char == push_char:
             stack.append((x, y, heading))
         elif pop_char and char == pop_char:
@@ -174,7 +174,7 @@ def _segments_to_image(
     bg_int = tuple(int(round(c * 255)) for c in bg)
     fg_int = tuple(int(round(c * 255)) for c in fg)
 
-    img = Image.new("RGBA", (width, height), (*bg_int, 255))
+    img = Image.new("RGB", (width, height), bg_int)
     draw = ImageDraw.Draw(img)
 
     if not segments:
@@ -207,11 +207,10 @@ def _segments_to_image(
         py1 = -(y1 - center_y) * scale + height / 2.0 + offset_y * height / 2.0
         px2 = (x2 - center_x) * scale + width / 2.0 + offset_x * width / 2.0
         py2 = -(y2 - center_y) * scale + height / 2.0 + offset_y * height / 2.0
-        draw.line([(px1, py1), (px2, py2)], fill=(*fg_int, 255), width=1)
+        draw.line([(px1, py1), (px2, py2)], fill=fg_int, width=1)
 
     # Convert to float32 RGB array
-    arr = np.array(img, dtype=np.float32) / 255.0
-    rgb = arr[:, :, :3]
+    rgb = np.array(img, dtype=np.float32) / 255.0
 
     # Apply tone mapping
     if gamma != 1.0:

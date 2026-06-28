@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AnimationRequest } from '../lib/types';
+import { API_BASE } from '../lib/apiBase';
 
 interface AnimationJobStatus {
   jobId: string | null;
@@ -9,8 +10,6 @@ interface AnimationJobStatus {
   totalFrames: number;
   error: string | null;
 }
-
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
 
 export function useAnimationExport() {
   const [job, setJob] = useState<AnimationJobStatus>({

@@ -12,6 +12,11 @@ from PIL import Image
 # optional external profile file so the project can stay lightweight.
 ADOBE_RGB_PROFILE_PATH = Path(__file__).parent.parent.parent / "assets" / "AdobeRGB1998.icc"
 
+# TIFF tag number for embedded ICC profile data (TIFF spec tag 34675).
+ICC_PROFILE_TIFF_TAG = 34675
+# TIFF tag type UNDEFINED (binary data, per TIFF spec).
+_TIFF_TYPE_UNDEFINED = 7
+
 
 ExportFormat = Literal["tiff", "png"]
 
@@ -84,8 +89,7 @@ def export_tiff(
     extratags: list[tuple[int, int, int, bytes]] = []
     if ADOBE_RGB_PROFILE_PATH.exists():
         icc_bytes = ADOBE_RGB_PROFILE_PATH.read_bytes()
-        # ICC profile TIFF tag: 34675, type UNDEFINED (7), count = length
-        extratags.append((34675, 7, len(icc_bytes), icc_bytes))
+        extratags.append((ICC_PROFILE_TIFF_TAG, _TIFF_TYPE_UNDEFINED, len(icc_bytes), icc_bytes))
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
     tifffile.imwrite(

@@ -240,6 +240,20 @@ def list_render_jobs(session: Session) -> list[RenderJob]:
     return session.query(RenderJob).order_by(RenderJob.created_at.desc()).all()
 
 
+def list_pending_render_jobs(session: Session) -> list[RenderJob]:
+    """List only non-terminal render jobs (queued, running, failed).
+
+    Excludes done and cancelled jobs to avoid loading the entire job history
+    into memory during startup recovery.
+    """
+    return (
+        session.query(RenderJob)
+        .filter(RenderJob.status.in_(["queued", "running", "failed"]))
+        .order_by(RenderJob.created_at.desc())
+        .all()
+    )
+
+
 def create_animation_job(
     session: Session,
     params: dict[str, Any],
@@ -308,3 +322,17 @@ def delete_animation_job(session: Session, job_id: str) -> bool:
 def list_animation_jobs(session: Session) -> list[AnimationJob]:
     """List all animation jobs ordered by creation time descending."""
     return session.query(AnimationJob).order_by(AnimationJob.created_at.desc()).all()
+
+
+def list_pending_animation_jobs(session: Session) -> list[AnimationJob]:
+    """List only non-terminal animation jobs (queued, running, failed).
+
+    Excludes done and cancelled jobs to avoid loading the entire job history
+    into memory during startup recovery.
+    """
+    return (
+        session.query(AnimationJob)
+        .filter(AnimationJob.status.in_(["queued", "running", "failed"]))
+        .order_by(AnimationJob.created_at.desc())
+        .all()
+    )

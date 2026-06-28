@@ -42,6 +42,7 @@ const createMockGl = () => {
     bindFramebuffer: vi.fn(),
     framebufferTexture2D: vi.fn(),
     checkFramebufferStatus: vi.fn(() => 0x8cd5), // FRAMEBUFFER_COMPLETE
+    getExtension: vi.fn(() => ({})), // EXT_color_buffer_float available
     viewport: vi.fn(),
     clearColor: vi.fn(),
     clear: vi.fn(),
