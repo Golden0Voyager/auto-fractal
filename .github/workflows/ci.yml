@@ -30,7 +30,7 @@ jobs:
         run: uv run ruff check backend modules
 
       - name: Type check
-        run: uv run mypy backend modules || true
+        run: uv run mypy -p backend -p modules
 
       - name: Test with coverage
         run: uv run pytest --cov
