@@ -13,8 +13,12 @@ from models.schemas import (
     FractalParams,
     GumowskiMiraParams,
     HopalongParams,
+    IFSTransform,
+    IFSParams,
     IkedaParams,
     Keyframe,
+    LSystemParams,
+    LSystemRule,
     SvenssonParams,
 )
 from services.exporter import export_png
@@ -30,7 +34,14 @@ _FAMILY_CLASSES: dict[str, type[FractalParams]] = {
     "gumowskimira": GumowskiMiraParams,
     "hopalong": HopalongParams,
     "ikeda": IkedaParams,
+    "ifs": IFSParams,
+    "lsystem": LSystemParams,
 }
+
+# Families that use the ``equations`` field (a/b/c/d) for animation.
+_ATTRACTOR_FAMILIES = frozenset(
+    {"clifford", "dejong", "svensson", "gumowskimira", "hopalong", "ikeda"}
+)
 
 
 def _ease(t: float, easing: EasingType) -> float:
@@ -73,6 +84,30 @@ def _lerp_tuple(
     return (_lerp(a[0], b[0], t), _lerp(a[1], b[1], t), _lerp(a[2], b[2], t))
 
 
+def _lerp_ifs_transforms(
+    a: list[dict],
+    b: list[dict],
+    t: float,
+) -> list[dict]:
+    """Interpolate between two lists of IFS transforms.
+
+    Both lists must have the same length.  Each coefficient is linearly
+    interpolated independently.
+    """
+    result: list[dict] = []
+    for ta, tb in zip(a, b):
+        result.append({
+            "a": _lerp(ta["a"], tb["a"], t),
+            "b": _lerp(ta["b"], tb["b"], t),
+            "c": _lerp(ta["c"], tb["c"], t),
+            "d": _lerp(ta["d"], tb["d"], t),
+            "e": _lerp(ta["e"], tb["e"], t),
+            "f": _lerp(ta["f"], tb["f"], t),
+            "prob": _lerp(ta["prob"], tb["prob"], t),
+        })
+    return result
+
+
 def _interpolate_keyframes(keyframes: list[Keyframe], time: float) -> dict[str, object]:
     """Find surrounding keyframes and interpolate parameters."""
     if time <= keyframes[0].time:
@@ -93,20 +128,12 @@ def _interpolate_keyframes(keyframes: list[Keyframe], time: float) -> dict[str, 
 
             p1 = k1.params.model_dump()
             p2 = k2.params.model_dump()
-            equations = p1["equations"]
-            equations2 = p2["equations"]
             render = p1["render"]
             render2 = p2["render"]
             color = p1["color"]
             color2 = p2["color"]
 
-            return {
-                "equations": {
-                    "a": _lerp(equations["a"], equations2["a"], t_eased),
-                    "b": _lerp(equations["b"], equations2["b"], t_eased),
-                    "c": _lerp(equations["c"], equations2["c"], t_eased),
-                    "d": _lerp(equations["d"], equations2["d"], t_eased),
-                },
+            base: dict[str, object] = {
                 "render": {
                     "zoom": _lerp(render["zoom"], render2["zoom"], t_eased),
                     "offset_x": _lerp(render["offset_x"], render2["offset_x"], t_eased),
@@ -123,6 +150,42 @@ def _interpolate_keyframes(keyframes: list[Keyframe], time: float) -> dict[str, 
                     ),
                 },
             }
+
+            # Attractor families: interpolate equations a/b/c/d
+            equations = p1.get("equations")
+            equations2 = p2.get("equations")
+            if equations is not None and equations2 is not None:
+                base["equations"] = {
+                    "a": _lerp(equations["a"], equations2["a"], t_eased),
+                    "b": _lerp(equations["b"], equations2["b"], t_eased),
+                    "c": _lerp(equations["c"], equations2["c"], t_eased),
+                    "d": _lerp(equations["d"], equations2["d"], t_eased),
+                }
+
+            # IFS: interpolate transforms
+            ifs1 = p1.get("ifs_transforms", [])
+            ifs2 = p2.get("ifs_transforms", [])
+            if ifs1 and ifs2 and len(ifs1) == len(ifs2):
+                base["ifs_transforms"] = _lerp_ifs_transforms(ifs1, ifs2, t_eased)
+
+            # L-System: interpolate angle, step_length, and rules
+            base["lsystem_angle"] = _lerp(
+                p1.get("lsystem_angle", 25.0),
+                p2.get("lsystem_angle", 25.0),
+                t_eased,
+            )
+            base["lsystem_step_length"] = _lerp(
+                p1.get("lsystem_step_length", 10.0),
+                p2.get("lsystem_step_length", 10.0),
+                t_eased,
+            )
+            # L-System rules: interpolate replacement strings is not meaningful,
+            # so we take the keyframe with higher t (closer to k2)
+            rules1 = p1.get("lsystem_rules", [])
+            rules2 = p2.get("lsystem_rules", [])
+            base["lsystem_rules"] = rules2 if t_eased > 0.5 else rules1
+
+            return base
 
     return last.params.model_dump()
 
@@ -159,10 +222,57 @@ def _build_frame_params(
         }
     )
 
+    # Attractor families use equations; IFS uses transforms; L-System uses
+    # its own fields.  Build the appropriate kwargs for the family.
+    if animation.family in _ATTRACTOR_FAMILIES:
+        return family_class(
+            family=animation.family,
+            version=animation.version,
+            equations=interpolated["equations"],
+            render=render_dict,
+            color=color_dict,
+        )
+
+    if animation.family == "ifs":
+        ifs_transforms = interpolated.get("ifs_transforms", [])
+        transform_models = [
+            IFSTransform(**t) for t in ifs_transforms
+        ] if ifs_transforms else None
+        return family_class(
+            family=animation.family,
+            version=animation.version,
+            transforms=transform_models if transform_models else [
+                IFSTransform(a=0.5, b=0, c=0, d=0.5, e=0, f=0, prob=1.0),
+            ],
+            iterations=animation.render.iterations,
+            render=render_dict,
+            color=color_dict,
+        )
+
+    if animation.family == "lsystem":
+        ls_rules = interpolated.get("lsystem_rules", [])
+        rule_models = [
+            LSystemRule(**r) for r in ls_rules
+        ] if ls_rules else None
+        return family_class(
+            family=animation.family,
+            version=animation.version,
+            axiom="F",
+            rules=rule_models if rule_models else [
+                LSystemRule(symbol="F", replacement="F+F--F+F"),
+            ],
+            iterations=4,
+            angle=interpolated.get("lsystem_angle", 25.0),
+            step_length=interpolated.get("lsystem_step_length", 10.0),
+            render=render_dict,
+            color=color_dict,
+        )
+
+    # Fallback (should not reach here for known families)
     return family_class(
         family=animation.family,
         version=animation.version,
-        equations=interpolated["equations"],
+        equations=interpolated.get("equations", {"a": 0, "b": 0, "c": 0, "d": 0}),
         render=render_dict,
         color=color_dict,
     )
@@ -197,7 +307,18 @@ def render_animation_frames(
         frame_time = frame_idx / animation.timeline.fps
         frame_params = _build_frame_params(animation, frame_time)
 
-        intensity = render_params(frame_params, progress_callback=None)
+        # Per-frame progress callback that reports both intra-frame and
+        # overall progress to the caller.
+        def _frame_progress(intra: float) -> None:
+            if progress_callback is not None:
+                overall = (frame_idx + intra) / total_frames
+                progress_callback(
+                    overall,
+                    frame_idx + 1,
+                    total_frames,
+                )
+
+        intensity = render_params(frame_params, progress_callback=_frame_progress)
         frame_path = frames_dir / f"frame_{frame_idx:06d}.png"
         export_png(intensity, frame_params, frame_path)
 
