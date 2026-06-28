@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import type { CliffordParams } from '../../lib/types';
 
 interface GeneEditorProps {
@@ -7,12 +7,10 @@ interface GeneEditorProps {
 }
 
 export function GeneEditor({ params, onChange }: GeneEditorProps) {
+  // Only initialize from params on mount; no effect sync to avoid
+  // clobbering in-progress edits when external params change.
   const [text, setText] = useState(() => JSON.stringify(params, null, 2));
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    setText(JSON.stringify(params, null, 2));
-  }, [params]);
 
   const handleBlur = () => {
     try {

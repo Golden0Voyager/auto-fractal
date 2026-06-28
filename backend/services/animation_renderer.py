@@ -13,8 +13,8 @@ from models.schemas import (
     FractalParams,
     GumowskiMiraParams,
     HopalongParams,
-    IFSTransform,
     IFSParams,
+    IFSTransform,
     IkedaParams,
     Keyframe,
     LSystemParams,
@@ -95,7 +95,7 @@ def _lerp_ifs_transforms(
     interpolated independently.
     """
     result: list[dict] = []
-    for ta, tb in zip(a, b):
+    for ta, tb in zip(a, b, strict=True):
         result.append({
             "a": _lerp(ta["a"], tb["a"], t),
             "b": _lerp(ta["b"], tb["b"], t),
@@ -308,15 +308,16 @@ def render_animation_frames(
         frame_params = _build_frame_params(animation, frame_time)
 
         # Per-frame progress callback that reports both intra-frame and
-        # overall progress to the caller.
-        def _frame_progress(intra: float) -> None:
+        # overall progress to the caller.  Default-arg binding captures
+        # the current frame index so each closure sees the correct value.
+        def _frame_progress(
+            intra: float,
+            _idx: int = frame_idx,
+            _total: int = total_frames,
+        ) -> None:
             if progress_callback is not None:
-                overall = (frame_idx + intra) / total_frames
-                progress_callback(
-                    overall,
-                    frame_idx + 1,
-                    total_frames,
-                )
+                overall = (_idx + intra) / _total
+                progress_callback(overall, _idx + 1, _total)
 
         intensity = render_params(frame_params, progress_callback=_frame_progress)
         frame_path = frames_dir / f"frame_{frame_idx:06d}.png"

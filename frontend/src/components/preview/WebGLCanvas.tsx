@@ -216,7 +216,7 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
       const colorBufferFloat = gl.getExtension('EXT_color_buffer_float');
       if (!colorBufferFloat) {
         console.warn('EXT_color_buffer_float not supported, falling back to single-pass preview');
-        setFallback(true);
+        requestAnimationFrame(() => setFallback(true));
         return;
       }
 
@@ -515,10 +515,10 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
         message.toLowerCase().includes('framebuffer')
       ) {
         console.warn('Float FBO unavailable, falling back to single-pass preview:', err);
-        setFallback(true);
+        requestAnimationFrame(() => setFallback(true));
       } else {
         console.error('WebGL preview setup failed:', err);
-        setError(message);
+        requestAnimationFrame(() => setError(message));
         return;
       }
     }
@@ -732,7 +732,7 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       console.error('Fallback preview setup failed:', err);
-      setError(message);
+      requestAnimationFrame(() => setError(message));
     }
   }, [fallback]);
 
