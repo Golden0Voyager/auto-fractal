@@ -84,27 +84,35 @@ class TestTurtleWalk:
         assert (x2, y2) == (10.0, 0.0)
 
     def test_turn_left(self) -> None:
-        """FF with turn produces two segments at 90 degrees."""
+        """F+F with turn left produces two segments at 90 degrees.
+
+        Convention (fixed to match frontend): left = heading += angle.
+        So starting at 0°, left turn → 90°, second segment goes up.
+        """
         segments = _turtle_walk(
             "F+F", angle=90, step_length=10, starting_angle=0
         )
         assert len(segments) == 2
         # First segment: (0,0) -> (10,0)
-        # Turn left: heading becomes -90 (or 270)
-        # Second segment: (10,0) -> (10,-10) since sin(-90) = -1
+        # Turn left: heading becomes 0 + 90 = 90
+        # Second segment: (10,0) -> (10,10) since cos(90)=0, sin(90)=1
         _, _, x2, y2 = segments[1]
         assert x2 == pytest.approx(10.0)
-        assert y2 == pytest.approx(-10.0)
+        assert y2 == pytest.approx(10.0)
 
     def test_turn_right(self) -> None:
-        """F-F with turn right produces two segments."""
+        """F-F with turn right produces two segments.
+
+        Convention (fixed to match frontend): right = heading -= angle.
+        So starting at 0°, right turn → -90°, second segment goes down.
+        """
         segments = _turtle_walk(
             "F-F", angle=90, step_length=10, starting_angle=0
         )
         assert len(segments) == 2
         _, _, x2, y2 = segments[1]
         assert x2 == pytest.approx(10.0)
-        assert y2 == pytest.approx(10.0)
+        assert y2 == pytest.approx(-10.0)
 
     def test_push_pop(self) -> None:
         """Push/pop restores position and heading."""

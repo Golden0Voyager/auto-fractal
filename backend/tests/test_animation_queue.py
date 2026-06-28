@@ -116,12 +116,13 @@ def test_recover_jobs_marks_running_as_failed(queue: AnimationQueue) -> None:
     assert any(r.id == job.id and r.status == JobStatus.FAILED for r in recovered)
 
 
-def test_recover_jobs_keeps_done(queue: AnimationQueue) -> None:
+def test_recover_jobs_skips_done(queue: AnimationQueue) -> None:
+    """Done jobs are terminal and should not be loaded during recovery."""
     job = queue.submit(_make_animation())
     queue.update_status(job.id, JobStatus.DONE, output_path="/tmp/out.mp4")
 
     recovered = queue.recover_jobs()
-    assert any(r.id == job.id and r.status == JobStatus.DONE for r in recovered)
+    assert not any(r.id == job.id for r in recovered)
 
 
 def test_run_job_success(queue: AnimationQueue) -> None:
