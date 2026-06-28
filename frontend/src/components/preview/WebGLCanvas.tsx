@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ACCUMULATION_FRAGMENT_SHADER as CLIFFORD_ACCUMULATION,
   DISPLAY_FRAGMENT_SHADER,
@@ -51,14 +51,6 @@ import {
 interface WebGLCanvasProps {
   params: CliffordParams;
   className?: string;
-}
-
-/** Schedule a state update outside the current render/effect cycle. */
-function scheduleStateUpdate<T>(
-  setter: Dispatch<SetStateAction<T>>,
-  value: T
-) {
-  setTimeout(() => setter(value), 0);
 }
 
 const PALETTE_INDEX: Record<CliffordParams['color']['palette'], number> = {
@@ -218,6 +210,16 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
     glRef.current = gl;
 
     try {
+      // Check for float color buffer support before attempting accumulation FBO.
+      // Without this extension, RGBA32F render targets cannot be used as
+      // framebuffer attachments, so we fall back to single-pass preview.
+      const colorBufferFloat = gl.getExtension('EXT_color_buffer_float');
+      if (!colorBufferFloat) {
+        console.warn('EXT_color_buffer_float not supported, falling back to single-pass preview');
+        setFallback(true);
+        return;
+      }
+
       quadRef.current = createScreenQuad(gl);
 
       const displayProgram = createProgram(
@@ -513,10 +515,10 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
         message.toLowerCase().includes('framebuffer')
       ) {
         console.warn('Float FBO unavailable, falling back to single-pass preview:', err);
-        scheduleStateUpdate<boolean>(setFallback, true);
+        setFallback(true);
       } else {
         console.error('WebGL preview setup failed:', err);
-        scheduleStateUpdate<string | null>(setError, message);
+        setError(message);
         return;
       }
     }
@@ -730,7 +732,7 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       console.error('Fallback preview setup failed:', err);
-      scheduleStateUpdate<string | null>(setError, message);
+      setError(message);
     }
   }, [fallback]);
 
