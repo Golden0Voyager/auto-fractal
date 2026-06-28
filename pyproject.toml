@@ -66,6 +66,8 @@ show_missing = true
 [tool.mypy]
 ignore_missing_imports = true
 python_version = "3.12"
+explicit_package_bases = true
+mypy_path = "$MYPY_CONFIG_FILE_DIR/backend, $MYPY_CONFIG_FILE_DIR/modules"
 
 [tool.bandit]
 skips = ["B101", "B311", "B404", "B603"]
