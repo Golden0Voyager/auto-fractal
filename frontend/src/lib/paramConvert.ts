@@ -4,11 +4,15 @@ import {
   type AttractorEquations,
   type CliffordParams,
   type ColorSettings,
+  type IFSSpecific,
+  type IFSTransform,
+  type LSystemRule,
+  type LSystemSpecific,
   type PreviewSettings,
   type RenderSettings,
 } from './types';
 
-/** Default values for frontend-only fields not present in backend schema. */
+/** Default values for fields that may be absent in older backend responses. */
 const DEFAULT_PREVIEW: PreviewSettings = {
   density: 1.0,
   chaos: 0.27,
@@ -19,22 +23,31 @@ const DEFAULT_BLEND_MODE: ColorSettings['blendMode'] = 'normal';
 
 const DEFAULT_FORMAT: RenderSettings['format'] = 'tiff';
 
-/** Return a shallow copy of `obj` without the listed keys. */
-function omit<T extends Record<string, unknown>, K extends keyof T>(
-  obj: T,
-  ...keys: K[]
-): Omit<T, K> {
-  const copy = { ...obj };
-  for (const key of keys) {
-    delete copy[key];
-  }
-  return copy;
+/**
+ * Convert frontend ColorSettings to backend-compatible format.
+ * - blendMode → blend_mode
+ */
+function toBackendColor(color: ColorSettings): Record<string, unknown> {
+  return {
+    palette: color.palette,
+    background: color.background,
+    foreground: color.foreground,
+    blend_mode: color.blendMode,
+  };
+}
+
+/**
+ * Convert frontend PreviewSettings to backend format (passthrough).
+ */
+function toBackendPreview(preview: PreviewSettings): Record<string, unknown> {
+  return { ...preview };
 }
 
 /**
  * Convert frontend CliffordParams to backend-compatible format.
  * - offsetX → offset_x, offsetY → offset_y
- * - Strips frontend-only fields (preview, color.foreground, color.blendMode)
+ * - blendMode → blend_mode
+ * - Preserves preview, foreground, blend_mode for full schema sync
  * - IFS / L-System 走各自的载荷结构（transforms / axiom+rules）。
  */
 export function toBackendParams(params: CliffordParams): Record<string, unknown> {
@@ -49,11 +62,10 @@ export function toBackendParams(params: CliffordParams): Record<string, unknown>
     offset_x: r.offsetX,
     offset_y: r.offsetY,
   };
-  const color = omit(
-    params.color as unknown as Record<string, unknown>,
-    'foreground',
-    'blendMode'
-  );
+  const color = toBackendColor(params.color);
+  // L-System doesn't have a preview field in its frontend type, so only
+  // compute it for attractor families and IFS.
+  const preview = isLSystemParams(params) ? undefined : toBackendPreview(params.preview);
 
   if (isIFSParams(params)) {
     return {
@@ -65,8 +77,9 @@ export function toBackendParams(params: CliffordParams): Record<string, unknown>
       initial_x: params.initialX ?? 0,
       initial_y: params.initialY ?? 0,
       color_by_transform: params.colorByTransform ?? true,
-      render: { ...baseRender, iterations: params.render.iterations, splat_mode: params.render.splatMode },
+      render: { ...baseRender, splat_mode: params.render.splatMode },
       color,
+      preview,
     };
   }
 
@@ -94,6 +107,7 @@ export function toBackendParams(params: CliffordParams): Record<string, unknown>
     equations: params.equations,
     render: { ...baseRender, iterations: params.render.iterations, splat_mode: params.render.splatMode },
     color,
+    preview,
   };
 }
 
@@ -101,9 +115,11 @@ export function toBackendParams(params: CliffordParams): Record<string, unknown>
  * Convert backend response params to frontend CliffordParams.
  * - offset_x → offsetX, offset_y → offsetY
  * - Fills in default values for frontend-only fields
+ * - Dispatches to IFS / L-System branches based on `family`
  */
 export function fromBackendParams(data: Record<string, unknown>): CliffordParams {
   const raw = data as Record<string, Record<string, unknown>>;
+  const family = (data['family'] as CliffordParams['family']) ?? 'clifford';
 
   const backendRender = raw['render'] ?? {};
   const {
@@ -115,22 +131,69 @@ export function fromBackendParams(data: Record<string, unknown>): CliffordParams
 
   const backendColor = (raw['color'] ?? {}) as Record<string, unknown>;
 
+  const sharedRender = {
+    ...renderRest,
+    offsetX: (offset_x as number) ?? 0,
+    offsetY: (offset_y as number) ?? 0,
+    format: (renderRest['format'] as RenderSettings['format']) ?? DEFAULT_FORMAT,
+    splatMode: (splat_mode as RenderSettings['splatMode']) ?? 'gaussian',
+  } as RenderSettings;
+
+  const sharedColor = {
+    palette: (backendColor['palette'] as ColorSettings['palette']) ?? 'inferno',
+    background: (backendColor['background'] as [number, number, number]) ?? [0.0, 0.0, 0.0],
+    foreground: (backendColor['foreground'] as [number, number, number]) ?? [...DEFAULT_FOREGROUND],
+    blendMode: (backendColor['blend_mode'] as ColorSettings['blendMode'])
+      ?? (backendColor['blendMode'] as ColorSettings['blendMode'])
+      ?? DEFAULT_BLEND_MODE,
+  } as ColorSettings;
+
+  if (family === 'ifs') {
+    return {
+      family: 'ifs',
+      version: (data['version'] as IFSSpecific['version']) ?? '1.0.0',
+      transforms: (data['transforms'] as IFSTransform[]).map((t) => ({ ...t })),
+      affineMode: (data['affine_mode'] as IFSSpecific['affineMode']) ?? 'random',
+      iterations: (data['iterations'] as number) ?? 1_000_000,
+      initialX: (data['initial_x'] as number) ?? 0,
+      initialY: (data['initial_y'] as number) ?? 0,
+      colorByTransform: (data['color_by_transform'] as boolean) ?? true,
+      render: sharedRender,
+      preview: (data['preview'] as PreviewSettings) ?? { ...DEFAULT_PREVIEW },
+      color: sharedColor,
+    } as IFSSpecific;
+  }
+
+  if (family === 'lsystem') {
+    const { splatMode: _splat, iterations: _iter, ...lsRender } = sharedRender;
+    void _splat;
+    void _iter;
+    return {
+      family: 'lsystem',
+      version: (data['version'] as LSystemSpecific['version']) ?? '1.0.0',
+      axiom: (data['axiom'] as string) ?? 'F',
+      rules: (data['rules'] as LSystemRule[]).map((r) => ({ ...r })),
+      iterations: (data['iterations'] as number) ?? 4,
+      angle: (data['angle'] as number) ?? 25.0,
+      stepLength: (data['step_length'] as number) ?? 10.0,
+      startingAngle: (data['starting_angle'] as number) ?? 90.0,
+      drawSymbols: (data['draw_symbols'] as string) ?? 'F',
+      pushPopSymbols: (data['push_pop_symbols'] as string) ?? '[]',
+      turnSymbols: {
+        left: ((data['turn_symbols'] as Record<string, string>)?.['left']) ?? '+',
+        right: ((data['turn_symbols'] as Record<string, string>)?.['right']) ?? '-',
+      },
+      render: lsRender,
+      color: sharedColor,
+    } as LSystemSpecific;
+  }
+
   return {
-    family: (data['family'] as CliffordParams['family']) ?? 'clifford',
+    family,
     version: (data['version'] as CliffordParams['version']) ?? '1.0.0',
     equations: data['equations'] as AttractorEquations,
-    render: {
-      ...renderRest,
-      offsetX: (offset_x as number) ?? 0,
-      offsetY: (offset_y as number) ?? 0,
-      format: (renderRest['format'] as RenderSettings['format']) ?? DEFAULT_FORMAT,
-      splatMode: (splat_mode as RenderSettings['splatMode']) ?? 'gaussian',
-    } as RenderSettings,
+    render: sharedRender,
     preview: (data['preview'] as PreviewSettings) ?? { ...DEFAULT_PREVIEW },
-    color: {
-      ...backendColor,
-      foreground: (backendColor['foreground'] as [number, number, number]) ?? [...DEFAULT_FOREGROUND],
-      blendMode: (backendColor['blendMode'] as ColorSettings['blendMode']) ?? DEFAULT_BLEND_MODE,
-    } as ColorSettings,
+    color: sharedColor,
   } as CliffordParams;
 }
