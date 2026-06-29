@@ -800,6 +800,16 @@ describe('AttractorShapeEditor', () => {
     fireEvent.change(aInput, { target: { value: '1.5' } });
     expect(onChange).toHaveBeenCalledWith('equations.a', 1.5);
   });
+
+  it('calls onChange with mapped density value', () => {
+    const onChange = vi.fn();
+    render(
+      <AttractorShapeEditor params={DEFAULT_PARAMS as CliffordSpecific} onChange={onChange} />
+    );
+    const densityInput = screen.getByLabelText('粒子密度');
+    fireEvent.change(densityInput, { target: { value: '50' } });
+    expect(onChange).toHaveBeenCalledWith('preview.density', expect.closeTo(5.05, 2));
+  });
 });
 ```
 
@@ -816,9 +826,9 @@ import { NumberSlider } from '../ui/NumberSlider';
 import { Slider } from '../ui/Slider';
 import { PARAM_HINTS } from '../../lib/paramHints';
 import {
-  applySliderChange,
   getDefaultParams,
   paramsToSliderValues,
+  sliderToParam,
   SENSORY_MAPPINGS,
 } from '../../lib/paramBridge';
 import type { AttractorFamily, AttractorParams } from '../../lib/types';
@@ -882,8 +892,7 @@ export function AttractorShapeEditor({ params, onChange }: AttractorShapeEditorP
   const handleSliderChange = (name: string, value: number) => {
     const mapping = SENSORY_MAPPINGS.find((m) => m.name === name);
     if (!mapping) return;
-    const next = applySliderChange(params, mapping, value);
-    onChange('', next); // pass entire params for sensory mappings
+    onChange(mapping.paramPath, sliderToParam(mapping, value));
   };
 
   return (
@@ -948,8 +957,6 @@ export function AttractorShapeEditor({ params, onChange }: AttractorShapeEditorP
 }
 ```
 
-> **Note:** The `onChange('', next)` for sensory mappings is a design smell. Prefer to keep `onChange` signature consistent by having `AttractorShapeEditor` accept the parent `commitChange` style updater, or split sensory sliders into a separate sub-component. For this plan, accept `onChange: (path: string, value: unknown) => void` and for sensory mappings call `onChange` with the full params object cast. A cleaner alternative is shown in Task 10.
-
 - [ ] **Step 4: Run test to verify it passes**
 
 Run: `cd frontend && pnpm test --run src/components/panels/AttractorShapeEditor.test.tsx`
@@ -1006,6 +1013,16 @@ describe('IFSShapeEditor', () => {
     fireEvent.change(probInput, { target: { value: '0.5' } });
     expect(onChange).toHaveBeenCalledWith('transforms', expect.any(Array));
   });
+
+  it('calls onChange with mapped density value', () => {
+    const onChange = vi.fn();
+    render(
+      <IFSShapeEditor params={params} onChange={onChange} />
+    );
+    const densityInput = screen.getByLabelText('粒子密度');
+    fireEvent.change(densityInput, { target: { value: '50' } });
+    expect(onChange).toHaveBeenCalledWith('preview.density', expect.closeTo(5.05, 2));
+  });
 });
 ```
 
@@ -1023,9 +1040,9 @@ Copy the existing `IFSEditor.tsx` logic, add density/chaos sliders at the top, a
 import { NumberSlider } from '../ui/NumberSlider';
 import { Slider } from '../ui/Slider';
 import {
-  applySliderChange,
   getDefaultParams,
   paramsToSliderValues,
+  sliderToParam,
   SENSORY_MAPPINGS,
 } from '../../lib/paramBridge';
 import type { IFSSpecific, IFSTransform } from '../../lib/types';
@@ -2050,12 +2067,11 @@ No TBD/TODO/fill-in-details placeholders. Each task contains concrete code, comm
 ### Type Consistency
 
 - `onChange: (path: string, value: unknown) => void` is used consistently across panel sub-components.
-- Sensory sliders use `onChange('', nextParams)` which is flagged as a smell in Task 6. A cleaner alternative: pass a `commitChange: (next: CliffordParams) => void` prop to shape editors, or keep sensory sliders in `ShapeParamsPanel` wrapper. If this causes type issues during implementation, revise in Task 9/12.
+- Sensory sliders use `sliderToParam` to map slider values to parameter values and call `onChange(mapping.paramPath, value)`, keeping the API uniform.
 
 ### Known Edge Cases
 
 - `randomizeParams` may not support IFS/L-System yet. Task 12's `handleRandomize` should guard by family or extend `randomizeParams`.
-- `AttractorShapeEditor` receives `onChange` for path/value but sensory sliders need to replace entire params. Consider extracting sensory sliders into `ShapeParamsPanel` to keep editor APIs clean.
 
 ---
 
