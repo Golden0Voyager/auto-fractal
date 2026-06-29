@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { ease, interpolateKeyframes, paramsAtTime } from './interpolation';
-import type { CliffordParams, IFSSpecific, IFSTransform, LSystemSpecific, Timeline } from './types';
+import type { CliffordParams, IFSSpecific, LSystemSpecific, Timeline } from './types';
 
 const BASE_PARAMS: CliffordParams = {
   family: 'clifford',

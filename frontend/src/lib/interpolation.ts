@@ -1,5 +1,5 @@
-import type { CliffordParams, EasingType, IFSSpecific, IFSTransform, KeyframeParams, LSystemSpecific, Timeline } from './types';
-import { isAttractorParams, isIFSParams, isLSystemParams } from './types';
+import type { CliffordParams, EasingType, IFSSpecific, IFSTransform, KeyframeParams, Timeline } from './types';
+import { isIFSParams, isLSystemParams } from './types';
 
 export function ease(t: number, easing: EasingType): number {
   const clamped = Math.max(0, Math.min(1, t));
