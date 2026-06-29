@@ -152,6 +152,8 @@ const QUALITY_ITERATIONS: Record<PreviewQuality, number> = {
 
 function getPreviewIterations(quality: PreviewQuality, isFallback: boolean): number {
   const base = QUALITY_ITERATIONS[quality] ?? QUALITY_ITERATIONS.balanced;
+  // Fallback mode uses 1/4 the iteration budget (minimum 200) to keep the
+  // single-pass shader responsive on devices without float FBO support.
   return isFallback ? Math.max(200, Math.floor(base / 4)) : base;
 }
 
