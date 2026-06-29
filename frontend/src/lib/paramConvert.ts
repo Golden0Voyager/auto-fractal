@@ -187,7 +187,7 @@ export function fromBackendParams(data: Record<string, unknown>): CliffordParams
       render: lsRender,
       color: sharedColor,
       preview: (data['preview'] as PreviewSettings) ?? { ...DEFAULT_PREVIEW },
-      lSystemPreview: { triggerMode: 'release' },
+      lSystemPreview: { triggerMode: (data['lSystemPreview'] as Record<string, string> | undefined)?.['triggerMode'] ?? 'release' },
     } as LSystemSpecific;
   }
 
