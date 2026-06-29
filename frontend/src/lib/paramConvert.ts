@@ -24,6 +24,12 @@ const DEFAULT_BLEND_MODE: ColorSettings['blendMode'] = 'normal';
 
 const DEFAULT_FORMAT: RenderSettings['format'] = 'tiff';
 
+/** Validate triggerMode against allowed values, falling back to 'release'. */
+function validateTriggerMode(raw: string | undefined): 'drag' | 'release' | 'manual' {
+  if (raw === 'drag' || raw === 'release' || raw === 'manual') return raw;
+  return 'release';
+}
+
 /**
  * Convert frontend ColorSettings to backend-compatible format.
  * - blendMode → blend_mode
@@ -187,7 +193,7 @@ export function fromBackendParams(data: Record<string, unknown>): CliffordParams
       render: lsRender,
       color: sharedColor,
       preview: (data['preview'] as PreviewSettings) ?? { ...DEFAULT_PREVIEW },
-      lSystemPreview: { triggerMode: (data['lSystemPreview'] as Record<string, string> | undefined)?.['triggerMode'] ?? 'release' },
+      lSystemPreview: { triggerMode: validateTriggerMode((data['lSystemPreview'] as Record<string, string> | undefined)?.['triggerMode']) },
     } as LSystemSpecific;
   }
 
