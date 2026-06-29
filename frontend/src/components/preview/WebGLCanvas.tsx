@@ -142,8 +142,8 @@ function lsystemStructuralSignature(p: LSystemSpecific): string {
 // stays responsive on large monitors.
 const MAX_PREVIEW_PIXELS = 1024;
 
-// Map export iterations (1M–100M) to a preview iteration count the shader
-// can use directly. Higher values make the preview denser / less noisy.
+// Map preview quality levels to a shader iteration budget. Higher values
+// make the preview denser / less noisy.
 const QUALITY_ITERATIONS: Record<PreviewQuality, number> = {
   draft: 200,
   balanced: 2000,
