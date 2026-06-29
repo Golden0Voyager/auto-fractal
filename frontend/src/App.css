@@ -388,6 +388,42 @@
   cursor: pointer;
 }
 
+/* Family selector inside collapsible section */
+.family-selector {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.family-selector label {
+  font-size: 0.8rem;
+  color: var(--text);
+  font-family: var(--serif);
+  opacity: 0.85;
+}
+
+.family-selector select {
+  width: 100%;
+  padding: 0.35rem 0.5rem;
+  background: var(--code-bg);
+  color: var(--text-h);
+  border: 1px solid var(--border);
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  outline: none;
+  border-radius: 0;
+  box-sizing: border-box;
+}
+
+.family-selector select:focus {
+  border-color: var(--accent);
+}
+
+.family-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
 .setting-input {
   width: 5.5rem;
   padding: 0.25rem 0.5rem;
