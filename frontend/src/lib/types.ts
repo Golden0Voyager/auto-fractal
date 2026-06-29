@@ -116,6 +116,8 @@ export interface LSystemSpecific {
   turnSymbols: { left: string; right: string };
   render: Omit<RenderSettings, 'splatMode' | 'iterations'> & { iterations?: never };
   color: ColorSettings;
+  /** 前端独有：预览精度与触发模式，不参与后端序列化 */
+  lSystemPreview: LSystemPreviewSettings;
 }
 
 export type CliffordParams =
@@ -164,6 +166,14 @@ export interface KeyframeParams {
   equations: AttractorEquations;
   render: Pick<RenderSettings, 'zoom' | 'offsetX' | 'offsetY' | 'gamma' | 'exposure'>;
   color: Pick<ColorSettings, 'background' | 'foreground'>;
+  /** IFS keyframe: linearly interpolated transforms (same length across keyframes) */
+  ifsTransforms?: IFSTransform[];
+  /** L-System keyframe: linearly interpolated angle */
+  lsystemAngle?: number;
+  /** L-System keyframe: linearly interpolated step length */
+  lsystemStepLength?: number;
+  /** L-System keyframe: rules are hard-switched at t > 0.5 (string interpolation is meaningless) */
+  lsystemRules?: LSystemRule[];
 }
 
 export interface Keyframe {

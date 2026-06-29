@@ -1,12 +1,12 @@
 import { useState, useCallback } from 'react';
-import { isAttractorParams } from '../lib/types';
+import { isAttractorParams, isIFSParams, isLSystemParams } from '../lib/types';
 import type { CliffordParams, EasingType, Keyframe, Timeline } from '../lib/types';
 
 const DEFAULT_DURATION = 10;
 const DEFAULT_FPS = 30;
 
 function extractKeyframeParams(params: CliffordParams): Keyframe['params'] {
-  return {
+  const base: Keyframe['params'] = {
     equations: isAttractorParams(params)
       ? { ...params.equations }
       : { a: 0, b: 0, c: 0, d: 0 },
@@ -22,6 +22,18 @@ function extractKeyframeParams(params: CliffordParams): Keyframe['params'] {
       foreground: [...params.color.foreground] as [number, number, number],
     },
   };
+
+  if (isIFSParams(params)) {
+    base.ifsTransforms = params.transforms.map((t) => ({ ...t }));
+  }
+
+  if (isLSystemParams(params)) {
+    base.lsystemAngle = params.angle;
+    base.lsystemStepLength = params.stepLength;
+    base.lsystemRules = params.rules.map((r) => ({ ...r }));
+  }
+
+  return base;
 }
 
 function sortByTime(keyframes: Keyframe[]): Keyframe[] {
