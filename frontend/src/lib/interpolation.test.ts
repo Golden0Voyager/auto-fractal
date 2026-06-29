@@ -100,6 +100,7 @@ describe('paramsAtTime', () => {
     expect(params.render.zoom).toBeCloseTo(1.5, 5);
     expect(params.family === 'clifford' && params.equations.a).toBeCloseTo(0, 5);
     expect(params.color.background[0]).toBeCloseTo(0.5, 5);
+    expect(params.preview.quality).toBe('balanced');
   });
 
   it('returns base params when timeline has no keyframes', () => {
