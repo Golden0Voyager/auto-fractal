@@ -114,6 +114,24 @@ export function LeftPanel({ params, onChange }: LeftPanelProps) {
     canRedo,
   } = useParamHistory(params, onChange);
 
+  // Propagate L-System preview settings into the params object so
+  // WebGLCanvas can read quality/triggerMode without a separate prop.
+  useEffect(() => {
+    if (!isLSystemParams(params)) return;
+    if (
+      params.lSystemPreview.triggerMode !== lsysPreview.triggerMode ||
+      params.lSystemPreview.quality !== lsysPreview.quality
+    ) {
+      onChange({
+        ...params,
+        lSystemPreview: { ...lsysPreview },
+      });
+    }
+    // onChange is the stable setter from parent (App.tsx useState); safe to
+    // omit from deps to avoid re-firing on every parent render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lsysPreview, params]);
+
   useEffect(() => {
     paramsRef.current = params;
   }, [params]);
