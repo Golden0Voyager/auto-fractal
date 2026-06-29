@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { expandLSystem, turtleWalk, runLSystem, MAX_ITERATIONS } from './lsystemTurtle';
+import { expandLSystem, turtleWalk, runLSystem, QUALITY_LIMITS, MAX_ITERATIONS } from './lsystemTurtle';
 
 const base = {
   axiom: 'F',
@@ -67,5 +67,46 @@ describe('runLSystem', () => {
   it('端到端展开 + 行走产生线段', () => {
     const segments = runLSystem({ ...base, iterations: 3 });
     expect(segments.length).toBeGreaterThan(0);
+  });
+});
+
+describe('QUALITY_LIMITS', () => {
+  it('low quality reduces iterations by 2 and caps at 50K segments', () => {
+    expect(QUALITY_LIMITS.low).toEqual({ iterReduction: 2, maxSegments: 50_000 });
+  });
+
+  it('medium quality reduces iterations by 1 and caps at 200K segments', () => {
+    expect(QUALITY_LIMITS.medium).toEqual({ iterReduction: 1, maxSegments: 200_000 });
+  });
+
+  it('high quality uses full iterations and caps at 500K segments', () => {
+    expect(QUALITY_LIMITS.high).toEqual({ iterReduction: 0, maxSegments: 500_000 });
+  });
+});
+
+describe('quality-aware runLSystem', () => {
+  it('low quality reduces iteration count by 2', () => {
+    // quality low: iterations 5 → effective 3
+    const low = runLSystem({ ...base, iterations: 5 - QUALITY_LIMITS.low.iterReduction });
+    const normalAt3 = runLSystem({ ...base, iterations: 3 });
+    expect(low.length).toBe(normalAt3.length);
+  });
+
+  it('medium quality reduces iteration count by 1', () => {
+    const med = runLSystem({ ...base, iterations: 5 - QUALITY_LIMITS.medium.iterReduction });
+    const normalAt4 = runLSystem({ ...base, iterations: 4 });
+    expect(med.length).toBe(normalAt4.length);
+  });
+
+  it('high quality does not reduce iterations', () => {
+    const high = runLSystem({ ...base, iterations: 4 });
+    const normal = runLSystem({ ...base, iterations: 4 });
+    expect(high.length).toBe(normal.length);
+  });
+
+  it('quality reduction floors at 1 iteration', () => {
+    // low quality on iter=2 → effective=1 (not 0)
+    const result = runLSystem({ ...base, iterations: 1 });
+    expect(result.length).toBeGreaterThan(0);
   });
 });

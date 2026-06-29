@@ -1,6 +1,19 @@
 // L-System turtle 解释器：字符串重写 + turtle graphics。
 // 纯 CPU 计算，输出线段数组供 WebGL gl.LINES 渲染。
 // 防卡死：线段硬上限 500K，展开字符串硬上限 ~10M 字符，代数硬上限 9。
+//
+// 同步版 runLSystem() 用于测试和后端逻辑；前端预览使用 runLSystemAsync()
+// 将重计算移入 Web Worker，避免主线程卡顿。
+
+/** 预览精度 → 迭代削减量 / 线段上限 对照表 */
+export const QUALITY_LIMITS: Record<
+  string,
+  { iterReduction: number; maxSegments: number }
+> = {
+  low: { iterReduction: 2, maxSegments: 50_000 },
+  medium: { iterReduction: 1, maxSegments: 200_000 },
+  high: { iterReduction: 0, maxSegments: 500_000 },
+};
 
 export interface LSystemParams {
   axiom: string;
@@ -91,9 +104,69 @@ export function turtleWalk(
 }
 
 /**
- * 入口：展开 + turtle 行走，返回线段数组。
+ * 入口：展开 + turtle 行走，返回线段数组（同步，用于测试和后端逻辑）。
  */
 export function runLSystem(params: LSystemParams): Segment[] {
   const expanded = expandLSystem(params);
   return turtleWalk(expanded, params);
+}
+
+// ── Web Worker 异步入口 ──
+
+let _worker: Worker | null = null;
+
+function _getWorker(): Worker {
+  if (!_worker) {
+    _worker = new Worker(
+      new URL('./lsystem.worker.ts', import.meta.url),
+      { type: 'module' },
+    );
+  }
+  return _worker;
+}
+
+/**
+ * 异步版 L-System 计算：在 Web Worker 中展开 + turtle 行走，避免阻塞主线程。
+ *
+ * @param params  L-System 参数（iterations 会被 quality 修正后再送入 worker）
+ * @param quality 预览精度：low/medium/high，控制迭代降级和线段截断上限
+ * @param timeoutMs 超时毫秒数（默认 3000），超时后 terminate worker 并 reject
+ * @returns 线段数组，失败时 reject
+ */
+export function runLSystemAsync(
+  params: LSystemParams,
+  quality: string,
+  timeoutMs = 3000,
+): Promise<Segment[]> {
+  return new Promise<Segment[]>((resolve, reject) => {
+    const worker = _getWorker();
+
+    const timeout = setTimeout(() => {
+      worker.terminate();
+      _worker = null;
+      reject(new Error('L-System computation timed out'));
+    }, timeoutMs);
+
+    const onMessage = (e: MessageEvent<{ segments?: Segment[]; error?: string }>) => {
+      clearTimeout(timeout);
+      worker.removeEventListener('message', onMessage);
+      if (e.data.error) {
+        reject(new Error(e.data.error));
+      } else {
+        resolve(e.data.segments ?? []);
+      }
+    };
+
+    worker.addEventListener('message', onMessage);
+
+    worker.onerror = () => {
+      clearTimeout(timeout);
+      worker.removeEventListener('message', onMessage);
+      worker.terminate();
+      _worker = null;
+      reject(new Error('L-System worker error'));
+    };
+
+    worker.postMessage({ params, quality });
+  });
 }
