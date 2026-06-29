@@ -72,14 +72,6 @@ export const SENSORY_MAPPINGS: SensoryMapping[] = [
     step: 1,
     paramPath: 'render.exposure',
   },
-  {
-    name: 'zoom',
-    label: '缩放',
-    min: 10,
-    max: 200,
-    step: 1,
-    paramPath: 'render.zoom',
-  },
 ];
 
 const TRANSFORMS: Record<
@@ -104,10 +96,6 @@ const TRANSFORMS: Record<
   'render.exposure': {
     toParam: (v) => 0.1 + (v / 100) * 9.9,
     toSlider: (v) => (v - 0.1) / 9.9 * 100,
-  },
-  'render.zoom': {
-    toParam: (v) => v / 100,
-    toSlider: (v) => v * 100,
   },
 };
 
