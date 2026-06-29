@@ -165,12 +165,12 @@ describe('paramConvert', () => {
         version: '1.0.0',
         equations: { a: 1, b: 1, c: 1, d: 1 },
         render: { iterations: 100, width: 100, height: 100, zoom: 1, offset_x: 0, offset_y: 0, gamma: 1, exposure: 1 },
-        preview: { density: 5.0, chaos: 0.5 },
+        preview: { density: 5.0, chaos: 0.5, quality: 'refined' },
         color: { palette: 'inferno', background: [0, 0, 0] },
       };
 
       const result = fromBackendParams(backendData) as AttractorParams;
-      expect(result.preview).toEqual({ density: 5.0, chaos: 0.5 });
+      expect(result.preview).toEqual({ density: 5.0, chaos: 0.5, quality: 'refined' });
     });
   });
 
