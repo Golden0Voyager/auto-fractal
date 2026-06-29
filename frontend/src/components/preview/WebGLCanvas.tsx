@@ -37,7 +37,7 @@ import {
 } from '../../lib/webgl/accumulation';
 import { createProgram, getUniformLocation } from '../../lib/webgl/renderer';
 import { createLSystemRenderer, type LSystemRenderer } from '../../lib/webgl/lsystemRenderer';
-import { runLSystem } from '../../lib/lsystemTurtle';
+import { runLSystemAsync } from '../../lib/lsystemTurtle';
 import {
   isAttractorParams,
   isIFSParams,
@@ -127,6 +127,7 @@ function lsystemStructuralSignature(p: LSystemSpecific): string {
     drawSymbols: p.drawSymbols,
     pushPopSymbols: p.pushPopSymbols,
     turnSymbols: p.turnSymbols,
+    quality: p.lSystemPreview.quality,
   });
 }
 
@@ -160,6 +161,7 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
   const sizeRef = useRef({ width: 0, height: 0 });
   const lsystemRendererRef = useRef<LSystemRenderer | null>(null);
   const lsystemSigRef = useRef<string>('');
+  const lsystemPendingRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [fallback, setFallback] = useState(false);
 
@@ -341,21 +343,32 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
 
         const sig = lsystemStructuralSignature(p);
         if (sig !== lsystemSigRef.current) {
-          lr.setSegments(
-            runLSystem({
-              axiom: p.axiom,
-              rules: p.rules,
-              iterations: p.iterations,
-              angle: p.angle,
-              stepLength: p.stepLength,
-              startingAngle: p.startingAngle,
-              drawSymbols: p.drawSymbols,
-              pushPopSymbols: p.pushPopSymbols,
-              turnSymbols: p.turnSymbols,
-            })
-          );
           lsystemSigRef.current = sig;
-        }
+          if (!lsystemPendingRef.current) {
+            lsystemPendingRef.current = true;              runLSystemAsync(
+                {
+                  axiom: p.axiom,
+                  rules: p.rules,
+                  iterations: p.iterations,
+                  angle: p.angle,
+                  stepLength: p.stepLength,
+                  startingAngle: p.startingAngle,
+                  drawSymbols: p.drawSymbols,
+                  pushPopSymbols: p.pushPopSymbols,
+                  turnSymbols: p.turnSymbols,
+                },
+                p.lSystemPreview.quality,
+              ).then((segments) => {
+                if (lsystemRendererRef.current) {
+                  lsystemRendererRef.current.setSegments(segments);
+                }
+              }).catch((err) => {
+                console.warn('L-System worker failed, keeping previous segments:', err);
+              }).finally(() => {
+                lsystemPendingRef.current = false;
+              });
+            }
+          }
 
         lr.setStyle(p.color.foreground, p.color.background, BLEND_MODE_INDEX[p.color.blendMode]);
         lr.setView(p.render.zoom, [p.render.offsetX, p.render.offsetY]);
@@ -616,20 +629,32 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
           lr.resize(canvas.width, canvas.height);
           const sig = lsystemStructuralSignature(p);
           if (sig !== lsystemSigRef.current) {
-            lr.setSegments(
-              runLSystem({
-                axiom: p.axiom,
-                rules: p.rules,
-                iterations: p.iterations,
-                angle: p.angle,
-                stepLength: p.stepLength,
-                startingAngle: p.startingAngle,
-                drawSymbols: p.drawSymbols,
-                pushPopSymbols: p.pushPopSymbols,
-                turnSymbols: p.turnSymbols,
-              })
-            );
             lsystemSigRef.current = sig;
+            if (!lsystemPendingRef.current) {
+              lsystemPendingRef.current = true;
+              runLSystemAsync(
+                {
+                  axiom: p.axiom,
+                  rules: p.rules,
+                  iterations: p.iterations,
+                  angle: p.angle,
+                  stepLength: p.stepLength,
+                  startingAngle: p.startingAngle,
+                  drawSymbols: p.drawSymbols,
+                  pushPopSymbols: p.pushPopSymbols,
+                  turnSymbols: p.turnSymbols,
+                },
+                p.lSystemPreview.quality,
+              ).then((segments) => {
+                if (lsystemRendererRef.current) {
+                  lsystemRendererRef.current.setSegments(segments);
+                }
+                lsystemPendingRef.current = false;
+              }).catch((err) => {
+                console.warn('L-System worker failed, keeping previous segments:', err);
+                lsystemPendingRef.current = false;
+              });
+            }
           }
           lr.setStyle(p.color.foreground, p.color.background, BLEND_MODE_INDEX[p.color.blendMode]);
           lr.setView(p.render.zoom, [p.render.offsetX, p.render.offsetY]);
