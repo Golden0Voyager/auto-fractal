@@ -37,7 +37,7 @@ import {
 } from '../../lib/webgl/accumulation';
 import { createProgram, getUniformLocation } from '../../lib/webgl/renderer';
 import { createLSystemRenderer, type LSystemRenderer } from '../../lib/webgl/lsystemRenderer';
-import { runLSystemAsync } from '../../lib/lsystemTurtle';
+import { runLSystemAsync, type LSystemPreviewQuality } from '../../lib/lsystemTurtle';
 import {
   isAttractorParams,
   isIFSParams,
@@ -46,6 +46,7 @@ import {
   type IFSSpecific,
   type LSystemSpecific,
   type RenderSettings,
+  type PreviewQuality,
 } from '../../lib/types';
 
 interface WebGLCanvasProps {
@@ -73,6 +74,12 @@ const BLEND_MODE_INDEX: Record<CliffordParams['color']['blendMode'], number> = {
 const SPLAT_MODE_INDEX: Record<RenderSettings['splatMode'], number> = {
   gaussian: 0,
   binning: 1,
+};
+
+const LSYSTEM_QUALITY_MAP: Record<PreviewQuality, LSystemPreviewQuality> = {
+  draft: 'low',
+  balanced: 'medium',
+  refined: 'high',
 };
 
 // IFS 着色器的变换 uniform 名称（最多 6 个变换，每个 a..f + p）。
@@ -350,20 +357,21 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
         if (sig !== lsystemSigRef.current) {
           lsystemSigRef.current = sig;
           if (!lsystemPendingRef.current) {
-            lsystemPendingRef.current = true;              runLSystemAsync(
-                {
-                  axiom: p.axiom,
-                  rules: p.rules,
-                  iterations: p.iterations,
-                  angle: p.angle,
-                  stepLength: p.stepLength,
-                  startingAngle: p.startingAngle,
-                  drawSymbols: p.drawSymbols,
-                  pushPopSymbols: p.pushPopSymbols,
-                  turnSymbols: p.turnSymbols,
-                },
-                p.preview.quality,
-              ).then((segments) => {
+            lsystemPendingRef.current = true;
+            runLSystemAsync(
+              {
+                axiom: p.axiom,
+                rules: p.rules,
+                iterations: p.iterations,
+                angle: p.angle,
+                stepLength: p.stepLength,
+                startingAngle: p.startingAngle,
+                drawSymbols: p.drawSymbols,
+                pushPopSymbols: p.pushPopSymbols,
+                turnSymbols: p.turnSymbols,
+              },
+              LSYSTEM_QUALITY_MAP[p.preview.quality] ?? 'medium',
+            ).then((segments) => {
                 if (lsystemRendererRef.current) {
                   lsystemRendererRef.current.setSegments(segments);
                 }
@@ -649,7 +657,7 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
                   pushPopSymbols: p.pushPopSymbols,
                   turnSymbols: p.turnSymbols,
                 },
-                p.preview.quality,
+                LSYSTEM_QUALITY_MAP[p.preview.quality] ?? 'medium',
               ).then((segments) => {
                 if (lsystemRendererRef.current) {
                   lsystemRendererRef.current.setSegments(segments);

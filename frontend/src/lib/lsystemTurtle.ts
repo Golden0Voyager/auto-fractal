@@ -5,9 +5,11 @@
 // 同步版 runLSystem() 用于测试和后端逻辑；前端预览使用 runLSystemAsync()
 // 将重计算移入 Web Worker，避免主线程卡顿。
 
+export type LSystemPreviewQuality = 'low' | 'medium' | 'high';
+
 /** 预览精度 → 迭代削减量 / 线段上限 对照表 */
 export const QUALITY_LIMITS: Record<
-  string,
+  LSystemPreviewQuality,
   { iterReduction: number; maxSegments: number }
 > = {
   low: { iterReduction: 2, maxSegments: 50_000 },
@@ -135,7 +137,7 @@ function _getWorker(): Worker {
  */
 export function runLSystemAsync(
   params: LSystemParams,
-  quality: string,
+  quality: LSystemPreviewQuality,
   timeoutMs = 3000,
 ): Promise<Segment[]> {
   return new Promise<Segment[]>((resolve, reject) => {
