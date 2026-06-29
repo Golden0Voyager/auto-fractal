@@ -269,6 +269,7 @@ export function getDefaultParams(
       turnSymbols: { left: '+', right: '-' },
       render: { ...lsRender, width: 1920, height: 1080, zoom: 1.0 },
       color: { ...DEFAULT_PARAMS.color, palette: 'viridis' },
+      lSystemPreview: { triggerMode: 'release', quality: 'medium' },
     } as CliffordParams;
   }
   if (family === 'dejong') {
