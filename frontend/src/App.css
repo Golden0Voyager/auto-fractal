@@ -333,11 +333,26 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  width: 100%;
   margin-bottom: 0.75rem;
+  padding: 0;
+  background: transparent;
+  border: none;
+  color: inherit;
+  font-family: inherit;
+  font-size: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
 .section-header h2 {
   margin: 0;
+}
+
+.section-chevron {
+  font-size: 0.7rem;
+  color: var(--accent);
+  transition: transform 150ms ease;
 }
 
 .section-actions {
@@ -386,6 +401,42 @@
   border: 1px solid var(--border);
   background: transparent;
   cursor: pointer;
+}
+
+/* Family selector inside collapsible section */
+.family-selector {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.family-selector label {
+  font-size: 0.8rem;
+  color: var(--text);
+  font-family: var(--serif);
+  opacity: 0.85;
+}
+
+.family-selector select {
+  width: 100%;
+  padding: 0.35rem 0.5rem;
+  background: var(--code-bg);
+  color: var(--text-h);
+  border: 1px solid var(--border);
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  outline: none;
+  border-radius: 0;
+  box-sizing: border-box;
+}
+
+.family-selector select:focus {
+  border-color: var(--accent);
+}
+
+.family-actions {
+  display: flex;
+  gap: 0.5rem;
 }
 
 .setting-input {
