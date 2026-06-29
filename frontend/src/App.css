@@ -333,11 +333,26 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  width: 100%;
   margin-bottom: 0.75rem;
+  padding: 0;
+  background: transparent;
+  border: none;
+  color: inherit;
+  font-family: inherit;
+  font-size: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
 .section-header h2 {
   margin: 0;
+}
+
+.section-chevron {
+  font-size: 0.7rem;
+  color: var(--accent);
+  transition: transform 150ms ease;
 }
 
 .section-actions {
