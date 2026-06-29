@@ -9,6 +9,7 @@ describe('switchFamily', () => {
       ...DEFAULT_PARAMS,
       render: { ...DEFAULT_PARAMS.render, zoom: 1.5, offsetX: 0.2, gamma: 1.2 },
       color: { ...DEFAULT_PARAMS.color, palette: 'viridis' },
+      preview: { ...DEFAULT_PARAMS.preview, quality: 'balanced' },
     };
     const next = switchFamily(custom, 'lsystem');
     expect(next.render.zoom).toBe(1.5);
