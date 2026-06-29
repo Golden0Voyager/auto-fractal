@@ -56,7 +56,11 @@ export function LeftPanel({ params, onChange }: LeftPanelProps) {
       }
       if (event.key === 'z' || event.key === 'Z') {
         event.preventDefault();
-        event.shiftKey ? handleRedo() : handleUndo();
+        if (event.shiftKey) {
+          handleRedo();
+        } else {
+          handleUndo();
+        }
       } else if (event.key === 'y' || event.key === 'Y') {
         event.preventDefault();
         handleRedo();
