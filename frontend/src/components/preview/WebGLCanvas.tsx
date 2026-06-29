@@ -127,7 +127,7 @@ function lsystemStructuralSignature(p: LSystemSpecific): string {
     drawSymbols: p.drawSymbols,
     pushPopSymbols: p.pushPopSymbols,
     turnSymbols: p.turnSymbols,
-    quality: p.lSystemPreview.quality,
+    quality: p.preview.quality,
   });
 }
 
@@ -357,7 +357,7 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
                   pushPopSymbols: p.pushPopSymbols,
                   turnSymbols: p.turnSymbols,
                 },
-                p.lSystemPreview.quality,
+                p.preview.quality,
               ).then((segments) => {
                 if (lsystemRendererRef.current) {
                   lsystemRendererRef.current.setSegments(segments);
@@ -644,7 +644,7 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
                   pushPopSymbols: p.pushPopSymbols,
                   turnSymbols: p.turnSymbols,
                 },
-                p.lSystemPreview.quality,
+                p.preview.quality,
               ).then((segments) => {
                 if (lsystemRendererRef.current) {
                   lsystemRendererRef.current.setSegments(segments);

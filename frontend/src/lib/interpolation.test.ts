@@ -18,7 +18,7 @@ const BASE_PARAMS: CliffordParams = {
     format: 'tiff',
     splatMode: 'gaussian',
   },
-  preview: { density: 1.0, chaos: 0.27 },
+  preview: { density: 1.0, chaos: 0.27, quality: 'balanced' },
   color: {
     palette: 'inferno',
     background: [0.0, 0.0, 0.0],
@@ -121,7 +121,7 @@ describe('IFS interpolation', () => {
       zoom: 1.0, offsetX: 0, offsetY: 0, gamma: 1, exposure: 1,
       format: 'tiff', splatMode: 'gaussian',
     },
-    preview: { density: 1, chaos: 0.27 },
+    preview: { density: 1, chaos: 0.27, quality: 'balanced' },
     color: { palette: 'inferno', background: [0, 0, 0], foreground: [1, 1, 1], blendMode: 'normal' },
   };
 
@@ -201,7 +201,8 @@ describe('L-System interpolation', () => {
       format: 'tiff', splatMode: 'gaussian',
     } as LSystemSpecific['render'],
     color: { palette: 'viridis', background: [0, 0, 0], foreground: [1, 1, 1], blendMode: 'normal' },
-    lSystemPreview: { triggerMode: 'release', quality: 'medium' },
+    preview: { density: 5.0, chaos: 0.5, quality: 'balanced' },
+    lSystemPreview: { triggerMode: 'release' },
   };
 
   const LSYS_TIMELINE: Timeline = {

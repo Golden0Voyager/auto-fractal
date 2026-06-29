@@ -12,12 +12,6 @@ const TRIGGER_OPTIONS = [
   { value: 'manual', label: '手动' },
 ] as const;
 
-const QUALITY_OPTIONS = [
-  { value: 'low', label: '低' },
-  { value: 'medium', label: '中' },
-  { value: 'high', label: '高' },
-] as const;
-
 export function LSystemShapeEditor({ params, onChange }: LSystemShapeEditorProps) {
   const updateRule = (index: number, key: keyof LSystemRule, value: string) => {
     const next = params.rules.map((r, i) => (i === index ? { ...r, [key]: value } : r));
@@ -79,25 +73,10 @@ export function LSystemShapeEditor({ params, onChange }: LSystemShapeEditorProps
           id="lsys-trigger"
           value={params.lSystemPreview.triggerMode}
           onChange={(e) =>
-            onChange('lSystemPreview', { ...params.lSystemPreview, triggerMode: e.target.value })
+            onChange('lSystemPreview', { triggerMode: e.target.value })
           }
         >
           {TRIGGER_OPTIONS.map((opt) => (
-            <option key={opt.value} value={opt.value}>{opt.label}</option>
-          ))}
-        </select>
-      </div>
-
-      <div className="lsystem-preview-row">
-        <label htmlFor="lsys-quality">预览精度</label>
-        <select
-          id="lsys-quality"
-          value={params.lSystemPreview.quality}
-          onChange={(e) =>
-            onChange('lSystemPreview', { ...params.lSystemPreview, quality: e.target.value })
-          }
-        >
-          {QUALITY_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>{opt.label}</option>
           ))}
         </select>

@@ -20,7 +20,7 @@ describe('paramConvert', () => {
       format: 'png',
       splatMode: 'gaussian',
     },
-    preview: { density: 1.0, chaos: 0.27 },
+    preview: { density: 1.0, chaos: 0.27, quality: 'balanced' },
     color: {
       palette: 'inferno',
       background: [0.0, 0.0, 0.0],
@@ -54,7 +54,7 @@ describe('paramConvert', () => {
 
     it('preserves preview field in backend format', () => {
       const backend = toBackendParams(sampleParams);
-      expect(backend['preview']).toEqual({ density: 1.0, chaos: 0.27 });
+      expect(backend['preview']).toEqual({ density: 1.0, chaos: 0.27, quality: 'balanced' });
     });
 
     it('preserves color.foreground and converts blendMode to blend_mode', () => {
@@ -126,7 +126,7 @@ describe('paramConvert', () => {
       };
 
       const result = fromBackendParams(backendData) as AttractorParams;
-      expect(result.preview).toEqual({ density: 1.0, chaos: 0.27 });
+      expect(result.preview).toEqual({ density: 1.0, chaos: 0.27, quality: 'balanced' });
     });
 
     it('fills in default foreground and blendMode when missing from older backend', () => {
@@ -195,7 +195,7 @@ describe('paramConvert', () => {
       const roundTripped = fromBackendParams(backend) as AttractorParams;
 
       // preview is now preserved by toBackend and restored by fromBackend
-      expect(roundTripped.preview).toEqual({ density: 1.0, chaos: 0.27 });
+      expect(roundTripped.preview).toEqual({ density: 1.0, chaos: 0.27, quality: 'balanced' });
       // foreground and blend_mode are preserved (blend_mode → blendMode)
       expect(roundTripped.color.foreground).toEqual([1.0, 1.0, 1.0]);
       expect(roundTripped.color.blendMode).toBe('normal');
@@ -267,7 +267,7 @@ describe('paramConvert', () => {
       expect(result.affineMode).toBe('random');
       expect(result.iterations).toBe(1_000_000);
       expect(result.colorByTransform).toBe(true);
-      expect(result.preview).toEqual({ density: 1.0, chaos: 0.27 });
+      expect(result.preview).toEqual({ density: 1.0, chaos: 0.27, quality: 'balanced' });
     });
   });
 

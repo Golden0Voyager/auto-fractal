@@ -16,6 +16,7 @@ import {
 const DEFAULT_PREVIEW: PreviewSettings = {
   density: 1.0,
   chaos: 0.27,
+  quality: 'balanced',
 };
 
 const DEFAULT_FOREGROUND: [number, number, number] = [1.0, 1.0, 1.0];
@@ -63,9 +64,8 @@ export function toBackendParams(params: CliffordParams): Record<string, unknown>
     offset_y: r.offsetY,
   };
   const color = toBackendColor(params.color);
-  // L-System doesn't have a preview field in its frontend type, so only
-  // compute it for attractor families and IFS.
-  const preview = isLSystemParams(params) ? undefined : toBackendPreview(params.preview);
+  // L-System now has preview field; always include it.
+  const preview = toBackendPreview(params.preview);
 
   if (isIFSParams(params)) {
     return {
@@ -98,6 +98,7 @@ export function toBackendParams(params: CliffordParams): Record<string, unknown>
       turn_symbols: { ...params.turnSymbols },
       render: baseRender,
       color,
+      preview,
     };
   }
 
@@ -185,6 +186,8 @@ export function fromBackendParams(data: Record<string, unknown>): CliffordParams
       },
       render: lsRender,
       color: sharedColor,
+      preview: (data['preview'] as PreviewSettings) ?? { ...DEFAULT_PREVIEW },
+      lSystemPreview: { triggerMode: 'release' },
     } as LSystemSpecific;
   }
 
