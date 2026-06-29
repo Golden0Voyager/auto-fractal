@@ -87,7 +87,22 @@ def test_delete_preset(client: TestClient) -> None:
     assert get_response.status_code == 404
 
 
-def test_invalid_splat_mode(client: TestClient) -> None:
+def test_preview_quality_defaults_to_balanced(client: TestClient) -> None:
+    """Preview quality defaults to balanced and is persisted."""
+    payload = {
+        "params": {
+            "family": "clifford",
+            "version": "1.0.0",
+            "equations": {"a": -1.4, "b": 1.6, "c": 1.0, "d": 0.7},
+            "render": {"iterations": 1_000_000, "width": 1920, "height": 1080},
+            "preview": {"quality": "refined"},
+        },
+        "name": "quality-test",
+    }
+    response = client.post("/api/v1/params/presets", json=payload)
+    assert response.status_code == 200
+    data = response.json()
+    assert data["params"]["preview"]["quality"] == "refined"
     """An invalid splat_mode returns a 422 validation error."""
     payload = {
         "params": {

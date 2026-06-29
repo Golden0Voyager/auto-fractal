@@ -43,11 +43,15 @@ class ColorSettings(BaseModel):
     ] = Field(default="normal")
 
 
+PreviewQuality = Literal["draft", "balanced", "refined"]
+
+
 class PreviewSettings(BaseModel):
     """Frontend-only preview display settings (not used for offline rendering)."""
 
     density: float = Field(ge=0.1, le=10.0, default=1.0)
     chaos: float = Field(ge=0.0, le=1.0, default=0.27)
+    quality: PreviewQuality = Field(default="balanced")
 
 
 class CliffordParams(BaseModel):
