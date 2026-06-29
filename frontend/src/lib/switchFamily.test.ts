@@ -16,6 +16,16 @@ describe('switchFamily', () => {
     expect(next.render.gamma).toBe(1.2);
     expect(next.render.exposure).toBe(custom.render.exposure);
     expect(next.color.palette).toBe('viridis');
+    expect(next.preview.quality).toBe('balanced');
+  });
+
+  it('preserves preview quality when switching families', () => {
+    const custom: CliffordParams = {
+      ...DEFAULT_PARAMS,
+      preview: { ...DEFAULT_PARAMS.preview, quality: 'refined' },
+    };
+    const next = switchFamily(custom, 'dejong');
+    expect(next.preview.quality).toBe('refined');
   });
 
   it('resets family-specific fields', () => {
