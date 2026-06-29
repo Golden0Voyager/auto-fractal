@@ -88,11 +88,11 @@ describe('WebGLCanvas', () => {
     expect(canvas).toBeInTheDocument();
   });
 
-  it('renders with binning splat mode without throwing', () => {
-    const binningParams = {
+  it('renders with preview quality set to refined without throwing', () => {
+    const refinedParams = {
       ...DEFAULT_PARAMS,
-      render: { ...DEFAULT_PARAMS.render, splatMode: 'binning' as const },
+      preview: { ...DEFAULT_PARAMS.preview, quality: 'refined' as const },
     };
-    expect(() => render(<WebGLCanvas params={binningParams} />)).not.toThrow();
+    expect(() => render(<WebGLCanvas params={refinedParams} />)).not.toThrow();
   });
 });

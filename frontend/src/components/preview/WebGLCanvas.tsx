@@ -137,10 +137,15 @@ const MAX_PREVIEW_PIXELS = 1024;
 
 // Map export iterations (1M–100M) to a preview iteration count the shader
 // can use directly. Higher values make the preview denser / less noisy.
-function getPreviewIterations(renderIterations: number, max: number): number {
-  const t = Math.max(1_000_000, Math.min(100_000_000, renderIterations));
-  const normalized = (t - 1_000_000) / 99_000_000;
-  return Math.max(10, Math.min(max, Math.round(10 + normalized * (max - 10))));
+const QUALITY_ITERATIONS: Record<PreviewQuality, number> = {
+  draft: 200,
+  balanced: 2000,
+  refined: 10000,
+};
+
+function getPreviewIterations(quality: PreviewQuality, isFallback: boolean): number {
+  const base = QUALITY_ITERATIONS[quality] ?? QUALITY_ITERATIONS.balanced;
+  return isFallback ? Math.max(200, Math.floor(base / 4)) : base;
 }
 
 export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
@@ -441,7 +446,7 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
         gl.uniform1i(uniforms.u_frame, frameRef.current);
         gl.uniform1i(
           uniforms.u_iterations,
-          getPreviewIterations(p.render.iterations, 200)
+          getPreviewIterations(p.preview.quality, false)
         );
         gl.uniform1f(
           uniforms.u_chaos,
@@ -726,7 +731,7 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
         );
         gl.uniform1i(
           uniforms.u_iterations,
-          getPreviewIterations(p.render.iterations, 500)
+          getPreviewIterations(p.preview.quality, true)
         );
         gl.uniform1f(
           uniforms.u_chaos,
