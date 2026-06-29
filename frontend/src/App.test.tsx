@@ -24,9 +24,9 @@ describe('App', () => {
     expect(screen.getByText('伽马值')).toBeInTheDocument();
   });
 
-  it('renders equation controls', () => {
+  it('renders shape and family controls', () => {
     renderApp();
-    expect(screen.getByText('方程参数')).toBeInTheDocument();
+    expect(screen.getByText('形态参数')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '随机生成' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '撤销' })).toBeInTheDocument();
   });
