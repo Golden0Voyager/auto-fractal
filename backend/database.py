@@ -117,6 +117,14 @@ def _seed_default_presets(session: Session) -> None:
         "hopalong_nebula": "Hopalong 璀璨星云",
         "ikeda_classic": "Ikeda 经典",
         "ikeda_silk": "Ikeda 丝绸水墨",
+        "ifs_barnsley_fern": "IFS 巴恩斯利蕨叶",
+        "ifs_sierpinski": "IFS 谢尔宾斯基三角",
+        "ifs_dragon": "IFS 龙形曲线",
+        "lsystem_koch": "L-System 科赫雪花",
+        "lsystem_sierpinski_arrowhead": "L-System 谢尔宾斯基箭头",
+        "lsystem_plant": "L-System 分形植物",
+        "lsystem_hilbert": "L-System 希尔伯特曲线",
+        "lsystem_dragon": "L-System 龙形曲线",
     }
 
     for key, params in DEFAULT_PRESETS.items():
