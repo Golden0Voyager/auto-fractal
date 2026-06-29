@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { ease, interpolateKeyframes, paramsAtTime } from './interpolation';
-import type { CliffordParams, Timeline } from './types';
+import type { CliffordParams, IFSSpecific, IFSTransform, LSystemSpecific, Timeline } from './types';
 
 const BASE_PARAMS: CliffordParams = {
   family: 'clifford',
@@ -106,5 +106,166 @@ describe('paramsAtTime', () => {
     const emptyTimeline: Timeline = { duration: 10, fps: 30, keyframes: [] };
     const params = paramsAtTime(emptyTimeline, 0, BASE_PARAMS);
     expect(params).toEqual(BASE_PARAMS);
+  });
+});
+
+describe('IFS interpolation', () => {
+  const IFS_BASE: IFSSpecific = {
+    family: 'ifs',
+    version: '1.0.0',
+    transforms: [
+      { a: 0.5, b: 0, c: 0, d: 0.5, e: 0, f: 0, prob: 1 },
+    ],
+    render: {
+      iterations: 1_000_000, width: 1920, height: 1080,
+      zoom: 1.0, offsetX: 0, offsetY: 0, gamma: 1, exposure: 1,
+      format: 'tiff', splatMode: 'gaussian',
+    },
+    preview: { density: 1, chaos: 0.27 },
+    color: { palette: 'inferno', background: [0, 0, 0], foreground: [1, 1, 1], blendMode: 'normal' },
+  };
+
+  const IFS_TIMELINE: Timeline = {
+    duration: 10, fps: 30,
+    keyframes: [
+      {
+        time: 0,
+        params: {
+          equations: { a: 0, b: 0, c: 0, d: 0 },
+          render: { zoom: 1, offsetX: 0, offsetY: 0, gamma: 1, exposure: 1 },
+          color: { background: [0, 0, 0], foreground: [1, 1, 1] },
+          ifsTransforms: [{ a: 0.5, b: 0, c: 0, d: 0.5, e: 0, f: 0, prob: 1 }],
+        },
+        easing: 'linear',
+      },
+      {
+        time: 10,
+        params: {
+          equations: { a: 0, b: 0, c: 0, d: 0 },
+          render: { zoom: 2, offsetX: 0, offsetY: 0, gamma: 1, exposure: 1 },
+          color: { background: [1, 1, 1], foreground: [0, 0, 0] },
+          ifsTransforms: [{ a: 1.0, b: 0, c: 0, d: 1.0, e: 0.5, f: 0, prob: 1 }],
+        },
+        easing: 'linear',
+      },
+    ],
+  };
+
+  it('linearly interpolates IFS transform coefficients', () => {
+    const result = interpolateKeyframes(IFS_TIMELINE, 5);
+    expect(result.ifsTransforms).toBeDefined();
+    expect(result.ifsTransforms![0].a).toBeCloseTo(0.75, 5);
+    expect(result.ifsTransforms![0].e).toBeCloseTo(0.25, 5);
+  });
+
+  it('paramsAtTime splices IFS transforms into result', () => {
+    const params = paramsAtTime(IFS_TIMELINE, 5, IFS_BASE);
+    const ifsParams = params as IFSSpecific;
+    expect(ifsParams.family).toBe('ifs');
+    expect(ifsParams.transforms[0].a).toBeCloseTo(0.75, 5);
+    expect(ifsParams.render.zoom).toBeCloseTo(1.5, 5);
+  });
+
+  it('transforms are empty by default', () => {
+    // Keyframes without ifsTransforms should not populate the field
+    const tl: Timeline = {
+      duration: 10, fps: 30,
+      keyframes: [
+        { time: 0, params: { equations: { a: 0, b: 0, c: 0, d: 0 }, render: { zoom: 1, offsetX: 0, offsetY: 0, gamma: 1, exposure: 1 }, color: { background: [0, 0, 0], foreground: [1, 1, 1] } }, easing: 'linear' },
+        { time: 10, params: { equations: { a: 0, b: 0, c: 0, d: 0 }, render: { zoom: 1, offsetX: 0, offsetY: 0, gamma: 1, exposure: 1 }, color: { background: [0, 0, 0], foreground: [1, 1, 1] } }, easing: 'linear' },
+      ],
+    };
+    const params = paramsAtTime(tl, 5, IFS_BASE);
+    const ifsParams = params as IFSSpecific;
+    // Uses baseParams.transforms (fallback)
+    expect(ifsParams.transforms).toEqual(IFS_BASE.transforms);
+  });
+});
+
+describe('L-System interpolation', () => {
+  const LSYS_BASE: LSystemSpecific = {
+    family: 'lsystem',
+    version: '1.0.0',
+    axiom: 'F',
+    rules: [{ symbol: 'F', replacement: 'F+F--F+F' }],
+    iterations: 4,
+    angle: 60,
+    stepLength: 10,
+    startingAngle: 0,
+    drawSymbols: 'F',
+    pushPopSymbols: '[]',
+    turnSymbols: { left: '+', right: '-' },
+    render: {
+      width: 1920, height: 1080,
+      zoom: 1.0, offsetX: 0, offsetY: 0, gamma: 1, exposure: 1,
+      format: 'tiff', splatMode: 'gaussian',
+    } as LSystemSpecific['render'],
+    color: { palette: 'viridis', background: [0, 0, 0], foreground: [1, 1, 1], blendMode: 'normal' },
+    lSystemPreview: { triggerMode: 'release', quality: 'medium' },
+  };
+
+  const LSYS_TIMELINE: Timeline = {
+    duration: 10, fps: 30,
+    keyframes: [
+      {
+        time: 0,
+        params: {
+          equations: { a: 0, b: 0, c: 0, d: 0 },
+          render: { zoom: 1, offsetX: 0, offsetY: 0, gamma: 1, exposure: 1 },
+          color: { background: [0, 0, 0], foreground: [1, 1, 1] },
+          lsystemAngle: 60,
+          lsystemStepLength: 10,
+          lsystemRules: [{ symbol: 'F', replacement: 'F+F--F+F' }],
+        },
+        easing: 'linear',
+      },
+      {
+        time: 10,
+        params: {
+          equations: { a: 0, b: 0, c: 0, d: 0 },
+          render: { zoom: 2, offsetX: 0, offsetY: 0, gamma: 1, exposure: 1 },
+          color: { background: [1, 1, 1], foreground: [0, 0, 0] },
+          lsystemAngle: 90,
+          lsystemStepLength: 20,
+          lsystemRules: [{ symbol: 'F', replacement: 'FF' }],
+        },
+        easing: 'linear',
+      },
+    ],
+  };
+
+  it('linearly interpolates angle and step length', () => {
+    const result = interpolateKeyframes(LSYS_TIMELINE, 5);
+    expect(result.lsystemAngle).toBeCloseTo(75, 5);
+    expect(result.lsystemStepLength).toBeCloseTo(15, 5);
+  });
+
+  it('hard-switches rules at midpoint', () => {
+    const before = interpolateKeyframes(LSYS_TIMELINE, 2);
+    const after = interpolateKeyframes(LSYS_TIMELINE, 8);
+    expect(before.lsystemRules![0].replacement).toBe('F+F--F+F');
+    expect(after.lsystemRules![0].replacement).toBe('FF');
+  });
+
+  it('paramsAtTime splices L-System fields into result', () => {
+    const params = paramsAtTime(LSYS_TIMELINE, 5, LSYS_BASE);
+    const lsParams = params as LSystemSpecific;
+    expect(lsParams.family).toBe('lsystem');
+    expect(lsParams.angle).toBeCloseTo(75, 5);
+    expect(lsParams.stepLength).toBeCloseTo(15, 5);
+  });
+
+  it('L-System fields fall back to baseParams when not interpolated', () => {
+    const tl: Timeline = {
+      duration: 10, fps: 30,
+      keyframes: [
+        { time: 0, params: { equations: { a: 0, b: 0, c: 0, d: 0 }, render: { zoom: 1, offsetX: 0, offsetY: 0, gamma: 1, exposure: 1 }, color: { background: [0, 0, 0], foreground: [1, 1, 1] } }, easing: 'linear' },
+        { time: 10, params: { equations: { a: 0, b: 0, c: 0, d: 0 }, render: { zoom: 1, offsetX: 0, offsetY: 0, gamma: 1, exposure: 1 }, color: { background: [0, 0, 0], foreground: [1, 1, 1] } }, easing: 'linear' },
+      ],
+    };
+    const params = paramsAtTime(tl, 5, LSYS_BASE);
+    const lsParams = params as LSystemSpecific;
+    expect(lsParams.angle).toBe(60);   // fallback to baseParams
+    expect(lsParams.stepLength).toBe(10);
   });
 });
