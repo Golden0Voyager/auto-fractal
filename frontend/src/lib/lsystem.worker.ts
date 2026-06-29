@@ -14,6 +14,7 @@ import {
   turtleWalk,
   QUALITY_LIMITS,
   type LSystemParams,
+  type LSystemPreviewQuality,
   type Segment,
 } from './lsystemTurtle';
 
@@ -29,7 +30,7 @@ interface WorkerResponse {
 
 self.onmessage = (e: MessageEvent<WorkerRequest>) => {
   const { params, quality } = e.data;
-  const limits = QUALITY_LIMITS[quality] ?? QUALITY_LIMITS.high;
+  const limits = QUALITY_LIMITS[quality as LSystemPreviewQuality] ?? QUALITY_LIMITS.high;
 
   const effectiveIterations = Math.max(1, params.iterations - limits.iterReduction);
   const workerParams: LSystemParams = { ...params, iterations: effectiveIterations };
