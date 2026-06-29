@@ -14,7 +14,6 @@ describe('LSystemShapeEditor', () => {
     expect(screen.getByText('代数')).toBeInTheDocument();
     expect(screen.getByText('转角')).toBeInTheDocument();
     expect(screen.getByLabelText('重算时机')).toBeInTheDocument();
-    expect(screen.getByLabelText('预览精度')).toBeInTheDocument();
   });
 
   it('calls onChange when iterations changes', () => {

@@ -13,16 +13,23 @@ export function switchFamily(
     gamma: prev.render.gamma,
     exposure: prev.render.exposure,
   };
+  const commonPreview = {
+    density: prev.preview.density,
+    chaos: prev.preview.chaos,
+    quality: prev.preview.quality,
+  };
   if (defaults.family === 'lsystem') {
     return {
       ...defaults,
       render: { ...defaults.render, ...commonRender },
       color: prev.color,
+      preview: commonPreview,
     };
   }
   return {
     ...defaults,
     render: { ...defaults.render, ...commonRender } as RenderSettings,
     color: prev.color,
+    preview: commonPreview,
   };
 }

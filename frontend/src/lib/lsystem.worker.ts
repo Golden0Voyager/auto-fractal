@@ -14,12 +14,13 @@ import {
   turtleWalk,
   QUALITY_LIMITS,
   type LSystemParams,
+  type LSystemPreviewQuality,
   type Segment,
 } from './lsystemTurtle';
 
 interface WorkerRequest {
   params: LSystemParams;
-  quality: string;
+  quality: LSystemPreviewQuality;
 }
 
 interface WorkerResponse {

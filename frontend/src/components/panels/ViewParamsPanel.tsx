@@ -1,6 +1,6 @@
 import { NumberSlider } from '../ui/NumberSlider';
 import { DEFAULT_PARAMS } from '../../lib/paramBridge';
-import { isLSystemParams, type CliffordParams, type RenderSettings } from '../../lib/types';
+import { isLSystemParams, type CliffordParams, type RenderSettings, type PreviewQuality } from '../../lib/types';
 
 interface ViewParamsPanelProps {
   params: CliffordParams;
@@ -12,9 +12,16 @@ const SPLAT_MODES: { value: RenderSettings['splatMode']; label: string }[] = [
   { value: 'binning', label: '硬分箱' },
 ];
 
+const QUALITY_OPTIONS: { value: PreviewQuality; label: string }[] = [
+  { value: 'draft', label: '草稿' },
+  { value: 'balanced', label: '平衡' },
+  { value: 'refined', label: '精细' },
+];
+
 export function ViewParamsPanel({ params, onChange }: ViewParamsPanelProps) {
   const render = params.render;
   const defaultRender = DEFAULT_PARAMS.render;
+  const defaultPreview = DEFAULT_PARAMS.preview;
 
   return (
     <div className="view-params-panel">
@@ -86,6 +93,21 @@ export function ViewParamsPanel({ params, onChange }: ViewParamsPanelProps) {
           </select>
         </div>
       )}
+      <div
+        className="select-control"
+        onDoubleClick={() => onChange('preview.quality', defaultPreview.quality)}
+      >
+        <label htmlFor="preview-quality">预览质量</label>
+        <select
+          id="preview-quality"
+          value={params.preview.quality}
+          onChange={(event) => onChange('preview.quality', event.target.value as PreviewQuality)}
+        >
+          {QUALITY_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>{opt.label}</option>
+          ))}
+        </select>
+      </div>
     </div>
   );
 }

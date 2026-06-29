@@ -21,7 +21,10 @@ export interface RenderSettings {
 export interface PreviewSettings {
   density: number;
   chaos: number;
+  quality: PreviewQuality;
 }
+
+export type PreviewQuality = 'draft' | 'balanced' | 'refined';
 
 export type BlendMode = 'normal' | 'multiply' | 'screen' | 'lighten' | 'darken' | 'invert';
 
@@ -116,7 +119,8 @@ export interface LSystemSpecific {
   turnSymbols: { left: string; right: string };
   render: Omit<RenderSettings, 'splatMode' | 'iterations'> & { iterations?: never };
   color: ColorSettings;
-  /** 前端独有：预览精度与触发模式，不参与后端序列化 */
+  preview: PreviewSettings;
+  /** 前端独有：预览触发模式，不参与后端序列化 */
   lSystemPreview: LSystemPreviewSettings;
 }
 
@@ -158,8 +162,6 @@ export function isLSystemParams(p: CliffordParams): p is LSystemSpecific {
 export interface LSystemPreviewSettings {
   /** 重算时机：拖动时实时 / 松手后 / 仅手动触发。 */
   triggerMode: 'drag' | 'release' | 'manual';
-  /** 预览精度：限制预览代数上限以控制卡顿。 */
-  quality: 'low' | 'medium' | 'high';
 }
 
 export interface KeyframeParams {

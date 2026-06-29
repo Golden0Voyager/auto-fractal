@@ -37,7 +37,7 @@ import {
 } from '../../lib/webgl/accumulation';
 import { createProgram, getUniformLocation } from '../../lib/webgl/renderer';
 import { createLSystemRenderer, type LSystemRenderer } from '../../lib/webgl/lsystemRenderer';
-import { runLSystemAsync } from '../../lib/lsystemTurtle';
+import { runLSystemAsync, type LSystemPreviewQuality } from '../../lib/lsystemTurtle';
 import {
   isAttractorParams,
   isIFSParams,
@@ -46,6 +46,7 @@ import {
   type IFSSpecific,
   type LSystemSpecific,
   type RenderSettings,
+  type PreviewQuality,
 } from '../../lib/types';
 
 interface WebGLCanvasProps {
@@ -73,6 +74,12 @@ const BLEND_MODE_INDEX: Record<CliffordParams['color']['blendMode'], number> = {
 const SPLAT_MODE_INDEX: Record<RenderSettings['splatMode'], number> = {
   gaussian: 0,
   binning: 1,
+};
+
+const LSYSTEM_QUALITY_MAP: Record<PreviewQuality, LSystemPreviewQuality> = {
+  draft: 'low',
+  balanced: 'medium',
+  refined: 'high',
 };
 
 // IFS 着色器的变换 uniform 名称（最多 6 个变换，每个 a..f + p）。
@@ -127,7 +134,7 @@ function lsystemStructuralSignature(p: LSystemSpecific): string {
     drawSymbols: p.drawSymbols,
     pushPopSymbols: p.pushPopSymbols,
     turnSymbols: p.turnSymbols,
-    quality: p.lSystemPreview.quality,
+    quality: p.preview.quality,
   });
 }
 
@@ -135,12 +142,19 @@ function lsystemStructuralSignature(p: LSystemSpecific): string {
 // stays responsive on large monitors.
 const MAX_PREVIEW_PIXELS = 1024;
 
-// Map export iterations (1M–100M) to a preview iteration count the shader
-// can use directly. Higher values make the preview denser / less noisy.
-function getPreviewIterations(renderIterations: number, max: number): number {
-  const t = Math.max(1_000_000, Math.min(100_000_000, renderIterations));
-  const normalized = (t - 1_000_000) / 99_000_000;
-  return Math.max(10, Math.min(max, Math.round(10 + normalized * (max - 10))));
+// Map preview quality levels to a shader iteration budget. Higher values
+// make the preview denser / less noisy.
+const QUALITY_ITERATIONS: Record<PreviewQuality, number> = {
+  draft: 200,
+  balanced: 2000,
+  refined: 10000,
+};
+
+function getPreviewIterations(quality: PreviewQuality, isFallback: boolean): number {
+  const base = QUALITY_ITERATIONS[quality] ?? QUALITY_ITERATIONS.balanced;
+  // Fallback mode uses 1/4 the iteration budget (minimum 200) to keep the
+  // single-pass shader responsive on devices without float FBO support.
+  return isFallback ? Math.max(200, Math.floor(base / 4)) : base;
 }
 
 export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
@@ -345,20 +359,21 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
         if (sig !== lsystemSigRef.current) {
           lsystemSigRef.current = sig;
           if (!lsystemPendingRef.current) {
-            lsystemPendingRef.current = true;              runLSystemAsync(
-                {
-                  axiom: p.axiom,
-                  rules: p.rules,
-                  iterations: p.iterations,
-                  angle: p.angle,
-                  stepLength: p.stepLength,
-                  startingAngle: p.startingAngle,
-                  drawSymbols: p.drawSymbols,
-                  pushPopSymbols: p.pushPopSymbols,
-                  turnSymbols: p.turnSymbols,
-                },
-                p.lSystemPreview.quality,
-              ).then((segments) => {
+            lsystemPendingRef.current = true;
+            runLSystemAsync(
+              {
+                axiom: p.axiom,
+                rules: p.rules,
+                iterations: p.iterations,
+                angle: p.angle,
+                stepLength: p.stepLength,
+                startingAngle: p.startingAngle,
+                drawSymbols: p.drawSymbols,
+                pushPopSymbols: p.pushPopSymbols,
+                turnSymbols: p.turnSymbols,
+              },
+              LSYSTEM_QUALITY_MAP[p.preview.quality] ?? 'medium',
+            ).then((segments) => {
                 if (lsystemRendererRef.current) {
                   lsystemRendererRef.current.setSegments(segments);
                 }
@@ -441,7 +456,7 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
         gl.uniform1i(uniforms.u_frame, frameRef.current);
         gl.uniform1i(
           uniforms.u_iterations,
-          getPreviewIterations(p.render.iterations, 200)
+          getPreviewIterations(p.preview.quality, false)
         );
         gl.uniform1f(
           uniforms.u_chaos,
@@ -644,7 +659,7 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
                   pushPopSymbols: p.pushPopSymbols,
                   turnSymbols: p.turnSymbols,
                 },
-                p.lSystemPreview.quality,
+                LSYSTEM_QUALITY_MAP[p.preview.quality] ?? 'medium',
               ).then((segments) => {
                 if (lsystemRendererRef.current) {
                   lsystemRendererRef.current.setSegments(segments);
@@ -726,7 +741,7 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
         );
         gl.uniform1i(
           uniforms.u_iterations,
-          getPreviewIterations(p.render.iterations, 500)
+          getPreviewIterations(p.preview.quality, true)
         );
         gl.uniform1f(
           uniforms.u_chaos,

@@ -3,6 +3,7 @@ import type {
   CliffordParams,
   CliffordSpecific,
   IFSSpecific,
+  LSystemSpecific,
   SensoryMapping,
 } from './types';
 
@@ -30,6 +31,7 @@ export const DEFAULT_PARAMS: CliffordSpecific = {
   preview: {
     density: 5.0,
     chaos: 0.5,
+    quality: 'balanced',
   },
   color: {
     palette: 'inferno',
@@ -257,8 +259,9 @@ export function getDefaultParams(
       turnSymbols: { left: '+', right: '-' },
       render: { ...lsRender, width: 1920, height: 1080, zoom: 1.0 },
       color: { ...DEFAULT_PARAMS.color, palette: 'viridis' },
-      lSystemPreview: { triggerMode: 'release', quality: 'medium' },
-    } as CliffordParams;
+      preview: { ...DEFAULT_PARAMS.preview },
+      lSystemPreview: { triggerMode: 'release' },
+    } as LSystemSpecific;
   }
   if (family === 'dejong') {
     return {

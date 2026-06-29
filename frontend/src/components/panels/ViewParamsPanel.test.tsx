@@ -20,6 +20,11 @@ describe('ViewParamsPanel', () => {
     expect(screen.getByLabelText('分布模式')).toBeInTheDocument();
   });
 
+  it('renders preview quality selector', () => {
+    render(<ViewParamsPanel params={DEFAULT_PARAMS} onChange={vi.fn()} />);
+    expect(screen.getByLabelText('预览质量')).toHaveValue('balanced');
+  });
+
   it('calls onChange when zoom changes', () => {
     const onChange = vi.fn();
     render(
