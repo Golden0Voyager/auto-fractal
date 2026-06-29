@@ -47,13 +47,13 @@ export function FamilySelector({
         ))}
       </select>
       <div className="family-actions">
-        <button type="button" onClick={onUndo} disabled={!canUndo} title="撤销">
+        <button type="button" className="undo-button" onClick={onUndo} disabled={!canUndo} title="撤销">
           撤销
         </button>
-        <button type="button" onClick={onRedo} disabled={!canRedo} title="重做">
+        <button type="button" className="redo-button" onClick={onRedo} disabled={!canRedo} title="重做">
           重做
         </button>
-        <button type="button" onClick={onRandomize}>
+        <button type="button" className="randomize-button" onClick={onRandomize}>
           随机生成
         </button>
       </div>
