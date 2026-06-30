@@ -89,6 +89,22 @@ describe('WebGLCanvas', () => {
     expect(canvas).toBeInTheDocument();
   });
 
+  it('renders with preview quality set to draft without throwing', () => {
+    const draftParams = {
+      ...DEFAULT_PARAMS,
+      preview: { ...DEFAULT_PARAMS.preview, quality: 'draft' as const },
+    };
+    expect(() => render(<WebGLCanvas params={draftParams} />)).not.toThrow();
+  });
+
+  it('renders with preview quality set to balanced without throwing', () => {
+    const balancedParams = {
+      ...DEFAULT_PARAMS,
+      preview: { ...DEFAULT_PARAMS.preview, quality: 'balanced' as const },
+    };
+    expect(() => render(<WebGLCanvas params={balancedParams} />)).not.toThrow();
+  });
+
   it('renders with preview quality set to refined without throwing', () => {
     const refinedParams = {
       ...DEFAULT_PARAMS,
