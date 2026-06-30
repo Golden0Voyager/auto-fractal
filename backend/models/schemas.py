@@ -24,8 +24,8 @@ class RenderSettings(BaseModel):
     zoom: float = Field(ge=0.1, le=10.0, default=1.0)
     offset_x: float = Field(default=0.0)
     offset_y: float = Field(default=0.0)
-    gamma: float = Field(ge=0.1, le=5.0, default=1.0)
-    exposure: float = Field(ge=0.1, le=10.0, default=1.0)
+    gamma: float = Field(ge=0.1, le=5.0, default=2.0)
+    exposure: float = Field(ge=0.1, le=10.0, default=3.0)
     format: Literal["tiff", "png"] = Field(default="tiff")
     splat_mode: Literal["gaussian", "binning"] = Field(default="gaussian")
 
@@ -49,8 +49,8 @@ PreviewQuality = Literal["draft", "balanced", "refined"]
 class PreviewSettings(BaseModel):
     """Frontend-only preview display settings (not used for offline rendering)."""
 
-    density: float = Field(ge=0.1, le=10.0, default=1.0)
-    chaos: float = Field(ge=0.0, le=1.0, default=0.27)
+    density: float = Field(ge=0.1, le=10.0, default=5.0)
+    chaos: float = Field(ge=0.0, le=1.0, default=0.5)
     quality: PreviewQuality = Field(default="balanced")
 
 
@@ -232,8 +232,8 @@ class KeyframeRender(BaseModel):
     zoom: float = Field(ge=0.1, le=10.0, default=1.0)
     offset_x: float = Field(default=0.0)
     offset_y: float = Field(default=0.0)
-    gamma: float = Field(ge=0.1, le=5.0, default=1.0)
-    exposure: float = Field(ge=0.1, le=10.0, default=1.0)
+    gamma: float = Field(ge=0.1, le=5.0, default=2.0)
+    exposure: float = Field(ge=0.1, le=10.0, default=3.0)
 
 
 class KeyframeColor(BaseModel):
