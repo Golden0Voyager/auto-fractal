@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { PerformanceBudget } from './previewAdaptive';
 import {
   DEGRADED_QUALITY_MULTIPLIER,
   FRAME_TIME_THRESHOLD_MS,
@@ -35,8 +36,10 @@ describe('getPreviewIterations', () => {
 
 describe('updateFrameMetrics', () => {
   it('keeps normal budget while frame times stay below threshold', () => {
-    const samples: number[] = [];
-    let result = { nextSamples: samples, budget: 'normal' as const };
+    let result: { nextSamples: number[]; budget: PerformanceBudget } = {
+      nextSamples: [],
+      budget: 'normal',
+    };
     for (let i = 0; i < FRAME_WINDOW_SIZE; i++) {
       result = updateFrameMetrics(result.nextSamples, FRAME_TIME_THRESHOLD_MS - 1);
     }
@@ -45,8 +48,10 @@ describe('updateFrameMetrics', () => {
   });
 
   it('switches to degraded budget when average exceeds threshold', () => {
-    const samples: number[] = [];
-    let result = { nextSamples: samples, budget: 'normal' as const };
+    let result: { nextSamples: number[]; budget: PerformanceBudget } = {
+      nextSamples: [],
+      budget: 'normal',
+    };
     for (let i = 0; i < FRAME_WINDOW_SIZE; i++) {
       result = updateFrameMetrics(result.nextSamples, FRAME_TIME_THRESHOLD_MS + 10);
     }
@@ -54,7 +59,10 @@ describe('updateFrameMetrics', () => {
   });
 
   it('recovers to normal budget when frame times improve', () => {
-    let result = { nextSamples: [] as number[], budget: 'normal' as const };
+    let result: { nextSamples: number[]; budget: PerformanceBudget } = {
+      nextSamples: [],
+      budget: 'normal',
+    };
     for (let i = 0; i < FRAME_WINDOW_SIZE; i++) {
       result = updateFrameMetrics(result.nextSamples, FRAME_TIME_THRESHOLD_MS + 10);
     }
@@ -67,7 +75,10 @@ describe('updateFrameMetrics', () => {
   });
 
   it('trims the sample window to the configured size', () => {
-    let result = { nextSamples: [] as number[], budget: 'normal' as const };
+    let result: { nextSamples: number[]; budget: PerformanceBudget } = {
+      nextSamples: [],
+      budget: 'normal',
+    };
     for (let i = 0; i < FRAME_WINDOW_SIZE + 5; i++) {
       result = updateFrameMetrics(result.nextSamples, 16);
     }
