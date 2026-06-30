@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import {
   ACCUMULATION_FRAGMENT_SHADER as CLIFFORD_ACCUMULATION,
   DISPLAY_FRAGMENT_SHADER,
@@ -39,6 +39,14 @@ import { createProgram, getUniformLocation } from '../../lib/webgl/renderer';
 import { createLSystemRenderer, type LSystemRenderer } from '../../lib/webgl/lsystemRenderer';
 import { runLSystemAsync, type LSystemPreviewQuality } from '../../lib/lsystemTurtle';
 import {
+  FRAME_TIME_THRESHOLD_MS,
+  FRAME_WINDOW_SIZE,
+  resolveEffectiveIterations,
+  resolvePreviewQuality,
+  updateFrameMetrics,
+  type PerformanceBudget,
+} from '../../lib/previewAdaptive';
+import {
   isAttractorParams,
   isIFSParams,
   isLSystemParams,
@@ -52,6 +60,7 @@ import {
 interface WebGLCanvasProps {
   params: CliffordParams;
   className?: string;
+  isInteractingRef?: RefObject<boolean>;
 }
 
 const PALETTE_INDEX: Record<CliffordParams['color']['palette'], number> = {
@@ -142,22 +151,7 @@ function lsystemStructuralSignature(p: LSystemSpecific): string {
 // stays responsive on large monitors.
 const MAX_PREVIEW_PIXELS = 1024;
 
-// Map preview quality levels to a shader iteration budget. Higher values
-// make the preview denser / less noisy.
-const QUALITY_ITERATIONS: Record<PreviewQuality, number> = {
-  draft: 200,
-  balanced: 2000,
-  refined: 10000,
-};
-
-function getPreviewIterations(quality: PreviewQuality, isFallback: boolean): number {
-  const base = QUALITY_ITERATIONS[quality] ?? QUALITY_ITERATIONS.balanced;
-  // Fallback mode uses 1/4 the iteration budget (minimum 200) to keep the
-  // single-pass shader responsive on devices without float FBO support.
-  return isFallback ? Math.max(200, Math.floor(base / 4)) : base;
-}
-
-export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
+export function WebGLCanvas({ params, className, isInteractingRef }: WebGLCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const glRef = useRef<WebGL2RenderingContext | null>(null);
   const accumulationProgramsRef = useRef<Record<string, WebGLProgram> | null>(null);
@@ -176,6 +170,10 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
   const lsystemRendererRef = useRef<LSystemRenderer | null>(null);
   const lsystemSigRef = useRef<string>('');
   const lsystemPendingRef = useRef(false);
+  const frameSamplesRef = useRef<number[]>([]);
+  const performanceBudgetRef = useRef<PerformanceBudget>('normal');
+  const lastInteractingRef = useRef(false);
+  const lastFrameTimeRef = useRef<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [fallback, setFallback] = useState(false);
 
@@ -348,7 +346,7 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
       };
 
       // L-System：独立的线段管线，不经过累积/显示。线段在结构签名变化时重算。
-      const drawLSystem = (glCtx: WebGL2RenderingContext, p: LSystemSpecific) => {
+      const drawLSystem = (glCtx: WebGL2RenderingContext, p: LSystemSpecific, quality: PreviewQuality) => {
         if (!lsystemRendererRef.current) {
           lsystemRendererRef.current = createLSystemRenderer(glCtx);
         }
@@ -372,7 +370,7 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
                 pushPopSymbols: p.pushPopSymbols,
                 turnSymbols: p.turnSymbols,
               },
-              LSYSTEM_QUALITY_MAP[p.preview.quality] ?? 'medium',
+              LSYSTEM_QUALITY_MAP[quality] ?? 'medium',
             ).then((segments) => {
                 if (lsystemRendererRef.current) {
                   lsystemRendererRef.current.setSegments(segments);
@@ -403,8 +401,34 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
         const p = paramsRef.current;
         if (!gl) return;
 
+        const now = performance.now();
+        const frameTime = lastFrameTimeRef.current !== null ? now - lastFrameTimeRef.current : 0;
+        lastFrameTimeRef.current = now;
+
+        const { nextSamples, budget } = updateFrameMetrics(
+          frameSamplesRef.current,
+          frameTime,
+          FRAME_TIME_THRESHOLD_MS,
+          FRAME_WINDOW_SIZE,
+        );
+        frameSamplesRef.current = nextSamples;
+
+        const isInteracting = isInteractingRef?.current ?? false;
+        const effectiveQuality = resolvePreviewQuality(p.preview.quality, isInteracting);
+        const effectiveIterations = resolveEffectiveIterations(
+          effectiveQuality,
+          false,
+          performanceBudgetRef.current,
+        );
+
+        const qualityChanged =
+          lastInteractingRef.current !== isInteracting ||
+          performanceBudgetRef.current !== budget;
+        performanceBudgetRef.current = budget;
+        lastInteractingRef.current = isInteracting;
+
         if (isLSystemParams(p)) {
-          drawLSystem(gl, p);
+          drawLSystem(gl, p, effectiveQuality);
           animationRef.current = requestAnimationFrame(render);
           return;
         }
@@ -418,7 +442,7 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
 
         const currentSig = getParamsSignature(p);
 
-        if (currentSig !== lastParamsSigRef.current) {
+        if (currentSig !== lastParamsSigRef.current || qualityChanged) {
           gl.bindFramebuffer(gl.FRAMEBUFFER, fbo.framebuffer);
           gl.clearColor(0.0, 0.0, 0.0, 0.0);
           gl.clear(gl.COLOR_BUFFER_BIT);
@@ -456,7 +480,7 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
         gl.uniform1i(uniforms.u_frame, frameRef.current);
         gl.uniform1i(
           uniforms.u_iterations,
-          getPreviewIterations(p.preview.quality, false)
+          effectiveIterations
         );
         gl.uniform1f(
           uniforms.u_chaos,
@@ -636,6 +660,30 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
       const render = () => {
         const p = paramsRef.current;
 
+        const now = performance.now();
+        const frameTime = lastFrameTimeRef.current !== null ? now - lastFrameTimeRef.current : 0;
+        lastFrameTimeRef.current = now;
+
+        const { nextSamples, budget } = updateFrameMetrics(
+          frameSamplesRef.current,
+          frameTime,
+          FRAME_TIME_THRESHOLD_MS,
+          FRAME_WINDOW_SIZE,
+        );
+        frameSamplesRef.current = nextSamples;
+        performanceBudgetRef.current = budget;
+        lastInteractingRef.current = isInteractingRef?.current ?? false;
+
+        const effectiveQuality = resolvePreviewQuality(
+          p.preview.quality,
+          lastInteractingRef.current,
+        );
+        const effectiveIterations = resolveEffectiveIterations(
+          effectiveQuality,
+          true,
+          performanceBudgetRef.current,
+        );
+
         if (isLSystemParams(p)) {
           if (!lsystemRendererRef.current) {
             lsystemRendererRef.current = createLSystemRenderer(gl);
@@ -659,7 +707,7 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
                   pushPopSymbols: p.pushPopSymbols,
                   turnSymbols: p.turnSymbols,
                 },
-                LSYSTEM_QUALITY_MAP[p.preview.quality] ?? 'medium',
+                LSYSTEM_QUALITY_MAP[effectiveQuality] ?? 'medium',
               ).then((segments) => {
                 if (lsystemRendererRef.current) {
                   lsystemRendererRef.current.setSegments(segments);
@@ -741,7 +789,7 @@ export function WebGLCanvas({ params, className }: WebGLCanvasProps) {
         );
         gl.uniform1i(
           uniforms.u_iterations,
-          getPreviewIterations(p.preview.quality, true)
+          effectiveIterations
         );
         gl.uniform1f(
           uniforms.u_chaos,
