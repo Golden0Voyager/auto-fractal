@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { useRef } from 'react';
 import { WebGLCanvas } from './WebGLCanvas';
 import { DEFAULT_PARAMS } from '../../lib/paramBridge';
 
@@ -94,5 +95,13 @@ describe('WebGLCanvas', () => {
       preview: { ...DEFAULT_PARAMS.preview, quality: 'refined' as const },
     };
     expect(() => render(<WebGLCanvas params={refinedParams} />)).not.toThrow();
+  });
+
+  it('renders with interaction ref set to true without throwing', () => {
+    function Wrapper() {
+      const isInteractingRef = useRef(true);
+      return <WebGLCanvas params={DEFAULT_PARAMS} isInteractingRef={isInteractingRef} />;
+    }
+    expect(() => render(<Wrapper />)).not.toThrow();
   });
 });
