@@ -64,7 +64,7 @@ function App() {
   if (isFullscreen) {
     return (
       <div className="fullscreen-mode">
-        <WebGLCanvas params={params} />
+        <WebGLCanvas params={params} isInteractingRef={isInteractingRef} />
         <button
           type="button"
           className="fullscreen-toggle"
@@ -104,7 +104,7 @@ function App() {
 
       <main className="app-main">
         <LeftPanel params={params} onChange={setParams} onInteractionStart={markInteracting} />
-        <CenterPanel params={params} />
+        <CenterPanel params={params} isInteractingRef={isInteractingRef} />
         {animationMode ? (
           <AnimationPanel
             params={params}
