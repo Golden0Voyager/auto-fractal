@@ -41,7 +41,7 @@ import { runLSystemAsync, type LSystemPreviewQuality } from '../../lib/lsystemTu
 import {
   FRAME_TIME_THRESHOLD_MS,
   FRAME_WINDOW_SIZE,
-  resolveEffectiveIterations,
+  resolveAccumulationBudget,
   resolvePreviewQuality,
   updateFrameMetrics,
   type PerformanceBudget,
@@ -172,6 +172,7 @@ export function WebGLCanvas({ params, className, isInteractingRef }: WebGLCanvas
   const lsystemPendingRef = useRef(false);
   const frameSamplesRef = useRef<number[]>([]);
   const performanceBudgetRef = useRef<PerformanceBudget>('normal');
+  const targetSamplesRef = useRef<number>(1);
   const lastInteractingRef = useRef(false);
   const lastFrameTimeRef = useRef<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -415,15 +416,13 @@ export function WebGLCanvas({ params, className, isInteractingRef }: WebGLCanvas
 
         const isInteracting = isInteractingRef?.current ?? false;
         const effectiveQuality = resolvePreviewQuality(p.preview.quality, isInteracting);
-        const effectiveIterations = resolveEffectiveIterations(
+        const accBudget = resolveAccumulationBudget(
           effectiveQuality,
           false,
           performanceBudgetRef.current,
         );
+        targetSamplesRef.current = accBudget.targetSamples;
 
-        const qualityChanged =
-          lastInteractingRef.current !== isInteracting ||
-          performanceBudgetRef.current !== budget;
         performanceBudgetRef.current = budget;
         lastInteractingRef.current = isInteracting;
 
@@ -442,7 +441,7 @@ export function WebGLCanvas({ params, className, isInteractingRef }: WebGLCanvas
 
         const currentSig = getParamsSignature(p);
 
-        if (currentSig !== lastParamsSigRef.current || qualityChanged) {
+        if (currentSig !== lastParamsSigRef.current) {
           gl.bindFramebuffer(gl.FRAMEBUFFER, fbo.framebuffer);
           gl.clearColor(0.0, 0.0, 0.0, 0.0);
           gl.clear(gl.COLOR_BUFFER_BIT);
@@ -451,52 +450,55 @@ export function WebGLCanvas({ params, className, isInteractingRef }: WebGLCanvas
           lastParamsSigRef.current = currentSig;
         }
 
-        // Accumulation pass.
-        gl.bindFramebuffer(gl.FRAMEBUFFER, fbo.framebuffer);
-        gl.viewport(0, 0, sizeRef.current.width, sizeRef.current.height);
-        gl.useProgram(accumulationProgram);
-        gl.enable(gl.BLEND);
-        gl.blendFunc(gl.ONE, gl.ONE);
+        // Accumulation pass: only run until we reach the quality target.
+        if (sampleCountRef.current < targetSamplesRef.current) {
+          gl.bindFramebuffer(gl.FRAMEBUFFER, fbo.framebuffer);
+          gl.viewport(0, 0, sizeRef.current.width, sizeRef.current.height);
+          gl.useProgram(accumulationProgram);
+          gl.enable(gl.BLEND);
+          gl.blendFunc(gl.ONE, gl.ONE);
 
-        gl.uniform2f(
-          uniforms.u_resolution,
-          sizeRef.current.width,
-          sizeRef.current.height
-        );
-        if (isIFSParams(p)) {
-          uploadIFSUniforms(gl, uniforms, p);
-        } else if (isAttractorParams(p)) {
-          gl.uniform1f(uniforms.u_a, p.equations.a);
-          gl.uniform1f(uniforms.u_b, p.equations.b);
-          gl.uniform1f(uniforms.u_c, p.equations.c);
-          gl.uniform1f(uniforms.u_d, p.equations.d);
+          gl.uniform2f(
+            uniforms.u_resolution,
+            sizeRef.current.width,
+            sizeRef.current.height
+          );
+          if (isIFSParams(p)) {
+            uploadIFSUniforms(gl, uniforms, p);
+          } else if (isAttractorParams(p)) {
+            gl.uniform1f(uniforms.u_a, p.equations.a);
+            gl.uniform1f(uniforms.u_b, p.equations.b);
+            gl.uniform1f(uniforms.u_c, p.equations.c);
+            gl.uniform1f(uniforms.u_d, p.equations.d);
+          }
+          gl.uniform1f(uniforms.u_zoom, p.render.zoom);
+          gl.uniform2f(
+            uniforms.u_offset,
+            p.render.offsetX,
+            p.render.offsetY
+          );
+          gl.uniform1i(uniforms.u_frame, frameRef.current);
+          gl.uniform1i(
+            uniforms.u_iterations,
+            accBudget.iterationsPerFrame
+          );
+          gl.uniform1f(
+            uniforms.u_chaos,
+            p.preview.chaos
+          );
+          gl.uniform1f(
+            uniforms.u_density,
+            p.preview.density
+          );
+          gl.uniform1i(
+            uniforms.u_splatMode,
+            SPLAT_MODE_INDEX[p.render.splatMode]
+          );
+
+          drawQuad();
+          sampleCountRef.current += 1;
         }
-        gl.uniform1f(uniforms.u_zoom, p.render.zoom);
-        gl.uniform2f(
-          uniforms.u_offset,
-          p.render.offsetX,
-          p.render.offsetY
-        );
-        gl.uniform1i(uniforms.u_frame, frameRef.current);
-        gl.uniform1i(
-          uniforms.u_iterations,
-          effectiveIterations
-        );
-        gl.uniform1f(
-          uniforms.u_chaos,
-          p.preview.chaos
-        );
-        gl.uniform1f(
-          uniforms.u_density,
-          p.preview.density
-        );
-        gl.uniform1i(
-          uniforms.u_splatMode,
-          SPLAT_MODE_INDEX[p.render.splatMode]
-        );
 
-        drawQuad();
-        sampleCountRef.current += 1;
         frameRef.current += 1;
 
         // Display pass.
@@ -574,7 +576,7 @@ export function WebGLCanvas({ params, className, isInteractingRef }: WebGLCanvas
         return;
       }
     }
-  }, []);
+  }, [isInteractingRef]);
 
   // Fallback single-pass preview: runs when accumulation FBO is unsupported.
   useEffect(() => {
@@ -678,11 +680,12 @@ export function WebGLCanvas({ params, className, isInteractingRef }: WebGLCanvas
           p.preview.quality,
           lastInteractingRef.current,
         );
-        const effectiveIterations = resolveEffectiveIterations(
+        const spBudget = resolveAccumulationBudget(
           effectiveQuality,
           true,
           performanceBudgetRef.current,
         );
+        const effectiveIterations = spBudget.iterationsPerFrame;
 
         if (isLSystemParams(p)) {
           if (!lsystemRendererRef.current) {
@@ -822,7 +825,7 @@ export function WebGLCanvas({ params, className, isInteractingRef }: WebGLCanvas
       console.error('Fallback preview setup failed:', err);
       requestAnimationFrame(() => setError(message));
     }
-  }, [fallback]);
+  }, [fallback, isInteractingRef]);
 
   if (error) {
     return (
