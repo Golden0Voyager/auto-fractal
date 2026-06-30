@@ -1,8 +1,10 @@
+import { type RefObject } from 'react';
 import { WebGLCanvas } from '../preview/WebGLCanvas';
 import { isAttractorParams, isIFSParams, type CliffordParams } from '../../lib/types';
 
 interface CenterPanelProps {
   params: CliffordParams;
+  isInteractingRef?: RefObject<boolean>;
 }
 
 function describeParams(params: CliffordParams): string {
@@ -16,7 +18,7 @@ function describeParams(params: CliffordParams): string {
   return `AXIOM: ${params.axiom} // GEN: ${params.iterations}`;
 }
 
-export function CenterPanel({ params }: CenterPanelProps) {
+export function CenterPanel({ params, isInteractingRef }: CenterPanelProps) {
   return (
     <div className="center-panel">
       <div className="panel-header-row">
@@ -28,7 +30,7 @@ export function CenterPanel({ params }: CenterPanelProps) {
         <span className="figure-corner figure-corner--tr" aria-hidden="true"></span>
         <span className="figure-corner figure-corner--bl" aria-hidden="true"></span>
         <span className="figure-corner figure-corner--br" aria-hidden="true"></span>
-        <WebGLCanvas params={params} />
+        <WebGLCanvas params={params} isInteractingRef={isInteractingRef} />
       </div>
       <div className="canvas-signature">
         <span className="sig-item">FAMILY: {params.family.toUpperCase()}</span>

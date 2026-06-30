@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimationPanel } from './components/panels/AnimationPanel';
 import { CenterPanel } from './components/panels/CenterPanel';
 import { LeftPanel } from './components/panels/LeftPanel';
@@ -18,6 +18,27 @@ function App() {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [animationMode, setAnimationMode] = useState(false);
   const { theme, toggleTheme } = useTheme();
+
+  const isInteractingRef = useRef(false);
+  const interactionTimerRef = useRef<ReturnType<typeof window.setTimeout> | null>(null);
+
+  const markInteracting = useCallback(() => {
+    isInteractingRef.current = true;
+    if (interactionTimerRef.current) {
+      window.clearTimeout(interactionTimerRef.current);
+    }
+    interactionTimerRef.current = window.setTimeout(() => {
+      isInteractingRef.current = false;
+    }, 300);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (interactionTimerRef.current) {
+        window.clearTimeout(interactionTimerRef.current);
+      }
+    };
+  }, []);
 
   const { timeline, addKeyframe, deleteKeyframe, updateKeyframe, updateDuration, updateFps, setTimelineData } =
     useTimeline();
@@ -43,7 +64,7 @@ function App() {
   if (isFullscreen) {
     return (
       <div className="fullscreen-mode">
-        <WebGLCanvas params={params} />
+        <WebGLCanvas params={params} isInteractingRef={isInteractingRef} />
         <button
           type="button"
           className="fullscreen-toggle"
@@ -82,8 +103,8 @@ function App() {
       </header>
 
       <main className="app-main">
-        <LeftPanel params={params} onChange={setParams} />
-        <CenterPanel params={params} />
+        <LeftPanel params={params} onChange={setParams} onInteractionStart={markInteracting} />
+        <CenterPanel params={params} isInteractingRef={isInteractingRef} />
         {animationMode ? (
           <AnimationPanel
             params={params}
