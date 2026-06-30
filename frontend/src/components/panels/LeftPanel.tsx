@@ -14,6 +14,7 @@ import type { CliffordParams } from '../../lib/types';
 interface LeftPanelProps {
   params: CliffordParams;
   onChange: (params: CliffordParams) => void;
+  onInteractionStart?: () => void;
 }
 
 const SECTIONS_KEY = 'auto_fractal:left_panel_sections';
@@ -25,7 +26,7 @@ const DEFAULT_SECTIONS = {
   gene: false,
 };
 
-export function LeftPanel({ params, onChange }: LeftPanelProps) {
+export function LeftPanel({ params, onChange, onInteractionStart }: LeftPanelProps) {
   const paramsRef = useRef(params);
   const { sections, toggleSection } = usePanelSections(SECTIONS_KEY, DEFAULT_SECTIONS);
   const {
@@ -84,8 +85,16 @@ export function LeftPanel({ params, onChange }: LeftPanelProps) {
     commitChange(randomizeParams(paramsRef.current));
   };
 
+  const handleInteractionStart = () => {
+    onInteractionStart?.();
+  };
+
   return (
-    <div className="left-panel">
+    <div
+      className="left-panel"
+      onPointerDown={handleInteractionStart}
+      onKeyDown={handleInteractionStart}
+    >
       <CollapsibleSection
         title="算法家族与快捷操作"
         expanded={sections.family}
