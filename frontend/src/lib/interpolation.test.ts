@@ -7,16 +7,20 @@ const BASE_PARAMS: CliffordParams = {
   version: '1.0.0',
   equations: { a: -1.4, b: 1.6, c: 1.0, d: 0.7 },
   render: {
-    iterations: 1_000_000,
-    width: 1920,
-    height: 1080,
     zoom: 1.0,
     offsetX: 0.0,
     offsetY: 0.0,
     gamma: 1.0,
     exposure: 1.0,
-    format: 'tiff',
     splatMode: 'gaussian',
+  },
+  outputRecipe: {
+    iterations: 1_000_000,
+    width: 1920,
+    height: 1080,
+    dpi: 300,
+    format: 'tiff',
+    colorSpace: 'sRGB',
   },
   preview: { density: 1.0, chaos: 0.27, quality: 'balanced' },
   color: {
@@ -96,7 +100,7 @@ describe('paramsAtTime', () => {
   it('merges interpolated values into full params', () => {
     const params = paramsAtTime(TIMELINE, 5, BASE_PARAMS);
     expect(params.family).toBe('clifford');
-    expect(params.render.iterations).toBe(1_000_000);
+    expect(params.outputRecipe.iterations).toBe(1_000_000);
     expect(params.render.zoom).toBeCloseTo(1.5, 5);
     expect(params.family === 'clifford' && params.equations.a).toBeCloseTo(0, 5);
     expect(params.color.background[0]).toBeCloseTo(0.5, 5);
@@ -118,9 +122,12 @@ describe('IFS interpolation', () => {
       { a: 0.5, b: 0, c: 0, d: 0.5, e: 0, f: 0, prob: 1 },
     ],
     render: {
-      iterations: 1_000_000, width: 1920, height: 1080,
       zoom: 1.0, offsetX: 0, offsetY: 0, gamma: 1, exposure: 1,
-      format: 'tiff', splatMode: 'gaussian',
+      splatMode: 'gaussian',
+    },
+    outputRecipe: {
+      iterations: 1_000_000, width: 1920, height: 1080,
+      dpi: 300, format: 'tiff', colorSpace: 'sRGB',
     },
     preview: { density: 1, chaos: 0.27, quality: 'balanced' },
     color: { palette: 'inferno', background: [0, 0, 0], foreground: [1, 1, 1], blendMode: 'normal' },
@@ -197,10 +204,13 @@ describe('L-System interpolation', () => {
     pushPopSymbols: '[]',
     turnSymbols: { left: '+', right: '-' },
     render: {
-      width: 1920, height: 1080,
       zoom: 1.0, offsetX: 0, offsetY: 0, gamma: 1, exposure: 1,
-      format: 'tiff', splatMode: 'gaussian',
-    } as LSystemSpecific['render'],
+    },
+    outputRecipe: {
+      width: 1920, height: 1080,
+      dpi: 300, format: 'tiff', colorSpace: 'sRGB',
+      iterations: 0,
+    },
     color: { palette: 'viridis', background: [0, 0, 0], foreground: [1, 1, 1], blendMode: 'normal' },
     preview: { density: 5.0, chaos: 0.5, quality: 'balanced' },
     lSystemPreview: { triggerMode: 'release' },
