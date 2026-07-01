@@ -3,6 +3,7 @@ import type { CliffordParams } from '../../lib/types';
 import { useExport } from '../../hooks/useExport';
 import { usePresets } from '../../hooks/usePresets';
 import { DEFAULT_PARAMS, setParamValue } from '../../lib/paramBridge';
+import { OutputRecipeFields } from '../ui/OutputRecipeFields';
 
 interface Candidate {
   id: string;
@@ -106,115 +107,11 @@ export function RightPanel({ params, onChange }: RightPanelProps) {
     <div className="right-panel">
       <h2>输出控制</h2>
 
-      <div className="render-settings">
-        <div
-          className="setting-row"
-          onDoubleClick={() => updateParam('outputRecipe.width', DEFAULT_PARAMS.outputRecipe.width)}
-        >
-          <label htmlFor="output-width">宽度</label>
-          <input
-            id="output-width"
-            type="number"
-            min={64}
-            max={8192}
-            step={1}
-            value={params.outputRecipe.width}
-            onChange={(event) =>
-              updateParam('outputRecipe.width', Number(event.target.value))
-            }
-            className="setting-input"
-          />
-        </div>
-        <div
-          className="setting-row"
-          onDoubleClick={() => updateParam('outputRecipe.height', DEFAULT_PARAMS.outputRecipe.height)}
-        >
-          <label htmlFor="output-height">高度</label>
-          <input
-            id="output-height"
-            type="number"
-            min={64}
-            max={8192}
-            step={1}
-            value={params.outputRecipe.height}
-            onChange={(event) =>
-              updateParam('outputRecipe.height', Number(event.target.value))
-            }
-            className="setting-input"
-          />
-        </div>
-        <div
-          className="setting-row"
-          onDoubleClick={() => updateParam('outputRecipe.iterations', DEFAULT_PARAMS.outputRecipe.iterations)}
-        >
-          <label htmlFor="output-iterations">迭代次数</label>
-          <input
-            id="output-iterations"
-            type="number"
-            min={1000}
-            max={500000000}
-            step={1000}
-            value={params.outputRecipe.iterations}
-            onChange={(event) =>
-              updateParam('outputRecipe.iterations', Number(event.target.value))
-            }
-            className="setting-input"
-          />
-        </div>
-        <div
-          className="setting-row"
-          onDoubleClick={() => updateParam('outputRecipe.dpi', DEFAULT_PARAMS.outputRecipe.dpi)}
-        >
-          <label htmlFor="output-dpi">DPI</label>
-          <input
-            id="output-dpi"
-            type="number"
-            min={72}
-            max={600}
-            step={1}
-            value={params.outputRecipe.dpi}
-            onChange={(event) =>
-              updateParam('outputRecipe.dpi', Number(event.target.value))
-            }
-            className="setting-input"
-          />
-        </div>
-        <div className="setting-row">
-          <label htmlFor="output-format">导出格式</label>
-          <select
-            id="output-format"
-            value={params.outputRecipe.format}
-            onChange={(event) =>
-              updateParam(
-                'outputRecipe.format',
-                event.target.value as CliffordParams['outputRecipe']['format']
-              )
-            }
-            className="setting-input"
-          >
-            <option value="tiff">TIFF</option>
-            <option value="png">PNG</option>
-          </select>
-        </div>
-        <div className="setting-row">
-          <label htmlFor="output-color-space">色彩空间</label>
-          <select
-            id="output-color-space"
-            value={params.outputRecipe.colorSpace}
-            onChange={(event) =>
-              updateParam(
-                'outputRecipe.colorSpace',
-                event.target.value as CliffordParams['outputRecipe']['colorSpace']
-              )
-            }
-            className="setting-input"
-          >
-            <option value="sRGB">sRGB</option>
-            <option value="AdobeRGB">Adobe RGB</option>
-            <option value="DisplayP3">Display P3</option>
-          </select>
-        </div>
-      </div>
+      <OutputRecipeFields
+        outputRecipe={params.outputRecipe}
+        onChange={updateParam}
+        defaults={DEFAULT_PARAMS.outputRecipe}
+      />
 
       <button
         type="button"
