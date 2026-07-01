@@ -48,7 +48,7 @@ export function useLSystemPreview({ params, isInteractingRef, interactionTick }:
       .then((segs) => setSegments(segs))
       .catch((err) => console.warn('L-System preview failed:', err))
       .finally(() => setIsPending(false));
-  }, [params, structuralSig]);
+  }, [params]);
 
   useEffect(() => {
     if (!params) return;

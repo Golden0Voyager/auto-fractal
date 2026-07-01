@@ -159,6 +159,10 @@ export function WebGLCanvas({ params, className, isInteractingRef, lSystemSegmen
   const fboRef = useRef<{ texture: WebGLTexture; framebuffer: WebGLFramebuffer } | null>(null);
   const animationRef = useRef<number | null>(null);
   const paramsRef = useRef(params);
+  const lSystemSegmentsRef = useRef(lSystemSegments);
+  useEffect(() => {
+    lSystemSegmentsRef.current = lSystemSegments;
+  }, [lSystemSegments]);
   const frameRef = useRef(0);
   const sampleCountRef = useRef(0);
   const sizeRef = useRef({ width: 0, height: 0 });
@@ -346,7 +350,7 @@ export function WebGLCanvas({ params, className, isInteractingRef, lSystemSegmen
         }
         const lr = lsystemRendererRef.current;
         lr.resize(sizeRef.current.width, sizeRef.current.height);
-        const segments = lSystemSegments ?? [];
+        const segments = lSystemSegmentsRef.current ?? [];
         lr.setSegments(segments);
         lr.setStyle(p.color.foreground, p.color.background, BLEND_MODE_INDEX[p.color.blendMode]);
         lr.setView(p.render.zoom, [p.render.offsetX, p.render.offsetY]);
@@ -656,7 +660,7 @@ export function WebGLCanvas({ params, className, isInteractingRef, lSystemSegmen
           }
           const lr = lsystemRendererRef.current;
           lr.resize(canvas.width, canvas.height);
-          const segments = lSystemSegments ?? [];
+          const segments = lSystemSegmentsRef.current ?? [];
           lr.setSegments(segments);
           lr.setStyle(p.color.foreground, p.color.background, BLEND_MODE_INDEX[p.color.blendMode]);
           lr.setView(p.render.zoom, [p.render.offsetX, p.render.offsetY]);
