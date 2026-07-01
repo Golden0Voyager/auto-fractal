@@ -212,6 +212,7 @@ def _build_frame_params(
             "exposure": interpolated_render["exposure"],
         }
     )
+    output_recipe_dict = animation.output_recipe.model_dump()
 
     color_dict = animation.color.model_dump()
     interpolated_color = interpolated["color"]
@@ -230,6 +231,7 @@ def _build_frame_params(
             version=animation.version,
             equations=interpolated["equations"],
             render=render_dict,
+            output_recipe=output_recipe_dict,
             color=color_dict,
         )
 
@@ -244,8 +246,12 @@ def _build_frame_params(
             transforms=transform_models if transform_models else [
                 IFSTransform(a=0.5, b=0, c=0, d=0.5, e=0, f=0, prob=1.0),
             ],
-            iterations=animation.render.iterations,
+            # output_recipe.iterations controls output quality/sample count for
+            # attractors; for IFS it is the transform-application count, which is
+            # a separate concept. Keep a fixed large default to preserve semantics.
+            iterations=1_000_000,
             render=render_dict,
+            output_recipe=output_recipe_dict,
             color=color_dict,
         )
 
@@ -265,6 +271,7 @@ def _build_frame_params(
             angle=interpolated.get("lsystem_angle", 25.0),
             step_length=interpolated.get("lsystem_step_length", 10.0),
             render=render_dict,
+            output_recipe=output_recipe_dict,
             color=color_dict,
         )
 
@@ -274,6 +281,7 @@ def _build_frame_params(
         version=animation.version,
         equations=interpolated.get("equations", {"a": 0, "b": 0, "c": 0, "d": 0}),
         render=render_dict,
+        output_recipe=output_recipe_dict,
         color=color_dict,
     )
 

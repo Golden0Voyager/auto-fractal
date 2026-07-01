@@ -17,16 +17,20 @@ export const DEFAULT_PARAMS: CliffordSpecific = {
     d: 0.7,
   },
   render: {
-    iterations: 10_000_000,
-    width: 1920,
-    height: 1080,
     zoom: 2.5,
     offsetX: 0.0,
     offsetY: 0.0,
     gamma: 2.0,
     exposure: 3.0,
-    format: 'tiff',
     splatMode: 'gaussian',
+  },
+  outputRecipe: {
+    iterations: 10_000_000,
+    width: 1920,
+    height: 1080,
+    dpi: 300,
+    format: 'tiff',
+    colorSpace: 'sRGB',
   },
   preview: {
     density: 5.0,
@@ -242,14 +246,12 @@ export function getDefaultParams(
       initialX: 0, initialY: 0, colorByTransform: true,
       // 默认 Barnsley 蕨 y∈[0,10]，按 orbitToScreen 可视窗口 [-2,2] 居中取景。
       render: { ...DEFAULT_PARAMS.render, zoom: 0.4, offsetX: -0.1, offsetY: -2.0 },
+      outputRecipe: { ...DEFAULT_PARAMS.outputRecipe },
       preview: { ...DEFAULT_PARAMS.preview },
       color: { ...DEFAULT_PARAMS.color, palette: 'viridis' },
     } as CliffordParams;
   }
   if (family === 'lsystem') {
-    const { splatMode: _splatMode, iterations: _iterations, ...lsRender } = DEFAULT_PARAMS.render;
-    void _splatMode;
-    void _iterations;
     return {
       family: 'lsystem', version: '1.0.0',
       axiom: 'F',
@@ -257,7 +259,8 @@ export function getDefaultParams(
       iterations: 4, angle: 60, stepLength: 10, startingAngle: 0,
       drawSymbols: 'F', pushPopSymbols: '[]',
       turnSymbols: { left: '+', right: '-' },
-      render: { ...lsRender, width: 1920, height: 1080, zoom: 1.0 },
+      render: { ...DEFAULT_PARAMS.render, zoom: 1.0 },
+      outputRecipe: { ...DEFAULT_PARAMS.outputRecipe, width: 1920, height: 1080 },
       color: { ...DEFAULT_PARAMS.color, palette: 'viridis' },
       preview: { ...DEFAULT_PARAMS.preview },
       lSystemPreview: { triggerMode: 'release' },
@@ -269,6 +272,7 @@ export function getDefaultParams(
       version: '1.0.0',
       equations: { a: 1.4, b: -1.6, c: 1.0, d: 0.7 },
       render: { ...DEFAULT_PARAMS.render, zoom: 1.5 },
+      outputRecipe: { ...DEFAULT_PARAMS.outputRecipe },
       preview: { ...DEFAULT_PARAMS.preview },
       color: { ...DEFAULT_PARAMS.color, palette: 'viridis' },
     };
@@ -279,6 +283,7 @@ export function getDefaultParams(
       version: '1.0.0',
       equations: { a: 1.4, b: -1.6, c: 1.0, d: 0.7 },
       render: { ...DEFAULT_PARAMS.render, zoom: 1.5 },
+      outputRecipe: { ...DEFAULT_PARAMS.outputRecipe },
       preview: { ...DEFAULT_PARAMS.preview },
       color: { ...DEFAULT_PARAMS.color, palette: 'magma' },
     };
@@ -289,6 +294,7 @@ export function getDefaultParams(
       version: '1.0.0',
       equations: { a: 0.01, b: 0.99, c: -0.1, d: 1.0 },
       render: { ...DEFAULT_PARAMS.render, zoom: 1.0 },
+      outputRecipe: { ...DEFAULT_PARAMS.outputRecipe },
       preview: { ...DEFAULT_PARAMS.preview },
       color: { ...DEFAULT_PARAMS.color, palette: 'plasma' },
     };
@@ -299,6 +305,7 @@ export function getDefaultParams(
       version: '1.0.0',
       equations: { a: 2.0, b: 1.0, c: 0.0, d: 0.0 },
       render: { ...DEFAULT_PARAMS.render, zoom: 1.5 },
+      outputRecipe: { ...DEFAULT_PARAMS.outputRecipe },
       preview: { ...DEFAULT_PARAMS.preview },
       color: { ...DEFAULT_PARAMS.color, palette: 'inferno' },
     };
@@ -309,6 +316,7 @@ export function getDefaultParams(
       version: '1.0.0',
       equations: { a: 0.4, b: 6.0, c: 1.0, d: 0.9 },
       render: { ...DEFAULT_PARAMS.render, zoom: 1.2 },
+      outputRecipe: { ...DEFAULT_PARAMS.outputRecipe },
       preview: { ...DEFAULT_PARAMS.preview },
       color: { ...DEFAULT_PARAMS.color, palette: 'viridis' },
     };

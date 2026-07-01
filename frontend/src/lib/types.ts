@@ -6,16 +6,21 @@ export interface AttractorEquations {
 }
 
 export interface RenderSettings {
-  iterations: number;
-  width: number;
-  height: number;
   zoom: number;
   offsetX: number;
   offsetY: number;
   gamma: number;
   exposure: number;
-  format: 'tiff' | 'png';
   splatMode: 'gaussian' | 'binning';
+}
+
+export interface OutputRecipe {
+  iterations: number;
+  width: number;
+  height: number;
+  dpi: number;
+  format: 'tiff' | 'png';
+  colorSpace: 'sRGB' | 'AdobeRGB' | 'DisplayP3';
 }
 
 export interface PreviewSettings {
@@ -48,6 +53,7 @@ export interface BaseParams {
   version: '1.0.0';
   equations: AttractorEquations;
   render: RenderSettings;
+  outputRecipe: OutputRecipe;
   preview: PreviewSettings;
   color: ColorSettings;
 }
@@ -96,6 +102,7 @@ export interface IFSSpecific {
   initialY?: number;
   colorByTransform?: boolean;
   render: RenderSettings;
+  outputRecipe: OutputRecipe;
   preview: PreviewSettings;
   color: ColorSettings;
 }
@@ -117,7 +124,8 @@ export interface LSystemSpecific {
   drawSymbols: string;
   pushPopSymbols: string;
   turnSymbols: { left: string; right: string };
-  render: Omit<RenderSettings, 'splatMode' | 'iterations'> & { iterations?: never };
+  render: Omit<RenderSettings, 'splatMode'>;
+  outputRecipe: OutputRecipe;
   color: ColorSettings;
   preview: PreviewSettings;
   /** 前端独有：预览触发模式，不参与后端序列化 */
@@ -207,12 +215,75 @@ export interface AnimationPreset extends Preset {
 
 export type AnyPreset = Preset | AnimationPreset;
 
-export interface AnimationRequest {
+/** Backend payload for /api/v1/animation/render (snake_case fields). */
+export interface BackendRenderSettings {
+  zoom: number;
+  offset_x: number;
+  offset_y: number;
+  gamma: number;
+  exposure: number;
+  /** L-System render does not include splat_mode. */
+  splat_mode?: RenderSettings['splatMode'];
+}
+
+/** Backend payload counterpart of {@link OutputRecipe}. */
+export interface BackendOutputRecipe {
+  iterations: number;
+  width: number;
+  height: number;
+  dpi: number;
+  format: OutputRecipe['format'];
+  color_space: OutputRecipe['colorSpace'];
+}
+
+/** Backend payload counterpart of color settings sent to the animation endpoint. */
+export interface BackendColorSettings {
+  palette: ColorSettings['palette'];
+  blend_mode: BlendMode;
+}
+
+/** Backend payload counterpart of {@link KeyframeRender}. */
+export interface BackendKeyframeRender {
+  zoom: number;
+  offset_x: number;
+  offset_y: number;
+  gamma: number;
+  exposure: number;
+}
+
+/** Backend payload counterpart of {@link KeyframeParams} (snake_case fields). */
+export interface BackendKeyframeParams {
+  equations: AttractorEquations;
+  render: BackendKeyframeRender;
+  color: Pick<ColorSettings, 'background' | 'foreground'>;
+  ifs_transforms?: IFSTransform[];
+  lsystem_angle?: number;
+  lsystem_step_length?: number;
+  lsystem_rules?: LSystemRule[];
+}
+
+/** Backend payload counterpart of {@link Keyframe}. */
+export interface BackendKeyframe {
+  time: number;
+  params: BackendKeyframeParams;
+  easing: EasingType;
+}
+
+/** Backend payload counterpart of {@link Timeline}. */
+export interface BackendTimeline {
+  duration: number;
+  fps: number;
+  keyframes: BackendKeyframe[];
+}
+
+/** Backend payload for /api/v1/animation/render (snake_case fields). */
+export interface BackendAnimationRequest {
   family: CliffordParams['family'];
   version: '1.0.0';
-  timeline: Timeline;
-  render: RenderSettings;
-  color: Pick<ColorSettings, 'palette' | 'blendMode'>;
+  timeline: BackendTimeline;
+  render: BackendRenderSettings;
+  output_recipe: BackendOutputRecipe;
+  color: BackendColorSettings;
 }
 
 export interface SensoryMapping {

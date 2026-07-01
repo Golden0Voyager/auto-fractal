@@ -9,16 +9,20 @@ describe('paramConvert', () => {
     version: '1.0.0',
     equations: { a: -1.4, b: 1.6, c: 1.0, d: 0.7 },
     render: {
-      iterations: 10_000_000,
-      width: 1920,
-      height: 1080,
       zoom: 2.5,
       offsetX: 0.5,
       offsetY: -0.3,
       gamma: 1.0,
       exposure: 1.0,
-      format: 'png',
       splatMode: 'gaussian',
+    },
+    outputRecipe: {
+      iterations: 10_000_000,
+      width: 1920,
+      height: 1080,
+      dpi: 300,
+      format: 'png',
+      colorSpace: 'sRGB',
     },
     preview: { density: 1.0, chaos: 0.27, quality: 'balanced' },
     color: {
@@ -39,16 +43,28 @@ describe('paramConvert', () => {
       expect(render['offsetY']).toBeUndefined();
     });
 
-    it('preserves other render fields', () => {
+    it('serializes outputRecipe separately from render', () => {
+      const backend = toBackendParams(sampleParams);
+      expect(backend['output_recipe']).toEqual({
+        iterations: sampleParams.outputRecipe.iterations,
+        width: sampleParams.outputRecipe.width,
+        height: sampleParams.outputRecipe.height,
+        dpi: sampleParams.outputRecipe.dpi,
+        format: sampleParams.outputRecipe.format,
+        color_space: sampleParams.outputRecipe.colorSpace,
+      });
+      const render = backend['render'] as Record<string, unknown>;
+      expect(render).not.toHaveProperty('width');
+      expect(render).not.toHaveProperty('iterations');
+      expect(render).not.toHaveProperty('format');
+    });
+
+    it('trims render to only view-related fields', () => {
       const backend = toBackendParams(sampleParams);
       const render = backend['render'] as Record<string, unknown>;
-      expect(render['iterations']).toBe(10_000_000);
-      expect(render['width']).toBe(1920);
-      expect(render['height']).toBe(1080);
       expect(render['zoom']).toBe(2.5);
       expect(render['gamma']).toBe(1.0);
       expect(render['exposure']).toBe(1.0);
-      expect(render['format']).toBe('png');
       expect(render['splat_mode']).toBe('gaussian');
     });
 
@@ -82,14 +98,19 @@ describe('paramConvert', () => {
         version: '1.0.0',
         equations: { a: -1.4, b: 1.6, c: 1.0, d: 0.7 },
         render: {
-          iterations: 10_000_000,
-          width: 1920,
-          height: 1080,
           zoom: 2.5,
           offset_x: 0.5,
           offset_y: -0.3,
           gamma: 1.0,
           exposure: 1.0,
+        },
+        output_recipe: {
+          iterations: 10_000_000,
+          width: 1920,
+          height: 1080,
+          dpi: 300,
+          format: 'png',
+          color_space: 'sRGB',
         },
         color: {
           palette: 'inferno',
@@ -100,19 +121,51 @@ describe('paramConvert', () => {
       const result = fromBackendParams(backendData) as AttractorParams;
       expect(result.render.offsetX).toBe(0.5);
       expect(result.render.offsetY).toBe(-0.3);
+      expect(result.outputRecipe.width).toBe(1920);
+      expect(result.outputRecipe.format).toBe('png');
     });
 
-    it('fills in default format when missing from backend', () => {
+    it('migrates legacy render fields into outputRecipe', () => {
+      const backend = {
+        family: 'clifford',
+        version: '1.0.0',
+        equations: { a: -1.4, b: 1.6, c: 1.0, d: 0.7 },
+        render: {
+          zoom: 2.5,
+          offset_x: 0,
+          offset_y: 0,
+          gamma: 2,
+          exposure: 3,
+          splat_mode: 'gaussian',
+          iterations: 7_000_000,
+          width: 4096,
+          height: 2160,
+          format: 'png',
+        },
+        color: { palette: 'inferno', background: [0, 0, 0], foreground: [1, 1, 1], blend_mode: 'normal' },
+        preview: { density: 5, chaos: 0.5, quality: 'balanced' },
+      };
+      const params = fromBackendParams(backend) as AttractorParams;
+      expect(params.outputRecipe.iterations).toBe(7_000_000);
+      expect(params.outputRecipe.width).toBe(4096);
+      expect(params.outputRecipe.format).toBe('png');
+      expect(params.render).not.toHaveProperty('width');
+      expect(params.render).not.toHaveProperty('iterations');
+    });
+
+    it('fills in default outputRecipe when missing from backend', () => {
       const backendData = {
         family: 'clifford',
         version: '1.0.0',
         equations: { a: 1, b: 1, c: 1, d: 1 },
-        render: { iterations: 100, width: 100, height: 100, zoom: 1, offset_x: 0, offset_y: 0, gamma: 1, exposure: 1 },
+        render: { zoom: 1, offset_x: 0, offset_y: 0, gamma: 1, exposure: 1 },
         color: { palette: 'inferno', background: [0, 0, 0] },
       };
 
       const result = fromBackendParams(backendData) as AttractorParams;
-      expect(result.render.format).toBe('tiff');
+      expect(result.outputRecipe.format).toBe('tiff');
+      expect(result.outputRecipe.iterations).toBe(10_000_000);
+      expect(result.outputRecipe.width).toBe(1920);
       expect(result.render.splatMode).toBe('gaussian');
     });
 
@@ -121,7 +174,7 @@ describe('paramConvert', () => {
         family: 'clifford',
         version: '1.0.0',
         equations: { a: 1, b: 1, c: 1, d: 1 },
-        render: { iterations: 100, width: 100, height: 100, zoom: 1, offset_x: 0, offset_y: 0, gamma: 1, exposure: 1 },
+        render: { zoom: 1, offset_x: 0, offset_y: 0, gamma: 1, exposure: 1 },
         color: { palette: 'inferno', background: [0, 0, 0] },
       };
 
@@ -134,7 +187,7 @@ describe('paramConvert', () => {
         family: 'clifford',
         version: '1.0.0',
         equations: { a: 1, b: 1, c: 1, d: 1 },
-        render: { iterations: 100, width: 100, height: 100, zoom: 1, offset_x: 0, offset_y: 0, gamma: 1, exposure: 1 },
+        render: { zoom: 1, offset_x: 0, offset_y: 0, gamma: 1, exposure: 1 },
         color: { palette: 'viridis', background: [0.1, 0.1, 0.1] },
       };
 
@@ -150,7 +203,7 @@ describe('paramConvert', () => {
         family: 'clifford',
         version: '1.0.0',
         equations: { a: 1, b: 1, c: 1, d: 1 },
-        render: { iterations: 100, width: 100, height: 100, zoom: 1, offset_x: 0, offset_y: 0, gamma: 1, exposure: 1 },
+        render: { zoom: 1, offset_x: 0, offset_y: 0, gamma: 1, exposure: 1 },
         color: { palette: 'inferno', background: [0, 0, 0], foreground: [0.5, 0.5, 0.5], blend_mode: 'screen' },
       };
 
@@ -164,7 +217,7 @@ describe('paramConvert', () => {
         family: 'clifford',
         version: '1.0.0',
         equations: { a: 1, b: 1, c: 1, d: 1 },
-        render: { iterations: 100, width: 100, height: 100, zoom: 1, offset_x: 0, offset_y: 0, gamma: 1, exposure: 1 },
+        render: { zoom: 1, offset_x: 0, offset_y: 0, gamma: 1, exposure: 1 },
         preview: { density: 5.0, chaos: 0.5, quality: 'refined' },
         color: { palette: 'inferno', background: [0, 0, 0] },
       };
@@ -181,10 +234,10 @@ describe('paramConvert', () => {
 
       expect(roundTripped.render.offsetX).toBe(sampleParams.render.offsetX);
       expect(roundTripped.render.offsetY).toBe(sampleParams.render.offsetY);
-      expect(roundTripped.render.iterations).toBe(sampleParams.render.iterations);
-      expect(roundTripped.render.width).toBe(sampleParams.render.width);
       expect(roundTripped.render.zoom).toBe(sampleParams.render.zoom);
-      expect(roundTripped.render.format).toBe(sampleParams.render.format);
+      expect(roundTripped.outputRecipe.iterations).toBe(sampleParams.outputRecipe.iterations);
+      expect(roundTripped.outputRecipe.width).toBe(sampleParams.outputRecipe.width);
+      expect(roundTripped.outputRecipe.format).toBe(sampleParams.outputRecipe.format);
       expect(roundTripped.equations).toEqual(sampleParams.equations);
       expect(roundTripped.family).toBe(sampleParams.family);
       expect(roundTripped.version).toBe(sampleParams.version);
@@ -210,7 +263,26 @@ describe('paramConvert', () => {
 
       expect(roundTripped.render.offsetX).toBe(DEFAULT_PARAMS.render.offsetX);
       expect(roundTripped.render.offsetY).toBe(DEFAULT_PARAMS.render.offsetY);
+      expect(roundTripped.outputRecipe).toEqual(DEFAULT_PARAMS.outputRecipe);
       expect(roundTripped.equations).toEqual(DEFAULT_PARAMS.equations);
+    });
+
+    it('preserves non-default colorSpace through round-trip', () => {
+      const params: CliffordParams = {
+        ...sampleParams,
+        outputRecipe: {
+          ...sampleParams.outputRecipe,
+          colorSpace: 'AdobeRGB',
+        },
+      };
+
+      const backend = toBackendParams(params);
+      const outputRecipe = backend['output_recipe'] as Record<string, unknown>;
+      expect(outputRecipe['color_space']).toBe('AdobeRGB');
+      expect(outputRecipe['colorSpace']).toBeUndefined();
+
+      const roundTripped = fromBackendParams(backend) as AttractorParams;
+      expect(roundTripped.outputRecipe.colorSpace).toBe('AdobeRGB');
     });
   });
 
@@ -229,15 +301,20 @@ describe('paramConvert', () => {
         initial_y: 0,
         color_by_transform: true,
         render: {
-          iterations: 10_000_000,
-          width: 1920,
-          height: 1080,
           zoom: 0.4,
           offset_x: -0.1,
           offset_y: -2.0,
           gamma: 2.0,
           exposure: 3.0,
           splat_mode: 'gaussian',
+        },
+        output_recipe: {
+          iterations: 10_000_000,
+          width: 1920,
+          height: 1080,
+          dpi: 300,
+          format: 'tiff',
+          color_space: 'sRGB',
         },
         color: { palette: 'viridis', background: [0, 0, 0] },
       };
@@ -252,6 +329,7 @@ describe('paramConvert', () => {
       expect(result.iterations).toBe(500_000);
       expect(result.render.offsetX).toBe(-0.1);
       expect(result.render.offsetY).toBe(-2.0);
+      expect(result.outputRecipe.format).toBe('tiff');
     });
 
     it('fills defaults for missing optional IFS fields', () => {
@@ -259,7 +337,7 @@ describe('paramConvert', () => {
         family: 'ifs',
         version: '1.0.0',
         transforms: [{ a: 0.5, b: 0, c: 0, d: 0.5, e: 0, f: 0, prob: 1.0 }],
-        render: { iterations: 100, width: 100, height: 100, zoom: 1, offset_x: 0, offset_y: 0, gamma: 1, exposure: 1 },
+        render: { zoom: 1, offset_x: 0, offset_y: 0, gamma: 1, exposure: 1 },
         color: { palette: 'inferno', background: [0, 0, 0] },
       };
 
@@ -268,6 +346,7 @@ describe('paramConvert', () => {
       expect(result.iterations).toBe(1_000_000);
       expect(result.colorByTransform).toBe(true);
       expect(result.preview).toEqual({ density: 5.0, chaos: 0.5, quality: 'balanced' });
+      expect(result.outputRecipe.format).toBe('tiff');
     });
   });
 
@@ -286,13 +365,19 @@ describe('paramConvert', () => {
         push_pop_symbols: '[]',
         turn_symbols: { left: '+', right: '-' },
         render: {
-          width: 1920,
-          height: 1080,
           zoom: 1.0,
           offset_x: 0,
           offset_y: 0,
           gamma: 2.0,
           exposure: 3.0,
+        },
+        output_recipe: {
+          iterations: 10_000_000,
+          width: 1920,
+          height: 1080,
+          dpi: 300,
+          format: 'tiff',
+          color_space: 'sRGB',
         },
         color: { palette: 'viridis', background: [0, 0, 0] },
       };
@@ -307,6 +392,7 @@ describe('paramConvert', () => {
       expect(result.startingAngle).toBe(0);
       expect(result.drawSymbols).toBe('F');
       expect(result.turnSymbols).toEqual({ left: '+', right: '-' });
+      expect(result.render).not.toHaveProperty('splatMode');
     });
 
     it('fills defaults for missing L-System fields', () => {
@@ -316,7 +402,7 @@ describe('paramConvert', () => {
         axiom: 'F',
         rules: [{ symbol: 'F', replacement: 'FF' }],
         iterations: 3,
-        render: { width: 100, height: 100, zoom: 1, offset_x: 0, offset_y: 0, gamma: 1, exposure: 1 },
+        render: { zoom: 1, offset_x: 0, offset_y: 0, gamma: 1, exposure: 1 },
         color: { palette: 'inferno', background: [0, 0, 0] },
       };
 
@@ -327,6 +413,7 @@ describe('paramConvert', () => {
       expect(result.drawSymbols).toBe('F');
       expect(result.pushPopSymbols).toBe('[]');
       expect(result.turnSymbols).toEqual({ left: '+', right: '-' });
+      expect(result.outputRecipe.format).toBe('tiff');
     });
   });
 });

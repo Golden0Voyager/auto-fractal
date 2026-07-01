@@ -39,29 +39,16 @@
           "default": 0.7
         }
       },
-      "required": ["a", "b", "c", "d"]
+      "required": [
+        "a",
+        "b",
+        "c",
+        "d"
+      ]
     },
     "render": {
       "type": "object",
       "properties": {
-        "iterations": {
-          "type": "integer",
-          "minimum": 1000,
-          "maximum": 500000000,
-          "default": 10000000
-        },
-        "width": {
-          "type": "integer",
-          "minimum": 64,
-          "maximum": 8192,
-          "default": 1920
-        },
-        "height": {
-          "type": "integer",
-          "minimum": 64,
-          "maximum": 8192,
-          "default": 1080
-        },
         "zoom": {
           "type": "number",
           "minimum": 0.1,
@@ -90,18 +77,26 @@
         },
         "splat_mode": {
           "type": "string",
-          "enum": ["gaussian", "binning"],
+          "enum": [
+            "gaussian",
+            "binning"
+          ],
           "default": "gaussian"
         }
-      },
-      "required": ["iterations", "width", "height"]
+      }
     },
     "color": {
       "type": "object",
       "properties": {
         "palette": {
           "type": "string",
-          "enum": ["inferno", "viridis", "plasma", "magma", "custom"],
+          "enum": [
+            "inferno",
+            "viridis",
+            "plasma",
+            "magma",
+            "custom"
+          ],
           "default": "inferno"
         },
         "background": {
@@ -113,11 +108,22 @@
           },
           "minItems": 3,
           "maxItems": 3,
-          "default": [0.0, 0.0, 0.0]
+          "default": [
+            0.0,
+            0.0,
+            0.0
+          ]
         },
         "blendMode": {
           "type": "string",
-          "enum": ["normal", "multiply", "screen", "lighten", "darken", "invert"],
+          "enum": [
+            "normal",
+            "multiply",
+            "screen",
+            "lighten",
+            "darken",
+            "invert"
+          ],
           "default": "normal"
         },
         "foreground": {
@@ -129,7 +135,11 @@
           },
           "minItems": 3,
           "maxItems": 3,
-          "default": [1.0, 1.0, 1.0]
+          "default": [
+            1.0,
+            1.0,
+            1.0
+          ]
         }
       }
     },
@@ -150,11 +160,67 @@
         },
         "quality": {
           "type": "string",
-          "enum": ["draft", "balanced", "refined"],
+          "enum": [
+            "draft",
+            "balanced",
+            "refined"
+          ],
           "default": "balanced"
+        }
+      }
+    },
+    "output_recipe": {
+      "type": "object",
+      "properties": {
+        "iterations": {
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 500000000,
+          "default": 10000000
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 64,
+          "maximum": 8192,
+          "default": 1920
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 64,
+          "maximum": 8192,
+          "default": 1080
+        },
+        "dpi": {
+          "type": "integer",
+          "minimum": 72,
+          "maximum": 600,
+          "default": 300
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "tiff",
+            "png"
+          ],
+          "default": "tiff"
+        },
+        "color_space": {
+          "type": "string",
+          "enum": [
+            "sRGB",
+            "AdobeRGB",
+            "DisplayP3"
+          ],
+          "default": "sRGB"
         }
       }
     }
   },
-  "required": ["family", "version", "equations", "render"]
+  "required": [
+    "family",
+    "version",
+    "equations",
+    "render",
+    "output_recipe"
+  ]
 }

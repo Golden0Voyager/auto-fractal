@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { AnimationRequest } from '../lib/types';
+import type { BackendAnimationRequest } from '../lib/types';
 import { API_BASE } from '../lib/apiBase';
 
 interface AnimationJobStatus {
@@ -82,7 +82,7 @@ export function useAnimationExport() {
   );
 
   const submitAnimation = useCallback(
-    async (animation: AnimationRequest) => {
+    async (animation: BackendAnimationRequest) => {
       setJob({
         jobId: null,
         status: 'queued',

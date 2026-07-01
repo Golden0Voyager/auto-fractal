@@ -1,9 +1,9 @@
 """Shared Pydantic schemas for auto_fractal parameters."""
 
 from enum import Enum
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 class AttractorEquations(BaseModel):
@@ -15,19 +15,36 @@ class AttractorEquations(BaseModel):
     d: float = Field(ge=-20.0, le=20.0, default=0.7)
 
 
-class RenderSettings(BaseModel):
-    """Shared rendering settings."""
+class OutputRecipe(BaseModel):
+    """Final output technical configuration (decoupled from view params)."""
 
     iterations: int = Field(ge=1_000, le=500_000_000, default=10_000_000)
     width: int = Field(ge=64, le=8192, default=1920)
     height: int = Field(ge=64, le=8192, default=1080)
+    dpi: int = Field(ge=72, le=600, default=300)
+    format: Literal["tiff", "png"] = Field(default="tiff")
+    color_space: Literal["sRGB", "AdobeRGB", "DisplayP3"] = Field(default="sRGB")
+
+
+class RenderSettings(BaseModel):
+    """View/render parameters that affect how the fractal is observed."""
+
     zoom: float = Field(ge=0.1, le=10.0, default=1.0)
     offset_x: float = Field(default=0.0)
     offset_y: float = Field(default=0.0)
     gamma: float = Field(ge=0.1, le=5.0, default=2.0)
     exposure: float = Field(ge=0.1, le=10.0, default=3.0)
-    format: Literal["tiff", "png"] = Field(default="tiff")
     splat_mode: Literal["gaussian", "binning"] = Field(default="gaussian")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _migrate_legacy_output_fields(cls, data: dict) -> dict:
+        if not isinstance(data, dict):
+            return data
+        data = dict(data)
+        for key in ("iterations", "width", "height", "format"):
+            data.pop(key, None)
+        return data
 
 
 class ColorSettings(BaseModel):
@@ -54,6 +71,42 @@ class PreviewSettings(BaseModel):
     quality: PreviewQuality = Field(default="balanced")
 
 
+def _migrate_output_recipe(data: Any) -> Any:
+    """Move legacy render output fields into ``output_recipe``.
+
+    Existing ``output_recipe`` values take precedence over migrated legacy
+    ``render`` fields so that new presets are not overwritten by old data.
+    """
+    if not isinstance(data, dict):
+        return data
+    data = dict(data)
+    render = data.get("render") or {}
+    if isinstance(render, RenderSettings):
+        return data
+    if not isinstance(render, dict):
+        return data
+    render = dict(render)
+    recipe = data.get("output_recipe") or {}
+    if isinstance(recipe, OutputRecipe):
+        recipe = recipe.model_dump()
+    elif not isinstance(recipe, dict):
+        recipe = {}
+    migrated = {
+        "iterations": render.pop("iterations", None),
+        "width": render.pop("width", None),
+        "height": render.pop("height", None),
+        "format": render.pop("format", None),
+    }
+    merged = {k: v for k, v in migrated.items() if v is not None}
+    for k, v in recipe.items():
+        if v is not None:
+            merged[k] = v
+    if merged:
+        data["output_recipe"] = merged
+    data["render"] = render
+    return data
+
+
 class CliffordParams(BaseModel):
     """Canonical parameter model for Clifford attractor."""
 
@@ -61,8 +114,14 @@ class CliffordParams(BaseModel):
     version: Literal["1.0.0"] = "1.0.0"
     equations: AttractorEquations = Field(default_factory=AttractorEquations)
     render: RenderSettings = Field(default_factory=RenderSettings)
+    output_recipe: OutputRecipe = Field(default_factory=OutputRecipe)
     color: ColorSettings = Field(default_factory=ColorSettings)
     preview: PreviewSettings = Field(default_factory=PreviewSettings)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _migrate_output_recipe(cls, data: dict) -> dict:
+        return _migrate_output_recipe(data)
 
 
 class DeJongParams(BaseModel):
@@ -72,8 +131,14 @@ class DeJongParams(BaseModel):
     version: Literal["1.0.0"] = "1.0.0"
     equations: AttractorEquations = Field(default_factory=AttractorEquations)
     render: RenderSettings = Field(default_factory=RenderSettings)
+    output_recipe: OutputRecipe = Field(default_factory=OutputRecipe)
     color: ColorSettings = Field(default_factory=ColorSettings)
     preview: PreviewSettings = Field(default_factory=PreviewSettings)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _migrate_output_recipe(cls, data: dict) -> dict:
+        return _migrate_output_recipe(data)
 
 
 class SvenssonParams(BaseModel):
@@ -83,8 +148,14 @@ class SvenssonParams(BaseModel):
     version: Literal["1.0.0"] = "1.0.0"
     equations: AttractorEquations = Field(default_factory=AttractorEquations)
     render: RenderSettings = Field(default_factory=RenderSettings)
+    output_recipe: OutputRecipe = Field(default_factory=OutputRecipe)
     color: ColorSettings = Field(default_factory=ColorSettings)
     preview: PreviewSettings = Field(default_factory=PreviewSettings)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _migrate_output_recipe(cls, data: dict) -> dict:
+        return _migrate_output_recipe(data)
 
 
 class GumowskiMiraParams(BaseModel):
@@ -94,8 +165,14 @@ class GumowskiMiraParams(BaseModel):
     version: Literal["1.0.0"] = "1.0.0"
     equations: AttractorEquations = Field(default_factory=AttractorEquations)
     render: RenderSettings = Field(default_factory=RenderSettings)
+    output_recipe: OutputRecipe = Field(default_factory=OutputRecipe)
     color: ColorSettings = Field(default_factory=ColorSettings)
     preview: PreviewSettings = Field(default_factory=PreviewSettings)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _migrate_output_recipe(cls, data: dict) -> dict:
+        return _migrate_output_recipe(data)
 
 
 class HopalongParams(BaseModel):
@@ -105,8 +182,14 @@ class HopalongParams(BaseModel):
     version: Literal["1.0.0"] = "1.0.0"
     equations: AttractorEquations = Field(default_factory=AttractorEquations)
     render: RenderSettings = Field(default_factory=RenderSettings)
+    output_recipe: OutputRecipe = Field(default_factory=OutputRecipe)
     color: ColorSettings = Field(default_factory=ColorSettings)
     preview: PreviewSettings = Field(default_factory=PreviewSettings)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _migrate_output_recipe(cls, data: dict) -> dict:
+        return _migrate_output_recipe(data)
 
 
 class IkedaParams(BaseModel):
@@ -116,8 +199,14 @@ class IkedaParams(BaseModel):
     version: Literal["1.0.0"] = "1.0.0"
     equations: AttractorEquations = Field(default_factory=AttractorEquations)
     render: RenderSettings = Field(default_factory=RenderSettings)
+    output_recipe: OutputRecipe = Field(default_factory=OutputRecipe)
     color: ColorSettings = Field(default_factory=ColorSettings)
     preview: PreviewSettings = Field(default_factory=PreviewSettings)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _migrate_output_recipe(cls, data: dict) -> dict:
+        return _migrate_output_recipe(data)
 
 
 class IFSTransform(BaseModel):
@@ -144,8 +233,29 @@ class IFSParams(BaseModel):
     initial_y: float = Field(default=0.0)
     color_by_transform: bool = Field(default=True)
     render: RenderSettings = Field(default_factory=RenderSettings)
+    output_recipe: OutputRecipe = Field(default_factory=OutputRecipe)
     color: ColorSettings = Field(default_factory=ColorSettings)
     preview: PreviewSettings = Field(default_factory=PreviewSettings)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _migrate_output_recipe(cls, data: dict) -> dict:
+        data = _migrate_output_recipe(data)
+        if not isinstance(data, dict):
+            return data
+        data = dict(data)
+        recipe = data.get("output_recipe") or {}
+        if isinstance(recipe, OutputRecipe):
+            recipe = recipe.model_dump()
+        elif not isinstance(recipe, dict):
+            recipe = {}
+        if recipe.get("iterations") is None:
+            top_level_iterations = data.get("iterations")
+            if top_level_iterations is not None:
+                recipe = dict(recipe)
+                recipe["iterations"] = top_level_iterations
+                data["output_recipe"] = recipe
+        return data
 
 
 class LSystemRule(BaseModel):
@@ -177,8 +287,14 @@ class LSystemParams(BaseModel):
     push_pop_symbols: str = Field(default="[]")
     turn_symbols: LSystemTurnSymbols = Field(default_factory=LSystemTurnSymbols)
     render: RenderSettings = Field(default_factory=RenderSettings)
+    output_recipe: OutputRecipe = Field(default_factory=OutputRecipe)
     color: ColorSettings = Field(default_factory=ColorSettings)
     preview: PreviewSettings = Field(default_factory=PreviewSettings)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _migrate_output_recipe(cls, data: dict) -> dict:
+        return _migrate_output_recipe(data)
 
 
 FractalParams = Annotated[
@@ -317,4 +433,10 @@ class AnimationRequest(BaseModel):
     version: Literal["1.0.0"] = Field(default="1.0.0")
     timeline: Timeline
     render: RenderSettings
+    output_recipe: OutputRecipe = Field(default_factory=OutputRecipe)
     color: AnimationColorSettings
+
+    @model_validator(mode="before")
+    @classmethod
+    def _migrate_output_recipe(cls, data: dict) -> dict:
+        return _migrate_output_recipe(data)

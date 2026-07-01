@@ -46,8 +46,8 @@ def _make_animation_renderer(job_id: str, queue: AnimationQueue) -> Any:
                 frames_dir,
                 output_path,
                 animation.timeline.fps,
-                animation.render.width,
-                animation.render.height,
+                animation.output_recipe.width,
+                animation.output_recipe.height,
             )
             queue.update_status(
                 job_id,

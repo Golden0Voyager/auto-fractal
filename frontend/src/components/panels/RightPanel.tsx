@@ -89,7 +89,7 @@ export function RightPanel({ params, onChange }: RightPanelProps) {
     setPresetName('');
   };
 
-  const formatLabel = params.render.format === 'png' ? 'PNG' : 'TIFF';
+  const formatLabel = params.outputRecipe.format === 'png' ? 'PNG' : 'TIFF';
 
   const formatTime = (iso: string) => {
     const date = new Date(iso);
@@ -109,7 +109,7 @@ export function RightPanel({ params, onChange }: RightPanelProps) {
       <div className="render-settings">
         <div
           className="setting-row"
-          onDoubleClick={() => updateParam('render.width', DEFAULT_PARAMS.render.width)}
+          onDoubleClick={() => updateParam('outputRecipe.width', DEFAULT_PARAMS.outputRecipe.width)}
         >
           <label htmlFor="output-width">宽度</label>
           <input
@@ -118,16 +118,16 @@ export function RightPanel({ params, onChange }: RightPanelProps) {
             min={64}
             max={8192}
             step={1}
-            value={params.render.width}
+            value={params.outputRecipe.width}
             onChange={(event) =>
-              updateParam('render.width', Number(event.target.value))
+              updateParam('outputRecipe.width', Number(event.target.value))
             }
             className="setting-input"
           />
         </div>
         <div
           className="setting-row"
-          onDoubleClick={() => updateParam('render.height', DEFAULT_PARAMS.render.height)}
+          onDoubleClick={() => updateParam('outputRecipe.height', DEFAULT_PARAMS.outputRecipe.height)}
         >
           <label htmlFor="output-height">高度</label>
           <input
@@ -136,16 +136,16 @@ export function RightPanel({ params, onChange }: RightPanelProps) {
             min={64}
             max={8192}
             step={1}
-            value={params.render.height}
+            value={params.outputRecipe.height}
             onChange={(event) =>
-              updateParam('render.height', Number(event.target.value))
+              updateParam('outputRecipe.height', Number(event.target.value))
             }
             className="setting-input"
           />
         </div>
         <div
           className="setting-row"
-          onDoubleClick={() => updateParam('render.iterations', DEFAULT_PARAMS.render.iterations)}
+          onDoubleClick={() => updateParam('outputRecipe.iterations', DEFAULT_PARAMS.outputRecipe.iterations)}
         >
           <label htmlFor="output-iterations">迭代次数</label>
           <input
@@ -154,9 +154,27 @@ export function RightPanel({ params, onChange }: RightPanelProps) {
             min={1000}
             max={500000000}
             step={1000}
-            value={params.render.iterations}
+            value={params.outputRecipe.iterations}
             onChange={(event) =>
-              updateParam('render.iterations', Number(event.target.value))
+              updateParam('outputRecipe.iterations', Number(event.target.value))
+            }
+            className="setting-input"
+          />
+        </div>
+        <div
+          className="setting-row"
+          onDoubleClick={() => updateParam('outputRecipe.dpi', DEFAULT_PARAMS.outputRecipe.dpi)}
+        >
+          <label htmlFor="output-dpi">DPI</label>
+          <input
+            id="output-dpi"
+            type="number"
+            min={72}
+            max={600}
+            step={1}
+            value={params.outputRecipe.dpi}
+            onChange={(event) =>
+              updateParam('outputRecipe.dpi', Number(event.target.value))
             }
             className="setting-input"
           />
@@ -165,17 +183,35 @@ export function RightPanel({ params, onChange }: RightPanelProps) {
           <label htmlFor="output-format">导出格式</label>
           <select
             id="output-format"
-            value={params.render.format}
+            value={params.outputRecipe.format}
             onChange={(event) =>
               updateParam(
-                'render.format',
-                event.target.value as CliffordParams['render']['format']
+                'outputRecipe.format',
+                event.target.value as CliffordParams['outputRecipe']['format']
               )
             }
             className="setting-input"
           >
             <option value="tiff">TIFF</option>
             <option value="png">PNG</option>
+          </select>
+        </div>
+        <div className="setting-row">
+          <label htmlFor="output-color-space">色彩空间</label>
+          <select
+            id="output-color-space"
+            value={params.outputRecipe.colorSpace}
+            onChange={(event) =>
+              updateParam(
+                'outputRecipe.colorSpace',
+                event.target.value as CliffordParams['outputRecipe']['colorSpace']
+              )
+            }
+            className="setting-input"
+          >
+            <option value="sRGB">sRGB</option>
+            <option value="AdobeRGB">Adobe RGB</option>
+            <option value="DisplayP3">Display P3</option>
           </select>
         </div>
       </div>
