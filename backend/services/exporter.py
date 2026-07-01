@@ -83,7 +83,7 @@ def export_tiff(
 
     metadata: dict[str, object] = {
         "Software": "auto_fractal",
-        "DocumentName": f"auto_fractal_{params.family}",
+        "DocumentName": f"auto_fractal_{params.family}_{params.output_recipe.format}",
     }
 
     extratags: list[tuple[int, int, int, bytes]] = []
