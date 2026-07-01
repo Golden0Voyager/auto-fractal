@@ -45,7 +45,14 @@ describe('paramConvert', () => {
 
     it('serializes outputRecipe separately from render', () => {
       const backend = toBackendParams(sampleParams);
-      expect(backend['output_recipe']).toEqual(sampleParams.outputRecipe);
+      expect(backend['output_recipe']).toEqual({
+        iterations: sampleParams.outputRecipe.iterations,
+        width: sampleParams.outputRecipe.width,
+        height: sampleParams.outputRecipe.height,
+        dpi: sampleParams.outputRecipe.dpi,
+        format: sampleParams.outputRecipe.format,
+        color_space: sampleParams.outputRecipe.colorSpace,
+      });
       const render = backend['render'] as Record<string, unknown>;
       expect(render).not.toHaveProperty('width');
       expect(render).not.toHaveProperty('iterations');
@@ -258,6 +265,24 @@ describe('paramConvert', () => {
       expect(roundTripped.render.offsetY).toBe(DEFAULT_PARAMS.render.offsetY);
       expect(roundTripped.outputRecipe).toEqual(DEFAULT_PARAMS.outputRecipe);
       expect(roundTripped.equations).toEqual(DEFAULT_PARAMS.equations);
+    });
+
+    it('preserves non-default colorSpace through round-trip', () => {
+      const params: CliffordParams = {
+        ...sampleParams,
+        outputRecipe: {
+          ...sampleParams.outputRecipe,
+          colorSpace: 'AdobeRGB',
+        },
+      };
+
+      const backend = toBackendParams(params);
+      const outputRecipe = backend['output_recipe'] as Record<string, unknown>;
+      expect(outputRecipe['color_space']).toBe('AdobeRGB');
+      expect(outputRecipe['colorSpace']).toBeUndefined();
+
+      const roundTripped = fromBackendParams(backend) as AttractorParams;
+      expect(roundTripped.outputRecipe.colorSpace).toBe('AdobeRGB');
     });
   });
 
