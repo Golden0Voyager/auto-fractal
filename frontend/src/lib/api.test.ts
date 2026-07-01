@@ -112,7 +112,22 @@ describe('buildAnimationRequest', () => {
 
     expect(request.family).toBe('clifford');
     expect(request.version).toBe('1.0.0');
-    expect(request.timeline).toBe(timeline);
+    expect(request.timeline.duration).toBe(timeline.duration);
+    expect(request.timeline.fps).toBe(timeline.fps);
+    expect(request.timeline.keyframes).toHaveLength(timeline.keyframes.length);
+  });
+
+  it('serializes keyframe render fields as snake_case', () => {
+    const request: BackendAnimationRequest = buildAnimationRequest(sampleParams, timeline);
+    const firstKeyframe = request.timeline.keyframes[0];
+
+    expect(firstKeyframe.params.render.offset_x).toBe(0.5);
+    expect(firstKeyframe.params.render.offset_y).toBe(-0.3);
+    expect(firstKeyframe.params.render.zoom).toBe(2.5);
+    expect(firstKeyframe.params.render.gamma).toBe(1.0);
+    expect(firstKeyframe.params.render.exposure).toBe(1.0);
+    expect(firstKeyframe.params.render).not.toHaveProperty('offsetX');
+    expect(firstKeyframe.params.render).not.toHaveProperty('offsetY');
   });
 
   it('omits preview and equations from the animation payload', () => {
