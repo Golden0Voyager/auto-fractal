@@ -251,11 +251,45 @@ export interface BackendColorSettings {
   blend_mode: BlendMode;
 }
 
+/** Backend payload counterpart of {@link KeyframeRender}. */
+export interface BackendKeyframeRender {
+  zoom: number;
+  offset_x: number;
+  offset_y: number;
+  gamma: number;
+  exposure: number;
+}
+
+/** Backend payload counterpart of {@link KeyframeParams}. */
+export interface BackendKeyframeParams {
+  equations: AttractorEquations;
+  render: BackendKeyframeRender;
+  color: Pick<ColorSettings, 'background' | 'foreground'>;
+  ifsTransforms?: IFSTransform[];
+  lsystemAngle?: number;
+  lsystemStepLength?: number;
+  lsystemRules?: LSystemRule[];
+}
+
+/** Backend payload counterpart of {@link Keyframe}. */
+export interface BackendKeyframe {
+  time: number;
+  params: BackendKeyframeParams;
+  easing: EasingType;
+}
+
+/** Backend payload counterpart of {@link Timeline}. */
+export interface BackendTimeline {
+  duration: number;
+  fps: number;
+  keyframes: BackendKeyframe[];
+}
+
 /** Backend payload for /api/v1/animation/render (snake_case fields). */
 export interface BackendAnimationRequest {
   family: CliffordParams['family'];
   version: '1.0.0';
-  timeline: Timeline;
+  timeline: BackendTimeline;
   render: BackendRenderSettings;
   output_recipe: BackendOutputRecipe;
   color: BackendColorSettings;
