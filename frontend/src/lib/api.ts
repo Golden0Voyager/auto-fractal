@@ -1,14 +1,48 @@
 import type {
   AnimationPreset,
   BackendAnimationRequest,
+  BackendKeyframe,
   BackendRenderSettings,
+  BackendTimeline,
   CliffordParams,
+  Keyframe,
   Preset,
   Timeline,
 } from './types';
 import { isLSystemParams } from './types';
 import { fromBackendParams, toBackendParams } from './paramConvert';
 import { API_BASE } from './apiBase';
+
+function toBackendKeyframe(keyframe: Keyframe): BackendKeyframe {
+  const { render } = keyframe.params;
+  return {
+    time: keyframe.time,
+    params: {
+      equations: keyframe.params.equations,
+      render: {
+        zoom: render.zoom,
+        offset_x: render.offsetX,
+        offset_y: render.offsetY,
+        gamma: render.gamma,
+        exposure: render.exposure,
+      },
+      color: keyframe.params.color,
+      ifsTransforms: keyframe.params.ifsTransforms,
+      lsystemAngle: keyframe.params.lsystemAngle,
+      lsystemStepLength: keyframe.params.lsystemStepLength,
+      lsystemRules: keyframe.params.lsystemRules,
+    },
+    easing: keyframe.easing,
+  };
+}
+
+function toBackendTimeline(timeline: Timeline): BackendTimeline {
+  return {
+    duration: timeline.duration,
+    fps: timeline.fps,
+    keyframes: timeline.keyframes.map(toBackendKeyframe),
+  };
+}
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const response = await fetch(`${API_BASE}${path}`, {
@@ -98,7 +132,7 @@ export function buildAnimationRequest(
   return {
     family: params.family,
     version: '1.0.0',
-    timeline,
+    timeline: toBackendTimeline(timeline),
     render,
     output_recipe: {
       iterations: params.outputRecipe.iterations,
