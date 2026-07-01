@@ -215,15 +215,6 @@ export interface AnimationPreset extends Preset {
 
 export type AnyPreset = Preset | AnimationPreset;
 
-export interface AnimationRequest {
-  family: CliffordParams['family'];
-  version: '1.0.0';
-  timeline: Timeline;
-  render: RenderSettings;
-  outputRecipe: OutputRecipe;
-  color: Pick<ColorSettings, 'palette' | 'blendMode'>;
-}
-
 /** Backend payload for /api/v1/animation/render (snake_case fields). */
 export interface BackendRenderSettings {
   zoom: number;
