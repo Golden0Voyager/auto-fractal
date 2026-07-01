@@ -224,7 +224,7 @@ describe('buildAnimationRequest', () => {
       outputRecipe: sampleParams.outputRecipe,
       preview: sampleParams.preview,
       color: sampleParams.color,
-      lSystemPreview: { triggerMode: 'manual' },
+      lSystemPreview: { triggerMode: 'manual', precision: 'medium' },
     };
 
     const lsystemTimeline: Timeline = {

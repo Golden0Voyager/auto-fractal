@@ -263,7 +263,7 @@ export function getDefaultParams(
       outputRecipe: { ...DEFAULT_PARAMS.outputRecipe, width: 1920, height: 1080 },
       color: { ...DEFAULT_PARAMS.color, palette: 'viridis' },
       preview: { ...DEFAULT_PARAMS.preview },
-      lSystemPreview: { triggerMode: 'release' },
+      lSystemPreview: { triggerMode: 'release', precision: 'medium' },
     } as LSystemSpecific;
   }
   if (family === 'dejong') {

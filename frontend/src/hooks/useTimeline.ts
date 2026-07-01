@@ -97,12 +97,44 @@ export function useTimeline(initialTimeline?: Timeline) {
     }));
   }, []);
 
+  const [selectedKeyframeIndex, setSelectedKeyframeIndex] = useState<number | null>(null);
+
+  const selectKeyframe = useCallback((index: number | null) => {
+    setSelectedKeyframeIndex(index);
+  }, []);
+
+  const updateKeyframeTime = useCallback((index: number, time: number) => {
+    setTimeline((prev) => {
+      const updated = prev.keyframes.map((k, i) =>
+        i === index ? { ...k, time: Math.max(0, Math.min(prev.duration, time)) } : k
+      );
+      return { ...prev, keyframes: sortByTime(updated) };
+    });
+  }, []);
+
+  const duplicateKeyframe = useCallback((index: number, time: number) => {
+    setTimeline((prev) => {
+      const source = prev.keyframes[index];
+      if (!source) return prev;
+      const clone: Keyframe = {
+        time: Math.max(0, Math.min(prev.duration, time)),
+        params: structuredClone(source.params),
+        easing: source.easing,
+      };
+      return { ...prev, keyframes: sortByTime([...prev.keyframes, clone]) };
+    });
+  }, []);
+
   const setTimelineData = useCallback((newTimeline: Timeline) => {
     setTimeline(newTimeline);
   }, []);
 
   return {
     timeline,
+    selectedKeyframeIndex,
+    selectKeyframe,
+    updateKeyframeTime,
+    duplicateKeyframe,
     addKeyframe,
     deleteKeyframe,
     updateKeyframe,

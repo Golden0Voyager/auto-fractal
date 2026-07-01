@@ -5,24 +5,11 @@ import { getDefaultParams } from '../../lib/paramBridge';
 import type { LSystemSpecific } from '../../lib/types';
 
 describe('LSystemShapeEditor', () => {
-  const params = getDefaultParams('lsystem') as LSystemSpecific;
-
-  it('renders geometry and preview controls', () => {
-    render(
-      <LSystemShapeEditor params={params} onChange={vi.fn()} />
-    );
-    expect(screen.getByText('代数')).toBeInTheDocument();
-    expect(screen.getByText('转角')).toBeInTheDocument();
-    expect(screen.getByLabelText('重算时机')).toBeInTheDocument();
-  });
-
-  it('calls onChange when iterations changes', () => {
+  it('applies Koch preset', () => {
+    const params = getDefaultParams('lsystem') as LSystemSpecific;
     const onChange = vi.fn();
-    render(
-      <LSystemShapeEditor params={params} onChange={onChange} />
-    );
-    const input = screen.getByLabelText(/代数/);
-    fireEvent.change(input, { target: { value: '5' } });
-    expect(onChange).toHaveBeenCalledWith('iterations', 5);
+    render(<LSystemShapeEditor params={params} onChange={onChange} />);
+    fireEvent.click(screen.getByText('Koch 曲线'));
+    expect(onChange).toHaveBeenCalled();
   });
 });

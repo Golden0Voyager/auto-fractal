@@ -213,7 +213,7 @@ describe('L-System interpolation', () => {
     },
     color: { palette: 'viridis', background: [0, 0, 0], foreground: [1, 1, 1], blendMode: 'normal' },
     preview: { density: 5.0, chaos: 0.5, quality: 'balanced' },
-    lSystemPreview: { triggerMode: 'release' },
+    lSystemPreview: { triggerMode: 'release', precision: 'medium' },
   };
 
   const LSYS_TIMELINE: Timeline = {

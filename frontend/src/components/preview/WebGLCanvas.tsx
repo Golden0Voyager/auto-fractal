@@ -37,7 +37,7 @@ import {
 } from '../../lib/webgl/accumulation';
 import { createProgram, getUniformLocation } from '../../lib/webgl/renderer';
 import { createLSystemRenderer, type LSystemRenderer } from '../../lib/webgl/lsystemRenderer';
-import { runLSystemAsync, type LSystemPreviewQuality } from '../../lib/lsystemTurtle';
+import { type Segment } from '../../lib/lsystemTurtle';
 import {
   FRAME_TIME_THRESHOLD_MS,
   FRAME_WINDOW_SIZE,
@@ -54,13 +54,13 @@ import {
   type IFSSpecific,
   type LSystemSpecific,
   type RenderSettings,
-  type PreviewQuality,
 } from '../../lib/types';
 
 interface WebGLCanvasProps {
   params: CliffordParams;
   className?: string;
   isInteractingRef?: RefObject<boolean>;
+  lSystemSegments?: Segment[];
 }
 
 const PALETTE_INDEX: Record<CliffordParams['color']['palette'], number> = {
@@ -85,11 +85,6 @@ const SPLAT_MODE_INDEX: Record<RenderSettings['splatMode'], number> = {
   binning: 1,
 };
 
-const LSYSTEM_QUALITY_MAP: Record<PreviewQuality, LSystemPreviewQuality> = {
-  draft: 'low',
-  balanced: 'medium',
-  refined: 'high',
-};
 
 // IFS 着色器的变换 uniform 名称（最多 6 个变换，每个 a..f + p）。
 const IFS_UNIFORM_KEYS: string[] = (() => {
@@ -151,7 +146,7 @@ function lsystemStructuralSignature(p: LSystemSpecific): string {
 // stays responsive on large monitors.
 const MAX_PREVIEW_PIXELS = 1024;
 
-export function WebGLCanvas({ params, className, isInteractingRef }: WebGLCanvasProps) {
+export function WebGLCanvas({ params, className, isInteractingRef, lSystemSegments }: WebGLCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const glRef = useRef<WebGL2RenderingContext | null>(null);
   const accumulationProgramsRef = useRef<Record<string, WebGLProgram> | null>(null);
@@ -164,12 +159,14 @@ export function WebGLCanvas({ params, className, isInteractingRef }: WebGLCanvas
   const fboRef = useRef<{ texture: WebGLTexture; framebuffer: WebGLFramebuffer } | null>(null);
   const animationRef = useRef<number | null>(null);
   const paramsRef = useRef(params);
+  const lSystemSegmentsRef = useRef(lSystemSegments);
+  useEffect(() => {
+    lSystemSegmentsRef.current = lSystemSegments;
+  }, [lSystemSegments]);
   const frameRef = useRef(0);
   const sampleCountRef = useRef(0);
   const sizeRef = useRef({ width: 0, height: 0 });
   const lsystemRendererRef = useRef<LSystemRenderer | null>(null);
-  const lsystemSigRef = useRef<string>('');
-  const lsystemPendingRef = useRef(false);
   const frameSamplesRef = useRef<number[]>([]);
   const performanceBudgetRef = useRef<PerformanceBudget>('normal');
   const targetSamplesRef = useRef<number>(1);
@@ -346,44 +343,15 @@ export function WebGLCanvas({ params, className, isInteractingRef }: WebGLCanvas
         gl.drawArrays(gl.TRIANGLES, 0, quad.count);
       };
 
-      // L-System：独立的线段管线，不经过累积/显示。线段在结构签名变化时重算。
-      const drawLSystem = (glCtx: WebGL2RenderingContext, p: LSystemSpecific, quality: PreviewQuality) => {
+      // L-System：独立的线段管线，不经过累积/显示。线段由 useLSystemPreview hook 提供。
+      const drawLSystem = (glCtx: WebGL2RenderingContext, p: LSystemSpecific) => {
         if (!lsystemRendererRef.current) {
           lsystemRendererRef.current = createLSystemRenderer(glCtx);
         }
         const lr = lsystemRendererRef.current;
         lr.resize(sizeRef.current.width, sizeRef.current.height);
-
-        const sig = lsystemStructuralSignature(p);
-        if (sig !== lsystemSigRef.current) {
-          lsystemSigRef.current = sig;
-          if (!lsystemPendingRef.current) {
-            lsystemPendingRef.current = true;
-            runLSystemAsync(
-              {
-                axiom: p.axiom,
-                rules: p.rules,
-                iterations: p.iterations,
-                angle: p.angle,
-                stepLength: p.stepLength,
-                startingAngle: p.startingAngle,
-                drawSymbols: p.drawSymbols,
-                pushPopSymbols: p.pushPopSymbols,
-                turnSymbols: p.turnSymbols,
-              },
-              LSYSTEM_QUALITY_MAP[quality] ?? 'medium',
-            ).then((segments) => {
-                if (lsystemRendererRef.current) {
-                  lsystemRendererRef.current.setSegments(segments);
-                }
-              }).catch((err) => {
-                console.warn('L-System worker failed, keeping previous segments:', err);
-              }).finally(() => {
-                lsystemPendingRef.current = false;
-              });
-            }
-          }
-
+        const segments = lSystemSegmentsRef.current ?? [];
+        lr.setSegments(segments);
         lr.setStyle(p.color.foreground, p.color.background, BLEND_MODE_INDEX[p.color.blendMode]);
         lr.setView(p.render.zoom, [p.render.offsetX, p.render.offsetY]);
 
@@ -427,7 +395,7 @@ export function WebGLCanvas({ params, className, isInteractingRef }: WebGLCanvas
         lastInteractingRef.current = isInteracting;
 
         if (isLSystemParams(p)) {
-          drawLSystem(gl, p, effectiveQuality);
+          drawLSystem(gl, p);
           animationRef.current = requestAnimationFrame(render);
           return;
         }
@@ -552,7 +520,6 @@ export function WebGLCanvas({ params, className, isInteractingRef }: WebGLCanvas
         if (lsystemRendererRef.current) {
           lsystemRendererRef.current.free();
           lsystemRendererRef.current = null;
-          lsystemSigRef.current = '';
         }
       };
     } catch (err) {
@@ -693,35 +660,8 @@ export function WebGLCanvas({ params, className, isInteractingRef }: WebGLCanvas
           }
           const lr = lsystemRendererRef.current;
           lr.resize(canvas.width, canvas.height);
-          const sig = lsystemStructuralSignature(p);
-          if (sig !== lsystemSigRef.current) {
-            lsystemSigRef.current = sig;
-            if (!lsystemPendingRef.current) {
-              lsystemPendingRef.current = true;
-              runLSystemAsync(
-                {
-                  axiom: p.axiom,
-                  rules: p.rules,
-                  iterations: p.iterations,
-                  angle: p.angle,
-                  stepLength: p.stepLength,
-                  startingAngle: p.startingAngle,
-                  drawSymbols: p.drawSymbols,
-                  pushPopSymbols: p.pushPopSymbols,
-                  turnSymbols: p.turnSymbols,
-                },
-                LSYSTEM_QUALITY_MAP[effectiveQuality] ?? 'medium',
-              ).then((segments) => {
-                if (lsystemRendererRef.current) {
-                  lsystemRendererRef.current.setSegments(segments);
-                }
-                lsystemPendingRef.current = false;
-              }).catch((err) => {
-                console.warn('L-System worker failed, keeping previous segments:', err);
-                lsystemPendingRef.current = false;
-              });
-            }
-          }
+          const segments = lSystemSegmentsRef.current ?? [];
+          lr.setSegments(segments);
           lr.setStyle(p.color.foreground, p.color.background, BLEND_MODE_INDEX[p.color.blendMode]);
           lr.setView(p.render.zoom, [p.render.offsetX, p.render.offsetY]);
           gl.bindFramebuffer(gl.FRAMEBUFFER, null);

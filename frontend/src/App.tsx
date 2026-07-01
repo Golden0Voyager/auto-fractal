@@ -8,9 +8,11 @@ import { useAnimationExport } from './hooks/useAnimationExport';
 import { useAnimationPlayback } from './hooks/useAnimationPlayback';
 import { useTimeline } from './hooks/useTimeline';
 import { saveAnimationPreset } from './lib/api';
-import { DEFAULT_PARAMS } from './lib/paramBridge';
+import { DEFAULT_PARAMS, setParamValue } from './lib/paramBridge';
 import type { BackendAnimationRequest, CliffordParams } from './lib/types';
+import { isLSystemParams } from './lib/types';
 import { useTheme } from './hooks/useTheme';
+import { useLSystemPreview } from './hooks/useLSystemPreview';
 import './App.css';
 
 function App() {
@@ -21,14 +23,18 @@ function App() {
 
   const isInteractingRef = useRef(false);
   const interactionTimerRef = useRef<ReturnType<typeof window.setTimeout> | null>(null);
+  const isScrubbingRef = useRef(false);
+  const [interactionTick, setInteractionTick] = useState(0);
 
   const markInteracting = useCallback(() => {
     isInteractingRef.current = true;
+    setInteractionTick((t) => t + 1);
     if (interactionTimerRef.current) {
       window.clearTimeout(interactionTimerRef.current);
     }
     interactionTimerRef.current = window.setTimeout(() => {
       isInteractingRef.current = false;
+      setInteractionTick((t) => t + 1);
     }, 300);
   }, []);
 
@@ -40,14 +46,37 @@ function App() {
     };
   }, []);
 
-  const { timeline, addKeyframe, deleteKeyframe, updateKeyframe, updateDuration, updateFps, setTimelineData } =
-    useTimeline();
-  const { isPlaying, currentTime, play, pause, stop, seek } = useAnimationPlayback(
+  const {
     timeline,
-    params,
-    setParams
-  );
+    addKeyframe,
+    deleteKeyframe,
+    updateKeyframe,
+    updateDuration,
+    updateFps,
+    setTimelineData,
+    selectedKeyframeIndex,
+    selectKeyframe,
+    updateKeyframeTime,
+    duplicateKeyframe,
+  } = useTimeline();
+  const { isPlaying, currentTime, play, pause, stop, seek } = useAnimationPlayback({
+    timeline,
+    baseParams: params,
+    onParamsChange: setParams,
+    isScrubbingRef,
+  });
   const { job: animationJob, submitAnimation, downloadUrl, framesUrl } = useAnimationExport();
+
+  const lSystemParams = isLSystemParams(params) ? params : null;
+  const { segments: lSystemSegments, recalculate: recalculateLSystem } = useLSystemPreview({
+    params: lSystemParams,
+    isInteractingRef,
+    interactionTick,
+  });
+
+  const updateParam = (path: string, value: unknown) => {
+    setParams((prev) => setParamValue(prev, path, value));
+  };
 
   const handleExportAnimation = (request: BackendAnimationRequest) => {
     submitAnimation(request);
@@ -64,7 +93,7 @@ function App() {
   if (isFullscreen) {
     return (
       <div className="fullscreen-mode">
-        <WebGLCanvas params={params} isInteractingRef={isInteractingRef} />
+        <WebGLCanvas params={params} isInteractingRef={isInteractingRef} lSystemSegments={lSystemSegments} />
         <button
           type="button"
           className="fullscreen-toggle"
@@ -103,24 +132,30 @@ function App() {
       </header>
 
       <main className="app-main">
-        <LeftPanel params={params} onChange={setParams} onInteractionStart={markInteracting} />
-        <CenterPanel params={params} isInteractingRef={isInteractingRef} />
+        <LeftPanel params={params} onChange={setParams} onInteractionStart={markInteracting} onRecalculateLSystem={recalculateLSystem} />
+        <CenterPanel params={params} isInteractingRef={isInteractingRef} lSystemSegments={lSystemSegments} />
         {animationMode ? (
           <AnimationPanel
             params={params}
             timeline={timeline}
             currentTime={currentTime}
             isPlaying={isPlaying}
+            selectedKeyframeIndex={selectedKeyframeIndex}
             onPlay={play}
             onPause={pause}
             onStop={stop}
             onSeek={seek}
             onAddKeyframe={(time) => addKeyframe(time, params)}
             onDeleteKeyframe={deleteKeyframe}
+            onSelectKeyframe={selectKeyframe}
             onUpdateKeyframeEasing={(index, easing) => updateKeyframe(index, { easing })}
+            onUpdateKeyframeTime={updateKeyframeTime}
+            onUpdateKeyframeParams={(index, kp) => updateKeyframe(index, { params: kp })}
+            onDuplicateKeyframe={duplicateKeyframe}
             onUpdateDuration={updateDuration}
             onUpdateFps={updateFps}
             onTimelineChange={setTimelineData}
+            onParamChange={updateParam}
             exportJob={animationJob}
             onExport={handleExportAnimation}
             downloadUrl={downloadUrl}
