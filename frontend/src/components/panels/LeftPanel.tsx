@@ -15,6 +15,7 @@ interface LeftPanelProps {
   params: CliffordParams;
   onChange: (params: CliffordParams) => void;
   onInteractionStart?: () => void;
+  onRecalculateLSystem?: () => void;
 }
 
 const SECTIONS_KEY = 'auto_fractal:left_panel_sections';
@@ -26,7 +27,7 @@ const DEFAULT_SECTIONS = {
   gene: false,
 };
 
-export function LeftPanel({ params, onChange, onInteractionStart }: LeftPanelProps) {
+export function LeftPanel({ params, onChange, onInteractionStart, onRecalculateLSystem }: LeftPanelProps) {
   const paramsRef = useRef(params);
   const { sections, toggleSection } = usePanelSections(SECTIONS_KEY, DEFAULT_SECTIONS);
   const {
@@ -116,7 +117,7 @@ export function LeftPanel({ params, onChange, onInteractionStart }: LeftPanelPro
         expanded={sections.shape}
         onToggle={() => toggleSection('shape')}
       >
-        <ShapeParamsPanel params={params} onChange={updateParam} />
+        <ShapeParamsPanel params={params} onChange={updateParam} onRecalculateLSystem={onRecalculateLSystem} />
       </CollapsibleSection>
 
       <CollapsibleSection

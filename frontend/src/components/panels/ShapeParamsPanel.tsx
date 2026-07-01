@@ -11,9 +11,10 @@ import {
 interface ShapeParamsPanelProps {
   params: CliffordParams;
   onChange: (path: string, value: unknown) => void;
+  onRecalculateLSystem?: () => void;
 }
 
-export function ShapeParamsPanel({ params, onChange }: ShapeParamsPanelProps) {
+export function ShapeParamsPanel({ params, onChange, onRecalculateLSystem }: ShapeParamsPanelProps) {
   if (isAttractorParams(params)) {
     return <AttractorShapeEditor params={params} onChange={onChange} />;
   }
@@ -21,7 +22,7 @@ export function ShapeParamsPanel({ params, onChange }: ShapeParamsPanelProps) {
     return <IFSShapeEditor params={params} onChange={onChange} />;
   }
   if (isLSystemParams(params)) {
-    return <LSystemShapeEditor params={params} onChange={onChange} />;
+    return <LSystemShapeEditor params={params} onChange={onChange} onRecalculate={onRecalculateLSystem} />;
   }
   return null;
 }
