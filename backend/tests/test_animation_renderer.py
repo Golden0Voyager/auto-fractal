@@ -145,7 +145,8 @@ def test_render_animation_frames_calls_progress(tmp_path: Path, monkeypatch: pyt
                 ),
             ],
         ),
-        render=RenderSettings(iterations=1_000, width=64, height=64),
+        render=RenderSettings(),
+        output_recipe=OutputRecipe(iterations=1_000, width=64, height=64),
         color=AnimationColorSettings(),
     )
 
