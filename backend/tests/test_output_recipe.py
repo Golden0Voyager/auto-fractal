@@ -97,3 +97,19 @@ def test_legacy_render_fields_migrated_to_output_recipe(
     assert instance.output_recipe.width == 3840
     assert instance.output_recipe.height == 2160
     assert instance.output_recipe.format == "png"
+
+
+def test_legacy_ifs_top_level_iterations_preserved() -> None:
+    """Old IFS payload with only a top-level iterations field keeps its value."""
+    payload = {
+        "family": "ifs",
+        "version": "1.0.0",
+        "iterations": 25_000_000,
+        "transforms": [
+            {"a": 0.5, "b": 0, "c": 0, "d": 0.5, "e": 0, "f": 0, "prob": 1.0}
+        ],
+        "render": {"zoom": 1.0},
+        "color": {"palette": "inferno"},
+    }
+    params = IFSParams.model_validate(payload)
+    assert params.output_recipe.iterations == 25_000_000
