@@ -260,15 +260,15 @@ export interface BackendKeyframeRender {
   exposure: number;
 }
 
-/** Backend payload counterpart of {@link KeyframeParams}. */
+/** Backend payload counterpart of {@link KeyframeParams} (snake_case fields). */
 export interface BackendKeyframeParams {
   equations: AttractorEquations;
   render: BackendKeyframeRender;
   color: Pick<ColorSettings, 'background' | 'foreground'>;
-  ifsTransforms?: IFSTransform[];
-  lsystemAngle?: number;
-  lsystemStepLength?: number;
-  lsystemRules?: LSystemRule[];
+  ifs_transforms?: IFSTransform[];
+  lsystem_angle?: number;
+  lsystem_step_length?: number;
+  lsystem_rules?: LSystemRule[];
 }
 
 /** Backend payload counterpart of {@link Keyframe}. */
