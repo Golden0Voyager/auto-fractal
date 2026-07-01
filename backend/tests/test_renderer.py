@@ -9,10 +9,8 @@ def test_render_params_returns_normalized_array() -> None:
     """render_params returns a float32 array in [0, 1]."""
     params = CliffordParams(
         equations={"a": -1.4, "b": 1.6, "c": 1.0, "d": 0.7},
+        output_recipe={"iterations": 5_000, "width": 64, "height": 64},
         render={
-            "iterations": 5_000,
-            "width": 64,
-            "height": 64,
             "zoom": 1.0,
             "offset_x": 0.0,
             "offset_y": 0.0,
@@ -33,10 +31,8 @@ def test_render_params_gaussian_splat_mode() -> None:
     """Gaussian splat mode returns a valid normalized image."""
     params = CliffordParams(
         equations={"a": -1.4, "b": 1.6, "c": 1.0, "d": 0.7},
+        output_recipe={"iterations": 5_000, "width": 64, "height": 64},
         render={
-            "iterations": 5_000,
-            "width": 64,
-            "height": 64,
             "zoom": 1.0,
             "offset_x": 0.0,
             "offset_y": 0.0,
@@ -58,10 +54,8 @@ def test_render_params_binning_splat_mode() -> None:
     """Binning splat mode returns a valid normalized image."""
     params = CliffordParams(
         equations={"a": -1.4, "b": 1.6, "c": 1.0, "d": 0.7},
+        output_recipe={"iterations": 5_000, "width": 64, "height": 64},
         render={
-            "iterations": 5_000,
-            "width": 64,
-            "height": 64,
             "zoom": 1.0,
             "offset_x": 0.0,
             "offset_y": 0.0,
