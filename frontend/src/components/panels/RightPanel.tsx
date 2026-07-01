@@ -170,7 +170,7 @@ export function RightPanel({ params, onChange }: RightPanelProps) {
             id="output-dpi"
             type="number"
             min={72}
-            max={2400}
+            max={600}
             step={1}
             value={params.outputRecipe.dpi}
             onChange={(event) =>
