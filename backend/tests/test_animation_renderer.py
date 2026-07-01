@@ -13,6 +13,7 @@ from models.schemas import (
     KeyframeEquations,
     KeyframeParams,
     KeyframeRender,
+    OutputRecipe,
     RenderSettings,
     Timeline,
 )
@@ -95,13 +96,14 @@ def test_build_frame_params() -> None:
                 ),
             ],
         ),
-        render=RenderSettings(iterations=1_000, width=64, height=64),
+        render=RenderSettings(),
+        output_recipe=OutputRecipe(iterations=1_000, width=64, height=64),
         color=AnimationColorSettings(),
     )
     params = _build_frame_params(animation, 0.5)
     assert params.family == "clifford"
     assert params.render.zoom == pytest.approx(1.5, abs=1e-6)
-    assert params.render.iterations == 1_000
+    assert params.output_recipe.iterations == 1_000
 
 
 def test_get_animation_frames_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
