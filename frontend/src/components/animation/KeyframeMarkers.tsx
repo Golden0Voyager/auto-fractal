@@ -33,7 +33,7 @@ export function KeyframeMarkers({ keyframes, duration, onMove, onDragStart, onDr
   );
 
   return (
-    <div className="timeline-keyframe-markers" onMouseMove={handleMouseMove} onMouseUp={handleMouseUp} onMouseLeave={handleMouseUp}>
+    <div className="timeline-keyframe-markers" style={{ position: 'absolute', inset: 0 }} onMouseMove={handleMouseMove} onMouseUp={handleMouseUp} onMouseLeave={handleMouseUp}>
       {keyframes.map((kf, index) => (
         <div
           key={index}
