@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildAnimationRequest } from './api';
-import type { CliffordParams, Timeline } from './types';
+import type { BackendAnimationRequest, CliffordParams, Timeline } from './types';
 
 describe('buildAnimationRequest', () => {
   const sampleParams: CliffordParams = {
@@ -70,30 +70,27 @@ describe('buildAnimationRequest', () => {
   };
 
   it('carries outputRecipe fields into output_recipe on the backend payload', () => {
-    const request = buildAnimationRequest(sampleParams, timeline);
-    const payload = request as unknown as Record<string, unknown>;
-    const outputRecipe = payload['output_recipe'] as Record<string, unknown>;
+    const request: BackendAnimationRequest = buildAnimationRequest(sampleParams, timeline);
 
-    expect(outputRecipe).toBeDefined();
-    expect(outputRecipe['iterations']).toBe(20_000_000);
-    expect(outputRecipe['width']).toBe(2048);
-    expect(outputRecipe['height']).toBe(1080);
-    expect(outputRecipe['dpi']).toBe(300);
-    expect(outputRecipe['format']).toBe('png');
-    expect(outputRecipe['color_space']).toBe('DisplayP3');
+    expect(request.output_recipe).toBeDefined();
+    expect(request.output_recipe.iterations).toBe(20_000_000);
+    expect(request.output_recipe.width).toBe(2048);
+    expect(request.output_recipe.height).toBe(1080);
+    expect(request.output_recipe.dpi).toBe(300);
+    expect(request.output_recipe.format).toBe('png');
+    expect(request.output_recipe.color_space).toBe('DisplayP3');
   });
 
   it('maps render to view-only snake_case fields', () => {
-    const request = buildAnimationRequest(sampleParams, timeline);
-    const payload = request as unknown as Record<string, unknown>;
-    const render = payload['render'] as Record<string, unknown>;
+    const request: BackendAnimationRequest = buildAnimationRequest(sampleParams, timeline);
+    const { render } = request;
 
-    expect(render['zoom']).toBe(2.5);
-    expect(render['offset_x']).toBe(0.5);
-    expect(render['offset_y']).toBe(-0.3);
-    expect(render['gamma']).toBe(1.0);
-    expect(render['exposure']).toBe(1.0);
-    expect(render['splat_mode']).toBe('gaussian');
+    expect(render.zoom).toBe(2.5);
+    expect(render.offset_x).toBe(0.5);
+    expect(render.offset_y).toBe(-0.3);
+    expect(render.gamma).toBe(1.0);
+    expect(render.exposure).toBe(1.0);
+    expect(render.splat_mode).toBe('gaussian');
 
     expect(render).not.toHaveProperty('width');
     expect(render).not.toHaveProperty('height');
@@ -103,29 +100,25 @@ describe('buildAnimationRequest', () => {
   });
 
   it('maps blendMode to blend_mode in color settings', () => {
-    const request = buildAnimationRequest(sampleParams, timeline);
-    const payload = request as unknown as Record<string, unknown>;
-    const color = payload['color'] as Record<string, unknown>;
+    const request: BackendAnimationRequest = buildAnimationRequest(sampleParams, timeline);
 
-    expect(color['palette']).toBe('inferno');
-    expect(color['blend_mode']).toBe('screen');
-    expect(color).not.toHaveProperty('blendMode');
+    expect(request.color.palette).toBe('inferno');
+    expect(request.color.blend_mode).toBe('screen');
+    expect(request.color).not.toHaveProperty('blendMode');
   });
 
   it('preserves family, version and timeline', () => {
-    const request = buildAnimationRequest(sampleParams, timeline);
-    const payload = request as unknown as Record<string, unknown>;
+    const request: BackendAnimationRequest = buildAnimationRequest(sampleParams, timeline);
 
-    expect(payload['family']).toBe('clifford');
-    expect(payload['version']).toBe('1.0.0');
-    expect(payload['timeline']).toBe(timeline);
+    expect(request.family).toBe('clifford');
+    expect(request.version).toBe('1.0.0');
+    expect(request.timeline).toBe(timeline);
   });
 
   it('omits preview and equations from the animation payload', () => {
-    const request = buildAnimationRequest(sampleParams, timeline);
-    const payload = request as unknown as Record<string, unknown>;
+    const request: BackendAnimationRequest = buildAnimationRequest(sampleParams, timeline);
 
-    expect(payload).not.toHaveProperty('preview');
-    expect(payload).not.toHaveProperty('equations');
+    expect(request).not.toHaveProperty('preview');
+    expect(request).not.toHaveProperty('equations');
   });
 });
