@@ -224,6 +224,43 @@ export interface AnimationRequest {
   color: Pick<ColorSettings, 'palette' | 'blendMode'>;
 }
 
+/** Backend payload for /api/v1/animation/render (snake_case fields). */
+export interface BackendRenderSettings {
+  zoom: number;
+  offset_x: number;
+  offset_y: number;
+  gamma: number;
+  exposure: number;
+  /** L-System render does not include splat_mode. */
+  splat_mode?: RenderSettings['splatMode'];
+}
+
+/** Backend payload counterpart of {@link OutputRecipe}. */
+export interface BackendOutputRecipe {
+  iterations: number;
+  width: number;
+  height: number;
+  dpi: number;
+  format: OutputRecipe['format'];
+  color_space: OutputRecipe['colorSpace'];
+}
+
+/** Backend payload counterpart of color settings sent to the animation endpoint. */
+export interface BackendColorSettings {
+  palette: ColorSettings['palette'];
+  blend_mode: BlendMode;
+}
+
+/** Backend payload for /api/v1/animation/render (snake_case fields). */
+export interface BackendAnimationRequest {
+  family: CliffordParams['family'];
+  version: '1.0.0';
+  timeline: Timeline;
+  render: BackendRenderSettings;
+  output_recipe: BackendOutputRecipe;
+  color: BackendColorSettings;
+}
+
 export interface SensoryMapping {
   name: string;
   label: string;
