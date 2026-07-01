@@ -11,6 +11,7 @@ from models.schemas import (
     Keyframe,
     KeyframeColor,
     KeyframeEquations,
+    KeyframeIFSTransform,
     KeyframeParams,
     KeyframeRender,
     OutputRecipe,
@@ -104,6 +105,51 @@ def test_build_frame_params() -> None:
     assert params.family == "clifford"
     assert params.render.zoom == pytest.approx(1.5, abs=1e-6)
     assert params.output_recipe.iterations == 1_000
+
+
+def test_build_frame_params_ifs_iterations_fixed() -> None:
+    """IFS frames must use a fixed transform-application count of 1,000,000."""
+    animation = AnimationRequest(
+        family="ifs",
+        timeline=Timeline(
+            duration=1.0,
+            fps=10,
+            keyframes=[
+                Keyframe(
+                    time=0.0,
+                    params=KeyframeParams(
+                        render=KeyframeRender(zoom=1.0),
+                        color=KeyframeColor(),
+                        ifs_transforms=[
+                            KeyframeIFSTransform(
+                                a=0.5, b=0.0, c=0.0, d=0.5, e=0.0, f=0.0, prob=1.0
+                            ),
+                        ],
+                    ),
+                    easing=EasingType.linear,
+                ),
+                Keyframe(
+                    time=1.0,
+                    params=KeyframeParams(
+                        render=KeyframeRender(zoom=2.0),
+                        color=KeyframeColor(),
+                        ifs_transforms=[
+                            KeyframeIFSTransform(
+                                a=0.5, b=0.0, c=0.0, d=0.5, e=0.0, f=0.0, prob=1.0
+                            ),
+                        ],
+                    ),
+                    easing=EasingType.linear,
+                ),
+            ],
+        ),
+        render=RenderSettings(),
+        output_recipe=OutputRecipe(iterations=1_000, width=64, height=64),
+        color=AnimationColorSettings(),
+    )
+    params = _build_frame_params(animation, 0.5)
+    assert params.family == "ifs"
+    assert params.iterations == 1_000_000
 
 
 def test_get_animation_frames_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
