@@ -6,16 +6,21 @@ export interface AttractorEquations {
 }
 
 export interface RenderSettings {
-  iterations: number;
-  width: number;
-  height: number;
   zoom: number;
   offsetX: number;
   offsetY: number;
   gamma: number;
   exposure: number;
-  format: 'tiff' | 'png';
   splatMode: 'gaussian' | 'binning';
+}
+
+export interface OutputRecipe {
+  iterations: number;
+  width: number;
+  height: number;
+  dpi: number;
+  format: 'tiff' | 'png';
+  colorSpace: 'sRGB' | 'AdobeRGB' | 'DisplayP3';
 }
 
 export interface PreviewSettings {
@@ -48,6 +53,7 @@ export interface BaseParams {
   version: '1.0.0';
   equations: AttractorEquations;
   render: RenderSettings;
+  outputRecipe: OutputRecipe;
   preview: PreviewSettings;
   color: ColorSettings;
 }
@@ -96,6 +102,7 @@ export interface IFSSpecific {
   initialY?: number;
   colorByTransform?: boolean;
   render: RenderSettings;
+  outputRecipe: OutputRecipe;
   preview: PreviewSettings;
   color: ColorSettings;
 }
@@ -118,6 +125,7 @@ export interface LSystemSpecific {
   pushPopSymbols: string;
   turnSymbols: { left: string; right: string };
   render: Omit<RenderSettings, 'splatMode' | 'iterations'> & { iterations?: never };
+  outputRecipe: OutputRecipe;
   color: ColorSettings;
   preview: PreviewSettings;
   /** 前端独有：预览触发模式，不参与后端序列化 */
