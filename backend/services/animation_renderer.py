@@ -246,7 +246,10 @@ def _build_frame_params(
             transforms=transform_models if transform_models else [
                 IFSTransform(a=0.5, b=0, c=0, d=0.5, e=0, f=0, prob=1.0),
             ],
-            iterations=animation.output_recipe.iterations,
+            # output_recipe.iterations controls output quality/sample count for
+            # attractors; for IFS it is the transform-application count, which is
+            # a separate concept. Keep a fixed large default to preserve semantics.
+            iterations=1_000_000,
             render=render_dict,
             output_recipe=output_recipe_dict,
             color=color_dict,
