@@ -70,7 +70,7 @@ def render_params(
 
     Returns:
         2D float32 array in the range [0, 1] with shape
-        (render.height, render.width).
+        (output_recipe.height, output_recipe.width).
     """
     # L-System returns RGB directly — handle before the density-histogram path.
     if params.family == "lsystem":
@@ -117,7 +117,7 @@ def render_params(
             transforms=[t.model_dump() for t in params.transforms],
             width=params.output_recipe.width,
             height=params.output_recipe.height,
-            iterations=params.output_recipe.iterations,
+            iterations=params.iterations,
             zoom=params.render.zoom,
             offset_x=params.render.offset_x,
             offset_y=params.render.offset_y,
