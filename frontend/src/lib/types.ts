@@ -220,6 +220,7 @@ export interface AnimationRequest {
   version: '1.0.0';
   timeline: Timeline;
   render: RenderSettings;
+  outputRecipe: OutputRecipe;
   color: Pick<ColorSettings, 'palette' | 'blendMode'>;
 }
 
