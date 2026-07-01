@@ -8,7 +8,7 @@ import { useAnimationExport } from './hooks/useAnimationExport';
 import { useAnimationPlayback } from './hooks/useAnimationPlayback';
 import { useTimeline } from './hooks/useTimeline';
 import { saveAnimationPreset } from './lib/api';
-import { DEFAULT_PARAMS } from './lib/paramBridge';
+import { DEFAULT_PARAMS, setParamValue } from './lib/paramBridge';
 import type { BackendAnimationRequest, CliffordParams } from './lib/types';
 import { useTheme } from './hooks/useTheme';
 import './App.css';
@@ -40,14 +40,29 @@ function App() {
     };
   }, []);
 
-  const { timeline, addKeyframe, deleteKeyframe, updateKeyframe, updateDuration, updateFps, setTimelineData } =
-    useTimeline();
+  const {
+    timeline,
+    addKeyframe,
+    deleteKeyframe,
+    updateKeyframe,
+    updateDuration,
+    updateFps,
+    setTimelineData,
+    selectedKeyframeIndex,
+    selectKeyframe,
+    updateKeyframeTime,
+    duplicateKeyframe,
+  } = useTimeline();
   const { isPlaying, currentTime, play, pause, stop, seek } = useAnimationPlayback(
     timeline,
     params,
     setParams
   );
   const { job: animationJob, submitAnimation, downloadUrl, framesUrl } = useAnimationExport();
+
+  const updateParam = (path: string, value: unknown) => {
+    setParams((prev) => setParamValue(prev, path, value));
+  };
 
   const handleExportAnimation = (request: BackendAnimationRequest) => {
     submitAnimation(request);
@@ -111,16 +126,22 @@ function App() {
             timeline={timeline}
             currentTime={currentTime}
             isPlaying={isPlaying}
+            selectedKeyframeIndex={selectedKeyframeIndex}
             onPlay={play}
             onPause={pause}
             onStop={stop}
             onSeek={seek}
             onAddKeyframe={(time) => addKeyframe(time, params)}
             onDeleteKeyframe={deleteKeyframe}
+            onSelectKeyframe={selectKeyframe}
             onUpdateKeyframeEasing={(index, easing) => updateKeyframe(index, { easing })}
+            onUpdateKeyframeTime={updateKeyframeTime}
+            onUpdateKeyframeParams={(index, kp) => updateKeyframe(index, { params: kp })}
+            onDuplicateKeyframe={duplicateKeyframe}
             onUpdateDuration={updateDuration}
             onUpdateFps={updateFps}
             onTimelineChange={setTimelineData}
+            onParamChange={updateParam}
             exportJob={animationJob}
             onExport={handleExportAnimation}
             downloadUrl={downloadUrl}

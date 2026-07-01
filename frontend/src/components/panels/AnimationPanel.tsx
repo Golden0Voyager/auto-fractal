@@ -1,14 +1,13 @@
 import { useState } from 'react';
-import type {
-  BackendAnimationRequest,
-  CliffordParams,
-  EasingType,
-  Timeline,
-} from '../../lib/types';
+import type { BackendAnimationRequest, CliffordParams, EasingType, KeyframeParams, Timeline } from '../../lib/types';
 import { buildAnimationRequest } from '../../lib/api';
 import { KeyframeList } from '../animation/KeyframeList';
 import { TimelineScrubber } from '../animation/TimelineScrubber';
 import { AgentDraftSection } from '../animation/AgentDraftSection';
+import { AnimationToolbar } from '../animation/AnimationToolbar';
+import { KeyframeInspector } from '../animation/KeyframeInspector';
+import { AnimationOutputStrip } from '../animation/AnimationOutputStrip';
+import { CollapsibleSection } from '../ui/CollapsibleSection';
 
 interface AnimationJobStatus {
   jobId: string | null;
@@ -24,16 +23,23 @@ interface AnimationPanelProps {
   timeline: Timeline;
   currentTime: number;
   isPlaying: boolean;
+  selectedKeyframeIndex: number | null;
+  isScrubbingRef?: React.RefObject<boolean>;
   onPlay: () => void;
   onPause: () => void;
   onStop: () => void;
   onSeek: (time: number) => void;
   onAddKeyframe: (time: number) => void;
   onDeleteKeyframe: (index: number) => void;
+  onSelectKeyframe: (index: number | null) => void;
   onUpdateKeyframeEasing: (index: number, easing: EasingType) => void;
+  onUpdateKeyframeTime: (index: number, time: number) => void;
+  onUpdateKeyframeParams: (index: number, params: KeyframeParams) => void;
+  onDuplicateKeyframe: (index: number, time: number) => void;
   onUpdateDuration: (duration: number) => void;
   onUpdateFps: (fps: number) => void;
   onTimelineChange: (timeline: Timeline) => void;
+  onParamChange: (path: string, value: unknown) => void;
   exportJob: AnimationJobStatus;
   onExport: (request: BackendAnimationRequest) => void;
   downloadUrl: string | null;
@@ -46,16 +52,23 @@ export function AnimationPanel({
   timeline,
   currentTime,
   isPlaying,
+  selectedKeyframeIndex,
+  isScrubbingRef,
   onPlay,
   onPause,
   onStop,
   onSeek,
   onAddKeyframe,
   onDeleteKeyframe,
+  onSelectKeyframe,
   onUpdateKeyframeEasing,
+  onUpdateKeyframeTime,
+  onUpdateKeyframeParams,
+  onDuplicateKeyframe,
   onUpdateDuration,
   onUpdateFps,
   onTimelineChange,
+  onParamChange,
   exportJob,
   onExport,
   downloadUrl,
@@ -64,11 +77,6 @@ export function AnimationPanel({
 }: AnimationPanelProps) {
   const [presetName, setPresetName] = useState('');
   const canPlayback = timeline.keyframes.length >= 2;
-
-  const handleExport = () => {
-    if (!canPlayback) return;
-    onExport(buildAnimationRequest(params, timeline));
-  };
 
   const statusText =
     exportJob.status === 'idle'
@@ -85,92 +93,60 @@ export function AnimationPanel({
     <div className="animation-panel">
       <h2>动画时间轴</h2>
 
-      <AgentDraftSection
-        baseParams={params}
+      <AnimationToolbar
+        isPlaying={isPlaying}
+        canPlayback={canPlayback}
+        currentTime={currentTime}
         duration={timeline.duration}
-        onDraftLoaded={onTimelineChange}
+        fps={timeline.fps}
+        onPlay={onPlay}
+        onPause={onPause}
+        onStop={onStop}
+        onAddKeyframe={() => onAddKeyframe(currentTime)}
+        onUpdateDuration={onUpdateDuration}
+        onUpdateFps={onUpdateFps}
       />
-
-      <div className="animation-controls" style={{ display: 'flex', gap: '0.5rem', margin: '0.5rem 0' }}>
-        <button
-          type="button"
-          onClick={isPlaying ? onPause : onPlay}
-          disabled={!canPlayback}
-          title={canPlayback ? undefined : '至少需要两个关键帧才能播放'}
-        >
-          {isPlaying ? '暂停' : '播放'}
-        </button>
-        <button type="button" onClick={onStop}>停止</button>
-        <button type="button" onClick={() => onAddKeyframe(currentTime)}>
-          在当前时间添加关键帧
-        </button>
-      </div>
-
-      {!canPlayback && (
-        <div style={{ color: 'var(--error)', fontSize: '0.75rem', marginBottom: '0.5rem' }}>
-          请先添加至少两个关键帧。
-        </div>
-      )}
 
       <TimelineScrubber
         duration={timeline.duration}
         currentTime={currentTime}
         keyframes={timeline.keyframes}
         onSeek={onSeek}
+        onKeyframeMove={onUpdateKeyframeTime}
+        isScrubbingRef={isScrubbingRef}
       />
-
-      <div className="animation-settings" style={{ display: 'flex', gap: '1rem', margin: '0.5rem 0' }}>
-        <label>
-          时长（秒）
-          <input
-            type="number"
-            min={0.1}
-            max={300}
-            step={0.1}
-            value={timeline.duration}
-            onChange={(event) => onUpdateDuration(parseFloat(event.target.value))}
-          />
-        </label>
-        <label>
-          FPS
-          <input
-            type="number"
-            min={1}
-            max={60}
-            step={1}
-            value={timeline.fps}
-            onChange={(event) => onUpdateFps(parseInt(event.target.value, 10))}
-          />
-        </label>
-      </div>
 
       <KeyframeList
         keyframes={timeline.keyframes}
-        onSelect={(index) => onSeek(timeline.keyframes[index]?.time ?? 0)}
+        selectedIndex={selectedKeyframeIndex}
+        currentTime={currentTime}
+        onSelect={onSelectKeyframe}
         onDelete={onDeleteKeyframe}
         onUpdateEasing={onUpdateKeyframeEasing}
+        onDuplicate={onDuplicateKeyframe}
       />
+
+      {selectedKeyframeIndex !== null && timeline.keyframes[selectedKeyframeIndex] && (
+        <KeyframeInspector
+          baseParams={params}
+          keyframeParams={timeline.keyframes[selectedKeyframeIndex].params}
+          onChange={(kp) => onUpdateKeyframeParams(selectedKeyframeIndex, kp)}
+        />
+      )}
+
+      <AnimationOutputStrip params={params} onChange={onParamChange} />
 
       <div className="animation-export" style={{ marginTop: '1rem' }}>
         <button
           type="button"
-          onClick={handleExport}
+          onClick={() => canPlayback && onExport(buildAnimationRequest(params, timeline))}
           disabled={exportJob.status === 'running' || !canPlayback}
-          title={canPlayback ? undefined : '至少需要两个关键帧才能导出'}
         >
           导出动画
         </button>
         <span style={{ marginLeft: '0.5rem', fontSize: '0.875rem' }}>{statusText}</span>
-        {downloadUrl && (
-          <a href={downloadUrl} download style={{ display: 'block', marginTop: '0.5rem' }}>
-            下载 MP4
-          </a>
-        )}
-        {framesUrl && (
-          <a href={framesUrl} target="_blank" rel="noreferrer" style={{ display: 'block', marginTop: '0.25rem' }}>
-            查看帧序列
-          </a>
-        )}
+        {downloadUrl && <a href={downloadUrl} download style={{ display: 'block', marginTop: '0.5rem' }}>下载 MP4</a>}
+        {framesUrl && <a href={framesUrl} target="_blank" rel="noreferrer" style={{ display: 'block', marginTop: '0.25rem' }}>查看帧序列</a>}
       </div>
 
       <div className="animation-preset-save" style={{ marginTop: '1rem', display: 'flex', gap: '0.5rem' }}>
@@ -178,7 +154,7 @@ export function AnimationPanel({
           type="text"
           placeholder="动画预设名称"
           value={presetName}
-          onChange={(event) => setPresetName(event.target.value)}
+          onChange={(e) => setPresetName(e.target.value)}
         />
         <button
           type="button"
@@ -193,6 +169,10 @@ export function AnimationPanel({
           保存为动画预设
         </button>
       </div>
+
+      <CollapsibleSection title="AI 生成草稿" defaultExpanded={false}>
+        <AgentDraftSection baseParams={params} duration={timeline.duration} onDraftLoaded={onTimelineChange} />
+      </CollapsibleSection>
     </div>
   );
 }
