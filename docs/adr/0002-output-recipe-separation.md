@@ -37,6 +37,15 @@ Accepted
 | `format` | 文件格式 | `tiff` | `tiff` / `png` |
 | `color_space` | 色彩空间 | `sRGB` | `sRGB` / `AdobeRGB` / `DisplayP3` |
 
+### 本期保留字段
+
+`dpi` 与 `color_space` 已在 `OutputRecipe` 中定义，用于描述最终印刷/出版意图，但当前实现阶段尚未驱动导出器行为：
+
+- `dpi`：目前仅记录目标印刷分辨率，导出图像仍按 `width`/`height` 像素生成；DPI 元数据写入与按 DPI 重新计算像素尺寸将在后续阶段实现。
+- `color_space`：目前仅记录目标色彩空间；ICC 配置文件选择、色彩转换以及 CMYK/RGB 输出支持将在后续阶段实现。
+
+这两个字段属于“保留/前瞻性字段”，现有代码会原样保存与返回，确保前端 UI、schema 与持久化数据提前对齐，避免后续再次迁移。
+
 ### 前端类型映射
 
 前端 TypeScript 类型新增 `OutputRecipe`，字段使用驼峰命名（`colorSpace`），后端使用蛇形命名（`color_space`）。转换层 `paramConvert.ts` 负责序列化与反序列化。
@@ -52,6 +61,15 @@ Accepted
   2. 否则将旧 `render.iterations`、`render.width`、`render.height`、`render.format` 移入 `output_recipe`；
   3. 清理后的 `render` 不再包含输出字段。
 - `RenderSettings` 额外注册 `_migrate_legacy_output_fields`，在直接反序列化 `render` 对象时丢弃遗留的输出字段，避免 Pydantic 校验失败。
+
+### Schema 与运行时校验的口径
+
+所有家族 `schema.json` 已将 `output_recipe` 列为 `required`，作为规范化 preset 的权威约束：新创建或编辑的 preset 必须显式包含 `output_recipe`。然而，运行时 Pydantic 模型仍保留向后兼容迁移逻辑（见上文 `model_validator(mode="before")`），以便在没有 `output_recipe` 的旧 preset 被加载、导入或作为遗留 API 请求传入时，自动从 `render` 中提取字段并补齐默认值。也就是说：
+
+- **Schema 是严格的**：用于校验新数据、生成文档、前端表单校验。
+- **运行时是宽容的**：通过迁移 validator 保证旧数据不中断。
+
+这种“schema 严格、运行时可迁移”的策略让项目能够逐步要求新 preset 采用新结构，同时避免破坏用户已有数据。
 
 ### 前端迁移
 
