@@ -1,5 +1,13 @@
-import type { AnimationPreset, CliffordParams, Preset, Timeline, AnimationRequest } from './types';
-import { toBackendParams, fromBackendParams } from './paramConvert';
+import type {
+  AnimationPreset,
+  BackendAnimationRequest,
+  BackendRenderSettings,
+  CliffordParams,
+  Preset,
+  Timeline,
+} from './types';
+import { isLSystemParams } from './types';
+import { fromBackendParams, toBackendParams } from './paramConvert';
 import { API_BASE } from './apiBase';
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
@@ -70,21 +78,39 @@ export async function listBuiltinPresets(): Promise<{ presets: string[] }> {
 export function buildAnimationRequest(
   params: CliffordParams,
   timeline: Timeline
-): AnimationRequest {
-  // Derive the backend payload from the canonical converter so that the
-  // animation request stays in sync with the full params schema.  This
-  // ensures output_recipe (not legacy render fields) carries the user-set
-  // width/height/iterations/format/color_space, and color uses blend_mode.
-  const backend = toBackendParams(params);
+): BackendAnimationRequest {
+  // Build the backend payload directly from the typed frontend params so that
+  // the animation request stays in sync with the full params schema without
+  // an unsafe cast.  This ensures output_recipe (not legacy render fields)
+  // carries the user-set width/height/iterations/format/color_space, and
+  // color uses blend_mode.
+  const render: BackendRenderSettings = {
+    zoom: params.render.zoom,
+    gamma: params.render.gamma,
+    exposure: params.render.exposure,
+    offset_x: params.render.offsetX,
+    offset_y: params.render.offsetY,
+  };
+  if (!isLSystemParams(params)) {
+    render.splat_mode = params.render.splatMode;
+  }
+
   return {
     family: params.family,
     version: '1.0.0',
     timeline,
-    render: backend.render,
-    output_recipe: backend.output_recipe,
+    render,
+    output_recipe: {
+      iterations: params.outputRecipe.iterations,
+      width: params.outputRecipe.width,
+      height: params.outputRecipe.height,
+      dpi: params.outputRecipe.dpi,
+      format: params.outputRecipe.format,
+      color_space: params.outputRecipe.colorSpace,
+    },
     color: {
       palette: params.color.palette,
       blend_mode: params.color.blendMode,
     },
-  } as unknown as AnimationRequest;
+  };
 }
