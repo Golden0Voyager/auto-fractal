@@ -124,7 +124,7 @@ export interface LSystemSpecific {
   drawSymbols: string;
   pushPopSymbols: string;
   turnSymbols: { left: string; right: string };
-  render: Omit<RenderSettings, 'splatMode' | 'iterations'> & { iterations?: never };
+  render: Omit<RenderSettings, 'splatMode'> & { iterations?: never };
   outputRecipe: OutputRecipe;
   color: ColorSettings;
   preview: PreviewSettings;
