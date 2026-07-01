@@ -59,7 +59,7 @@ describe('paramConvert', () => {
       expect(render).not.toHaveProperty('format');
     });
 
-    it('trims render to only output-related fields', () => {
+    it('trims render to only view-related fields', () => {
       const backend = toBackendParams(sampleParams);
       const render = backend['render'] as Record<string, unknown>;
       expect(render['zoom']).toBe(2.5);
