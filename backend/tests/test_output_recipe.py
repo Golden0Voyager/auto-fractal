@@ -10,7 +10,6 @@ from models.schemas import (
     IkedaParams,
     LSystemParams,
     OutputRecipe,
-    RenderSettings,
     SvenssonParams,
 )
 
