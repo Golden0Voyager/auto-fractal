@@ -170,6 +170,8 @@ export function isLSystemParams(p: CliffordParams): p is LSystemSpecific {
 export interface LSystemPreviewSettings {
   /** 重算时机：拖动时实时 / 松手后 / 仅手动触发。 */
   triggerMode: 'drag' | 'release' | 'manual';
+  /** 预览精度：低 / 中 / 高。 */
+  precision: 'low' | 'medium' | 'high';
 }
 
 export interface KeyframeParams {

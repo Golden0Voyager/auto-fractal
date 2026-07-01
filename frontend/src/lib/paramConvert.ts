@@ -38,6 +38,12 @@ function validateTriggerMode(raw: string | undefined): 'drag' | 'release' | 'man
   return 'release';
 }
 
+/** Validate precision against allowed values, falling back to 'medium'. */
+function validatePrecision(raw: string | undefined): 'low' | 'medium' | 'high' {
+  if (raw === 'low' || raw === 'medium' || raw === 'high') return raw;
+  return 'medium';
+}
+
 /**
  * Convert frontend ColorSettings to backend-compatible format.
  * - blendMode → blend_mode
@@ -235,7 +241,10 @@ export function fromBackendParams(data: Record<string, unknown>): CliffordParams
       outputRecipe: sharedOutputRecipe,
       color: sharedColor,
       preview: (data['preview'] as PreviewSettings) ?? { ...DEFAULT_PREVIEW },
-      lSystemPreview: { triggerMode: validateTriggerMode((data['lSystemPreview'] as Record<string, string> | undefined)?.['triggerMode']) },
+      lSystemPreview: {
+        triggerMode: validateTriggerMode((data['lSystemPreview'] as Record<string, string> | undefined)?.['triggerMode']),
+        precision: validatePrecision((data['lSystemPreview'] as Record<string, string> | undefined)?.['precision']),
+      },
     } as LSystemSpecific;
   }
 
