@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { RefObject } from 'react';
 import type { CliffordParams, Timeline } from '../lib/types';
 import { paramsAtTime } from '../lib/interpolation';
 
-export function useAnimationPlayback(
-  timeline: Timeline,
-  baseParams: CliffordParams,
-  onParamsChange: (params: CliffordParams) => void
-) {
+interface UseAnimationPlaybackOptions {
+  timeline: Timeline;
+  baseParams: CliffordParams;
+  onParamsChange: (params: CliffordParams) => void;
+  isScrubbingRef?: RefObject<boolean>;
+}
+
+export function useAnimationPlayback({ timeline, baseParams, onParamsChange, isScrubbingRef }: UseAnimationPlaybackOptions) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const rafRef = useRef<number | null>(null);
@@ -35,6 +39,12 @@ export function useAnimationPlayback(
   }, [currentTime]);
 
   const tick = useCallback((timestamp: number) => {
+    if (isScrubbingRef?.current) {
+      lastTimestampRef.current = timestamp;
+      rafRef.current = requestAnimationFrame(tickRef.current);
+      return;
+    }
+
     if (lastTimestampRef.current === null) {
       lastTimestampRef.current = timestamp;
     }
@@ -56,7 +66,7 @@ export function useAnimationPlayback(
     );
 
     rafRef.current = requestAnimationFrame(tickRef.current);
-  }, []);
+  }, [isScrubbingRef]);
 
   useEffect(() => {
     tickRef.current = tick;

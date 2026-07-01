@@ -21,14 +21,19 @@ function App() {
 
   const isInteractingRef = useRef(false);
   const interactionTimerRef = useRef<ReturnType<typeof window.setTimeout> | null>(null);
+  const isScrubbingRef = useRef(false);
+  const [interactionTick, setInteractionTick] = useState(0);
+  void interactionTick; // consumed by useLSystemPreview (Task 10)
 
   const markInteracting = useCallback(() => {
     isInteractingRef.current = true;
+    setInteractionTick((t) => t + 1);
     if (interactionTimerRef.current) {
       window.clearTimeout(interactionTimerRef.current);
     }
     interactionTimerRef.current = window.setTimeout(() => {
       isInteractingRef.current = false;
+      setInteractionTick((t) => t + 1);
     }, 300);
   }, []);
 
@@ -53,11 +58,12 @@ function App() {
     updateKeyframeTime,
     duplicateKeyframe,
   } = useTimeline();
-  const { isPlaying, currentTime, play, pause, stop, seek } = useAnimationPlayback(
+  const { isPlaying, currentTime, play, pause, stop, seek } = useAnimationPlayback({
     timeline,
-    params,
-    setParams
-  );
+    baseParams: params,
+    onParamsChange: setParams,
+    isScrubbingRef,
+  });
   const { job: animationJob, submitAnimation, downloadUrl, framesUrl } = useAnimationExport();
 
   const updateParam = (path: string, value: unknown) => {
