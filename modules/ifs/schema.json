@@ -16,13 +16,36 @@
       "items": {
         "type": "object",
         "properties": {
-          "a": { "type": "number", "default": 0.0 },
-          "b": { "type": "number", "default": 0.0 },
-          "c": { "type": "number", "default": 0.0 },
-          "d": { "type": "number", "default": 0.0 },
-          "e": { "type": "number", "default": 0.0 },
-          "f": { "type": "number", "default": 0.0 },
-          "prob": { "type": "number", "minimum": 0.0, "maximum": 1.0, "default": 0.25 }
+          "a": {
+            "type": "number",
+            "default": 0.0
+          },
+          "b": {
+            "type": "number",
+            "default": 0.0
+          },
+          "c": {
+            "type": "number",
+            "default": 0.0
+          },
+          "d": {
+            "type": "number",
+            "default": 0.0
+          },
+          "e": {
+            "type": "number",
+            "default": 0.0
+          },
+          "f": {
+            "type": "number",
+            "default": 0.0
+          },
+          "prob": {
+            "type": "number",
+            "minimum": 0.0,
+            "maximum": 1.0,
+            "default": 0.25
+          }
         }
       },
       "minItems": 1,
@@ -30,7 +53,10 @@
     },
     "affine_mode": {
       "type": "string",
-      "enum": ["deterministic", "random"],
+      "enum": [
+        "deterministic",
+        "random"
+      ],
       "default": "random"
     },
     "iterations": {
@@ -54,24 +80,6 @@
     "render": {
       "type": "object",
       "properties": {
-        "iterations": {
-          "type": "integer",
-          "minimum": 1000,
-          "maximum": 500000000,
-          "default": 10000000
-        },
-        "width": {
-          "type": "integer",
-          "minimum": 64,
-          "maximum": 8192,
-          "default": 1920
-        },
-        "height": {
-          "type": "integer",
-          "minimum": 64,
-          "maximum": 8192,
-          "default": 1080
-        },
         "zoom": {
           "type": "number",
           "minimum": 0.1,
@@ -100,18 +108,26 @@
         },
         "splat_mode": {
           "type": "string",
-          "enum": ["gaussian", "binning"],
+          "enum": [
+            "gaussian",
+            "binning"
+          ],
           "default": "gaussian"
         }
-      },
-      "required": ["iterations", "width", "height"]
+      }
     },
     "color": {
       "type": "object",
       "properties": {
         "palette": {
           "type": "string",
-          "enum": ["inferno", "viridis", "plasma", "magma", "custom"],
+          "enum": [
+            "inferno",
+            "viridis",
+            "plasma",
+            "magma",
+            "custom"
+          ],
           "default": "inferno"
         },
         "background": {
@@ -123,11 +139,22 @@
           },
           "minItems": 3,
           "maxItems": 3,
-          "default": [0.0, 0.0, 0.0]
+          "default": [
+            0.0,
+            0.0,
+            0.0
+          ]
         },
         "blendMode": {
           "type": "string",
-          "enum": ["normal", "multiply", "screen", "lighten", "darken", "invert"],
+          "enum": [
+            "normal",
+            "multiply",
+            "screen",
+            "lighten",
+            "darken",
+            "invert"
+          ],
           "default": "normal"
         },
         "foreground": {
@@ -139,7 +166,11 @@
           },
           "minItems": 3,
           "maxItems": 3,
-          "default": [1.0, 1.0, 1.0]
+          "default": [
+            1.0,
+            1.0,
+            1.0
+          ]
         }
       }
     },
@@ -159,7 +190,59 @@
           "default": 0.5
         }
       }
+    },
+    "output_recipe": {
+      "type": "object",
+      "properties": {
+        "iterations": {
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 500000000,
+          "default": 10000000
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 64,
+          "maximum": 8192,
+          "default": 1920
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 64,
+          "maximum": 8192,
+          "default": 1080
+        },
+        "dpi": {
+          "type": "integer",
+          "minimum": 72,
+          "maximum": 600,
+          "default": 300
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "tiff",
+            "png"
+          ],
+          "default": "tiff"
+        },
+        "color_space": {
+          "type": "string",
+          "enum": [
+            "sRGB",
+            "AdobeRGB",
+            "DisplayP3"
+          ],
+          "default": "sRGB"
+        }
+      }
     }
   },
-  "required": ["family", "version", "transforms", "render"]
+  "required": [
+    "family",
+    "version",
+    "transforms",
+    "render",
+    "output_recipe"
+  ]
 }
