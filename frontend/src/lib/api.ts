@@ -1,5 +1,4 @@
 import type { AnimationPreset, CliffordParams, Preset, Timeline, AnimationRequest } from './types';
-import { isLSystemParams } from './types';
 import { toBackendParams, fromBackendParams } from './paramConvert';
 import { API_BASE } from './apiBase';
 
@@ -72,32 +71,20 @@ export function buildAnimationRequest(
   params: CliffordParams,
   timeline: Timeline
 ): AnimationRequest {
-  // Convert frontend camelCase render fields to backend snake_case so that
-  // Pydantic can deserialize them correctly (offset_x / offset_y).
-  const r = params.render as Record<string, unknown>;
-  // L-System render omits splatMode and iterations; the backend fills defaults.
-  const renderPayload: Record<string, unknown> = {
-    width: r.width,
-    height: r.height,
-    zoom: r.zoom,
-    offset_x: r.offsetX,
-    offset_y: r.offsetY,
-    gamma: r.gamma,
-    exposure: r.exposure,
-    format: r.format,
-  };
-  if (!isLSystemParams(params)) {
-    renderPayload['iterations'] = r.iterations;
-    renderPayload['splat_mode'] = r.splatMode;
-  }
+  // Derive the backend payload from the canonical converter so that the
+  // animation request stays in sync with the full params schema.  This
+  // ensures output_recipe (not legacy render fields) carries the user-set
+  // width/height/iterations/format/color_space, and color uses blend_mode.
+  const backend = toBackendParams(params);
   return {
     family: params.family,
     version: '1.0.0',
     timeline,
-    render: renderPayload as unknown as AnimationRequest['render'],
+    render: backend.render,
+    output_recipe: backend.output_recipe,
     color: {
       palette: params.color.palette,
-      blendMode: params.color.blendMode,
+      blend_mode: params.color.blendMode,
     },
-  };
+  } as unknown as AnimationRequest;
 }
