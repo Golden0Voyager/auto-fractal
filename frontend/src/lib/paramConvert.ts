@@ -59,6 +59,21 @@ function toBackendPreview(preview: PreviewSettings): Record<string, unknown> {
 }
 
 /**
+ * Convert frontend OutputRecipe to backend format.
+ * - colorSpace → color_space
+ */
+function toBackendOutputRecipe(outputRecipe: OutputRecipe): Record<string, unknown> {
+  return {
+    iterations: outputRecipe.iterations,
+    width: outputRecipe.width,
+    height: outputRecipe.height,
+    dpi: outputRecipe.dpi,
+    format: outputRecipe.format,
+    color_space: outputRecipe.colorSpace,
+  };
+}
+
+/**
  * Convert frontend CliffordParams to backend-compatible format.
  * - offsetX → offset_x, offsetY → offset_y
  * - blendMode → blend_mode
@@ -79,7 +94,7 @@ export function toBackendParams(params: CliffordParams): Record<string, unknown>
   if (!isLSystemParams(params)) {
     backendRender.splat_mode = (r as RenderSettings).splatMode;
   }
-  const outputRecipe = { ...params.outputRecipe };
+  const outputRecipe = toBackendOutputRecipe(params.outputRecipe);
   const color = toBackendColor(params.color);
   // L-System now has preview field; always include it.
   const preview = toBackendPreview(params.preview);
