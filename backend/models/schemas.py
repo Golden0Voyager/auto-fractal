@@ -240,7 +240,22 @@ class IFSParams(BaseModel):
     @model_validator(mode="before")
     @classmethod
     def _migrate_output_recipe(cls, data: dict) -> dict:
-        return _migrate_output_recipe(data)
+        data = _migrate_output_recipe(data)
+        if not isinstance(data, dict):
+            return data
+        data = dict(data)
+        recipe = data.get("output_recipe") or {}
+        if isinstance(recipe, OutputRecipe):
+            recipe = recipe.model_dump()
+        elif not isinstance(recipe, dict):
+            recipe = {}
+        if recipe.get("iterations") is None:
+            top_level_iterations = data.get("iterations")
+            if top_level_iterations is not None:
+                recipe = dict(recipe)
+                recipe["iterations"] = top_level_iterations
+                data["output_recipe"] = recipe
+        return data
 
 
 class LSystemRule(BaseModel):
