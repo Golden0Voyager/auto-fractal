@@ -972,3 +972,111 @@
 .theme-toggle-btn:active {
   transform: translate(1px, 1px);
 }
+
+/* Animation toolbar */
+.animation-toolbar {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+
+/* Keyframe inspector */
+.keyframe-inspector {
+  margin-top: 1rem;
+  padding: 0.75rem;
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+}
+
+.keyframe-inspector h3 {
+  margin: 0 0 0.75rem;
+  font-size: 0.75rem;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.keyframe-section {
+  margin-bottom: 0.75rem;
+}
+
+.keyframe-section h4 {
+  margin: 0 0 0.5rem;
+  font-size: 0.75rem;
+  color: var(--text);
+  opacity: 0.8;
+}
+
+/* Preset bars */
+.preset-bar {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.75rem;
+}
+
+.preset-bar button {
+  padding: 0.25rem 0.5rem;
+  background: transparent;
+  color: var(--accent);
+  border: 1px solid var(--accent-border);
+  font-family: var(--accent-mono);
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+
+.preset-bar button:hover {
+  background: var(--accent-bg);
+}
+
+/* IFS probability bar */
+.ifs-probability-bar {
+  display: flex;
+  height: 6px;
+  background: var(--border);
+  margin-bottom: 0.75rem;
+}
+
+.ifs-normalize-row {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 0.75rem;
+  font-size: 0.8rem;
+}
+
+.ifs-transform-group {
+  margin-bottom: 0.5rem;
+}
+
+.ifs-group-label {
+  display: block;
+  font-size: 0.7rem;
+  color: var(--muted);
+  margin-bottom: 0.25rem;
+}
+
+.ifs-duplicate-btn {
+  margin-left: auto;
+  margin-right: 0.5rem;
+}
+
+/* L-System rules table */
+.lsystem-rules-table {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 0.75rem;
+}
+
+.lsystem-rule-row {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.lsystem-rule-row input.invalid {
+  border-color: var(--accent-rust);
+}
