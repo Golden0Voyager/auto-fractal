@@ -37,7 +37,7 @@ export function CenterPanel({ params, isInteractingRef }: CenterPanelProps) {
         <span className="sig-divider">//</span>
         <span className="sig-item">{describeParams(params)}</span>
         <span className="sig-divider">//</span>
-        <span className="sig-item">RES: {params.render.width}x{params.render.height}</span>
+        <span className="sig-item">RES: {params.outputRecipe.width}x{params.outputRecipe.height}</span>
       </div>
     </div>
   );
