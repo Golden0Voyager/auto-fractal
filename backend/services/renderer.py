@@ -84,8 +84,8 @@ def render_params(
             draw_symbols=params.draw_symbols,
             push_pop_symbols=params.push_pop_symbols,
             turn_symbols=params.turn_symbols.model_dump(),
-            width=params.render.width,
-            height=params.render.height,
+            width=params.output_recipe.width,
+            height=params.output_recipe.height,
             zoom=params.render.zoom,
             offset_x=params.render.offset_x,
             offset_y=params.render.offset_y,
@@ -115,9 +115,9 @@ def render_params(
     if params.family == "ifs":
         hist = render_fn(
             transforms=[t.model_dump() for t in params.transforms],
-            width=params.render.width,
-            height=params.render.height,
-            iterations=params.iterations,
+            width=params.output_recipe.width,
+            height=params.output_recipe.height,
+            iterations=params.output_recipe.iterations,
             zoom=params.render.zoom,
             offset_x=params.render.offset_x,
             offset_y=params.render.offset_y,
@@ -129,9 +129,9 @@ def render_params(
             b=params.equations.b,
             c=params.equations.c,
             d=params.equations.d,
-            width=params.render.width,
-            height=params.render.height,
-            iterations=params.render.iterations,
+            width=params.output_recipe.width,
+            height=params.output_recipe.height,
+            iterations=params.output_recipe.iterations,
             zoom=params.render.zoom,
             offset_x=params.render.offset_x,
             offset_y=params.render.offset_y,
@@ -143,7 +143,7 @@ def render_params(
 
     max_val = float(np.max(hist))
     if max_val <= 0.0:
-        return np.zeros((params.render.height, params.render.width), dtype=np.float32)
+        return np.zeros((params.output_recipe.height, params.output_recipe.width), dtype=np.float32)
 
     normalized = hist.astype(np.float32) / max_val
     normalized = np.power(normalized * params.render.exposure, 1.0 / params.render.gamma)
