@@ -25,10 +25,10 @@ def _make_renderer(job_id: str):
         progress_callback: Callable[[float], None] | None,
     ) -> None:
         with _render_semaphore:
-            output_path = get_output_path(job_id, params.render.format)
+            output_path = get_output_path(job_id, params.output_recipe.format)
             intensity = render_params(params, progress_callback)
 
-            if params.render.format == "png":
+            if params.output_recipe.format == "png":
                 export_png(intensity, params, output_path)
             else:
                 export_tiff(intensity, params, output_path)
