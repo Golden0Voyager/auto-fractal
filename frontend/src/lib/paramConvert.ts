@@ -8,6 +8,7 @@ import {
   type IFSTransform,
   type LSystemRule,
   type LSystemSpecific,
+  type OutputRecipe,
   type PreviewSettings,
   type RenderSettings,
 } from './types';
@@ -22,7 +23,14 @@ const DEFAULT_PREVIEW: PreviewSettings = {
 const DEFAULT_FOREGROUND: [number, number, number] = [1.0, 1.0, 1.0];
 const DEFAULT_BLEND_MODE: ColorSettings['blendMode'] = 'normal';
 
-const DEFAULT_FORMAT: RenderSettings['format'] = 'tiff';
+const DEFAULT_OUTPUT_RECIPE: OutputRecipe = {
+  iterations: 10_000_000,
+  width: 1920,
+  height: 1080,
+  dpi: 300,
+  format: 'tiff',
+  colorSpace: 'sRGB',
+};
 
 /** Validate triggerMode against allowed values, falling back to 'release'. */
 function validateTriggerMode(raw: string | undefined): 'drag' | 'release' | 'manual' {
@@ -54,21 +62,24 @@ function toBackendPreview(preview: PreviewSettings): Record<string, unknown> {
  * Convert frontend CliffordParams to backend-compatible format.
  * - offsetX → offset_x, offsetY → offset_y
  * - blendMode → blend_mode
+ * - outputRecipe → output_recipe (trimmed render no longer carries width/height/iterations/format)
  * - Preserves preview, foreground, blend_mode for full schema sync
  * - IFS / L-System 走各自的载荷结构（transforms / axiom+rules）。
  */
 export function toBackendParams(params: CliffordParams): Record<string, unknown> {
   const r = params.render;
-  const baseRender: Record<string, unknown> = {
-    width: r.width,
-    height: r.height,
+  const backendRender: Record<string, unknown> = {
     zoom: r.zoom,
     gamma: r.gamma,
     exposure: r.exposure,
-    format: r.format,
     offset_x: r.offsetX,
     offset_y: r.offsetY,
   };
+  // L-System render does not include splat_mode.
+  if (!isLSystemParams(params)) {
+    backendRender.splat_mode = (r as RenderSettings).splatMode;
+  }
+  const outputRecipe = { ...params.outputRecipe };
   const color = toBackendColor(params.color);
   // L-System now has preview field; always include it.
   const preview = toBackendPreview(params.preview);
@@ -83,7 +94,8 @@ export function toBackendParams(params: CliffordParams): Record<string, unknown>
       initial_x: params.initialX ?? 0,
       initial_y: params.initialY ?? 0,
       color_by_transform: params.colorByTransform ?? true,
-      render: { ...baseRender, splat_mode: params.render.splatMode },
+      render: backendRender,
+      output_recipe: outputRecipe,
       color,
       preview,
     };
@@ -102,7 +114,8 @@ export function toBackendParams(params: CliffordParams): Record<string, unknown>
       draw_symbols: params.drawSymbols,
       push_pop_symbols: params.pushPopSymbols,
       turn_symbols: { ...params.turnSymbols },
-      render: baseRender,
+      render: backendRender,
+      output_recipe: outputRecipe,
       color,
       preview,
     };
@@ -112,7 +125,8 @@ export function toBackendParams(params: CliffordParams): Record<string, unknown>
     family: params.family,
     version: params.version,
     equations: params.equations,
-    render: { ...baseRender, iterations: params.render.iterations, splat_mode: params.render.splatMode },
+    render: backendRender,
+    output_recipe: outputRecipe,
     color,
     preview,
   };
@@ -121,6 +135,7 @@ export function toBackendParams(params: CliffordParams): Record<string, unknown>
 /**
  * Convert backend response params to frontend CliffordParams.
  * - offset_x → offsetX, offset_y → offsetY
+ * - output_recipe → outputRecipe, falling back to legacy render.* fields
  * - Fills in default values for frontend-only fields
  * - Dispatches to IFS / L-System branches based on `family`
  */
@@ -128,6 +143,7 @@ export function fromBackendParams(data: Record<string, unknown>): CliffordParams
   const raw = data as Record<string, Record<string, unknown>>;
   const family = (data['family'] as CliffordParams['family']) ?? 'clifford';
 
+  const backendRecipe = (raw['output_recipe'] ?? {}) as Record<string, unknown>;
   const backendRender = raw['render'] ?? {};
   const {
     offset_x,
@@ -136,15 +152,25 @@ export function fromBackendParams(data: Record<string, unknown>): CliffordParams
     ...renderRest
   } = backendRender as Record<string, unknown>;
 
-  const backendColor = (raw['color'] ?? {}) as Record<string, unknown>;
-
   const sharedRender = {
-    ...renderRest,
+    zoom: (renderRest['zoom'] as number) ?? 1.0,
     offsetX: (offset_x as number) ?? 0,
     offsetY: (offset_y as number) ?? 0,
-    format: (renderRest['format'] as RenderSettings['format']) ?? DEFAULT_FORMAT,
+    gamma: (renderRest['gamma'] as number) ?? 2.0,
+    exposure: (renderRest['exposure'] as number) ?? 3.0,
     splatMode: (splat_mode as RenderSettings['splatMode']) ?? 'gaussian',
   } as RenderSettings;
+
+  const sharedOutputRecipe = {
+    iterations: (backendRecipe['iterations'] as number) ?? (renderRest['iterations'] as number) ?? DEFAULT_OUTPUT_RECIPE.iterations,
+    width: (backendRecipe['width'] as number) ?? (renderRest['width'] as number) ?? DEFAULT_OUTPUT_RECIPE.width,
+    height: (backendRecipe['height'] as number) ?? (renderRest['height'] as number) ?? DEFAULT_OUTPUT_RECIPE.height,
+    dpi: (backendRecipe['dpi'] as number) ?? DEFAULT_OUTPUT_RECIPE.dpi,
+    format: (backendRecipe['format'] as OutputRecipe['format']) ?? (renderRest['format'] as OutputRecipe['format']) ?? DEFAULT_OUTPUT_RECIPE.format,
+    colorSpace: (backendRecipe['color_space'] as OutputRecipe['colorSpace']) ?? DEFAULT_OUTPUT_RECIPE.colorSpace,
+  } as OutputRecipe;
+
+  const backendColor = (raw['color'] ?? {}) as Record<string, unknown>;
 
   const sharedColor = {
     palette: (backendColor['palette'] as ColorSettings['palette']) ?? 'inferno',
@@ -166,15 +192,15 @@ export function fromBackendParams(data: Record<string, unknown>): CliffordParams
       initialY: (data['initial_y'] as number) ?? 0,
       colorByTransform: (data['color_by_transform'] as boolean) ?? true,
       render: sharedRender,
+      outputRecipe: sharedOutputRecipe,
       preview: (data['preview'] as PreviewSettings) ?? { ...DEFAULT_PREVIEW },
       color: sharedColor,
     } as IFSSpecific;
   }
 
   if (family === 'lsystem') {
-    const { splatMode: _splat, iterations: _iter, ...lsRender } = sharedRender;
+    const { splatMode: _splat, ...lsRender } = sharedRender;
     void _splat;
-    void _iter;
     return {
       family: 'lsystem',
       version: (data['version'] as LSystemSpecific['version']) ?? '1.0.0',
@@ -191,6 +217,7 @@ export function fromBackendParams(data: Record<string, unknown>): CliffordParams
         right: ((data['turn_symbols'] as Record<string, string>)?.['right']) ?? '-',
       },
       render: lsRender,
+      outputRecipe: sharedOutputRecipe,
       color: sharedColor,
       preview: (data['preview'] as PreviewSettings) ?? { ...DEFAULT_PREVIEW },
       lSystemPreview: { triggerMode: validateTriggerMode((data['lSystemPreview'] as Record<string, string> | undefined)?.['triggerMode']) },
@@ -202,6 +229,7 @@ export function fromBackendParams(data: Record<string, unknown>): CliffordParams
     version: (data['version'] as CliffordParams['version']) ?? '1.0.0',
     equations: data['equations'] as AttractorEquations,
     render: sharedRender,
+    outputRecipe: sharedOutputRecipe,
     preview: (data['preview'] as PreviewSettings) ?? { ...DEFAULT_PREVIEW },
     color: sharedColor,
   } as CliffordParams;
