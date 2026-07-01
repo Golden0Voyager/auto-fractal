@@ -9,7 +9,7 @@ import { useAnimationPlayback } from './hooks/useAnimationPlayback';
 import { useTimeline } from './hooks/useTimeline';
 import { saveAnimationPreset } from './lib/api';
 import { DEFAULT_PARAMS } from './lib/paramBridge';
-import type { AnimationRequest, CliffordParams } from './lib/types';
+import type { BackendAnimationRequest, CliffordParams } from './lib/types';
 import { useTheme } from './hooks/useTheme';
 import './App.css';
 
@@ -49,7 +49,7 @@ function App() {
   );
   const { job: animationJob, submitAnimation, downloadUrl, framesUrl } = useAnimationExport();
 
-  const handleExportAnimation = (request: AnimationRequest) => {
+  const handleExportAnimation = (request: BackendAnimationRequest) => {
     submitAnimation(request);
   };
 
