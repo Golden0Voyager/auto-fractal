@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type {
-  AnimationRequest,
+  BackendAnimationRequest,
   CliffordParams,
   EasingType,
   Timeline,
@@ -35,7 +35,7 @@ interface AnimationPanelProps {
   onUpdateFps: (fps: number) => void;
   onTimelineChange: (timeline: Timeline) => void;
   exportJob: AnimationJobStatus;
-  onExport: (request: AnimationRequest) => void;
+  onExport: (request: BackendAnimationRequest) => void;
   downloadUrl: string | null;
   framesUrl: string | null;
   onSaveAsPreset: (name: string) => void;
