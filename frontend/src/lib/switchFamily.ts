@@ -1,17 +1,17 @@
 import { getDefaultParams } from './paramBridge';
-import type { CliffordParams, RenderSettings } from './types';
+import type { CliffordParams, View } from './types';
 
 export function switchFamily(
   prev: CliffordParams,
   family: CliffordParams['family']
 ): CliffordParams {
   const defaults = getDefaultParams(family);
-  const commonRender = {
-    zoom: prev.render.zoom,
-    offsetX: prev.render.offsetX,
-    offsetY: prev.render.offsetY,
-    gamma: prev.render.gamma,
-    exposure: prev.render.exposure,
+  const commonView = {
+    zoom: prev.view.zoom,
+    offsetX: prev.view.offsetX,
+    offsetY: prev.view.offsetY,
+    gamma: prev.view.gamma,
+    exposure: prev.view.exposure,
   };
   const commonPreview = {
     density: prev.preview.density,
@@ -21,14 +21,14 @@ export function switchFamily(
   if (defaults.family === 'lsystem') {
     return {
       ...defaults,
-      render: { ...defaults.render, ...commonRender },
+      view: { ...defaults.view, ...commonView },
       color: prev.color,
       preview: commonPreview,
     };
   }
   return {
     ...defaults,
-    render: { ...defaults.render, ...commonRender } as RenderSettings,
+    view: { ...defaults.view, ...commonView } as View,
     color: prev.color,
     preview: commonPreview,
   };
