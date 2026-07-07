@@ -15,15 +15,14 @@ vi.mock('../../hooks/useExport', () => ({
   }),
 }));
 
-vi.mock('../../hooks/usePresets', () => ({
-  usePresets: () => ({
-    serverPresets: [],
+vi.mock('../../hooks/useCreationSnapshots', () => ({
+  useCreationSnapshots: () => ({
+    snapshots: [],
     loading: false,
     error: null,
-    saveToServer: vi.fn(),
-    loadFromServer: vi.fn(),
-    deleteFromServer: vi.fn(),
-    syncToServer: vi.fn(),
+    saveSnapshot: vi.fn(),
+    loadSnapshots: vi.fn(),
+    deleteSnapshotById: vi.fn(),
     clearError: vi.fn(),
   }),
 }));
