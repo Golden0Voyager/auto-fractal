@@ -74,3 +74,82 @@ def test_keyframe_params_uses_view() -> None:
     assert hasattr(kf, "view")
     assert not hasattr(kf, "render")
     assert kf.view.zoom == 1.0
+
+
+def test_legacy_keyframe_render_renamed_to_view() -> None:
+    kf = KeyframeParams.model_validate(
+        {
+            "render": {
+                "zoom": 2.5,
+                "offset_x": 0.1,
+                "offset_y": -0.2,
+                "gamma": 2.2,
+                "exposure": 3.0,
+            },
+        }
+    )
+    assert kf.view.zoom == 2.5
+    assert kf.view.offset_x == 0.1
+    assert not hasattr(kf, "render")
+
+
+def test_legacy_keyframe_render_output_fields_dropped() -> None:
+    kf = KeyframeParams.model_validate(
+        {
+            "render": {
+                "zoom": 2.5,
+                "iterations": 5_000_000,
+                "width": 3840,
+                "height": 2160,
+                "format": "png",
+            },
+        }
+    )
+    assert kf.view.zoom == 2.5
+    assert not hasattr(kf, "output_recipe")
+
+
+def test_animation_request_migrates_legacy_keyframe_render() -> None:
+    request = AnimationRequest.model_validate(
+        {
+            "family": "clifford",
+            "timeline": {
+                "duration": 5.0,
+                "fps": 30,
+                "keyframes": [
+                    {
+                        "time": 0.0,
+                        "params": {
+                            "equations": {"a": -1.4, "b": 1.6, "c": 1.0, "d": 0.7},
+                            "render": {"zoom": 1.0, "gamma": 1.0, "exposure": 1.0},
+                            "color": {
+                                "background": [0.0, 0.0, 0.0],
+                                "foreground": [1.0, 1.0, 1.0],
+                            },
+                        },
+                        "easing": "linear",
+                    },
+                    {
+                        "time": 5.0,
+                        "params": {
+                            "equations": {"a": 1.4, "b": -1.6, "c": -1.0, "d": -0.7},
+                            "render": {"zoom": 2.0, "gamma": 2.0, "exposure": 2.0},
+                            "color": {
+                                "background": [1.0, 1.0, 1.0],
+                                "foreground": [0.0, 0.0, 0.0],
+                            },
+                        },
+                        "easing": "linear",
+                    },
+                ],
+            },
+            "render": {"zoom": 1.0, "gamma": 1.0, "exposure": 1.0},
+            "output_recipe": {"iterations": 1_000, "width": 64, "height": 64, "format": "png"},
+            "color": {"palette": "inferno", "blend_mode": "normal"},
+        }
+    )
+    assert request.view.zoom == 1.0
+    assert request.output_recipe.iterations == 1_000
+    assert request.timeline.keyframes[0].params.view.zoom == 1.0
+    assert request.timeline.keyframes[1].params.view.zoom == 2.0
+    assert not hasattr(request.timeline.keyframes[0].params, "render")
