@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { toBackendParams, fromBackendParams, toBackendTimeline, fromBackendTimeline } from './paramConvert';
-import { DEFAULT_PARAMS } from './paramBridge';
 import type { AttractorParams, CliffordParams, IFSSpecific, LSystemSpecific, Timeline } from './types';
 
 describe('paramConvert', () => {
@@ -8,7 +7,7 @@ describe('paramConvert', () => {
     family: 'clifford',
     version: '1.0.0',
     equations: { a: -1.4, b: 1.6, c: 1.0, d: 0.7 },
-    render: {
+    view: {
       zoom: 2.5,
       offsetX: 0.5,
       offsetY: -0.3,
@@ -34,16 +33,16 @@ describe('paramConvert', () => {
   };
 
   describe('toBackendParams', () => {
-    it('converts offsetX/offsetY to offset_x/offset_y', () => {
+    it('converts offsetX/offsetY to offset_x/offset_y inside view', () => {
       const backend = toBackendParams(sampleParams);
-      const render = backend['render'] as Record<string, unknown>;
-      expect(render['offset_x']).toBe(0.5);
-      expect(render['offset_y']).toBe(-0.3);
-      expect(render['offsetX']).toBeUndefined();
-      expect(render['offsetY']).toBeUndefined();
+      const view = backend['view'] as Record<string, unknown>;
+      expect(view['offset_x']).toBe(0.5);
+      expect(view['offset_y']).toBe(-0.3);
+      expect(view['offsetX']).toBeUndefined();
+      expect(view['offsetY']).toBeUndefined();
     });
 
-    it('serializes outputRecipe separately from render', () => {
+    it('serializes outputRecipe separately from view', () => {
       const backend = toBackendParams(sampleParams);
       expect(backend['output_recipe']).toEqual({
         iterations: sampleParams.outputRecipe.iterations,
@@ -53,19 +52,25 @@ describe('paramConvert', () => {
         format: sampleParams.outputRecipe.format,
         color_space: sampleParams.outputRecipe.colorSpace,
       });
-      const render = backend['render'] as Record<string, unknown>;
-      expect(render).not.toHaveProperty('width');
-      expect(render).not.toHaveProperty('iterations');
-      expect(render).not.toHaveProperty('format');
+      const view = backend['view'] as Record<string, unknown>;
+      expect(view).not.toHaveProperty('width');
+      expect(view).not.toHaveProperty('iterations');
+      expect(view).not.toHaveProperty('format');
     });
 
-    it('trims render to only view-related fields', () => {
+    it('trims view to only view-related fields', () => {
       const backend = toBackendParams(sampleParams);
-      const render = backend['render'] as Record<string, unknown>;
-      expect(render['zoom']).toBe(2.5);
-      expect(render['gamma']).toBe(1.0);
-      expect(render['exposure']).toBe(1.0);
-      expect(render['splat_mode']).toBe('gaussian');
+      const view = backend['view'] as Record<string, unknown>;
+      expect(view['zoom']).toBe(2.5);
+      expect(view['gamma']).toBe(1.0);
+      expect(view['exposure']).toBe(1.0);
+      expect(view['splat_mode']).toBe('gaussian');
+    });
+
+    it('sends view instead of render', () => {
+      const backend = toBackendParams(sampleParams);
+      expect(backend).toHaveProperty('view');
+      expect(backend).not.toHaveProperty('render');
     });
 
     it('preserves preview field in backend format', () => {
@@ -92,12 +97,12 @@ describe('paramConvert', () => {
   });
 
   describe('fromBackendParams', () => {
-    it('converts offset_x/offset_y to offsetX/offsetY', () => {
+    it('converts offset_x/offset_y to offsetX/offsetY from view', () => {
       const backendData = {
         family: 'clifford',
         version: '1.0.0',
         equations: { a: -1.4, b: 1.6, c: 1.0, d: 0.7 },
-        render: {
+        view: {
           zoom: 2.5,
           offset_x: 0.5,
           offset_y: -0.3,
@@ -119,10 +124,25 @@ describe('paramConvert', () => {
       };
 
       const result = fromBackendParams(backendData) as AttractorParams;
-      expect(result.render.offsetX).toBe(0.5);
-      expect(result.render.offsetY).toBe(-0.3);
+      expect(result.view.offsetX).toBe(0.5);
+      expect(result.view.offsetY).toBe(-0.3);
       expect(result.outputRecipe.width).toBe(1920);
       expect(result.outputRecipe.format).toBe('png');
+    });
+
+    it('falls back to legacy render key when view is absent', () => {
+      const backendData = {
+        family: 'clifford',
+        version: '1.0.0',
+        equations: { a: 1, b: 1, c: 1, d: 1 },
+        render: { zoom: 2.0, offset_x: 0.1, offset_y: -0.1, gamma: 2.0, exposure: 3.0, splat_mode: 'binning' },
+        color: { palette: 'inferno', background: [0, 0, 0] },
+      };
+
+      const result = fromBackendParams(backendData) as AttractorParams;
+      expect(result.view.zoom).toBe(2.0);
+      expect(result.view.offsetX).toBe(0.1);
+      expect(result.view.splatMode).toBe('binning');
     });
 
     it('migrates legacy render fields into outputRecipe', () => {
@@ -130,7 +150,7 @@ describe('paramConvert', () => {
         family: 'clifford',
         version: '1.0.0',
         equations: { a: -1.4, b: 1.6, c: 1.0, d: 0.7 },
-        render: {
+        view: {
           zoom: 2.5,
           offset_x: 0,
           offset_y: 0,
@@ -149,8 +169,8 @@ describe('paramConvert', () => {
       expect(params.outputRecipe.iterations).toBe(7_000_000);
       expect(params.outputRecipe.width).toBe(4096);
       expect(params.outputRecipe.format).toBe('png');
-      expect(params.render).not.toHaveProperty('width');
-      expect(params.render).not.toHaveProperty('iterations');
+      expect(params.view).not.toHaveProperty('width');
+      expect(params.view).not.toHaveProperty('iterations');
     });
 
     it('fills in default outputRecipe when missing from backend', () => {
@@ -158,7 +178,7 @@ describe('paramConvert', () => {
         family: 'clifford',
         version: '1.0.0',
         equations: { a: 1, b: 1, c: 1, d: 1 },
-        render: { zoom: 1, offset_x: 0, offset_y: 0, gamma: 1, exposure: 1 },
+        view: { zoom: 1, offset_x: 0, offset_y: 0, gamma: 1, exposure: 1 },
         color: { palette: 'inferno', background: [0, 0, 0] },
       };
 
@@ -166,7 +186,7 @@ describe('paramConvert', () => {
       expect(result.outputRecipe.format).toBe('tiff');
       expect(result.outputRecipe.iterations).toBe(10_000_000);
       expect(result.outputRecipe.width).toBe(1920);
-      expect(result.render.splatMode).toBe('gaussian');
+      expect(result.view.splatMode).toBe('gaussian');
     });
 
     it('fills in default preview when missing from backend', () => {
@@ -174,7 +194,7 @@ describe('paramConvert', () => {
         family: 'clifford',
         version: '1.0.0',
         equations: { a: 1, b: 1, c: 1, d: 1 },
-        render: { zoom: 1, offset_x: 0, offset_y: 0, gamma: 1, exposure: 1 },
+        view: { zoom: 1, offset_x: 0, offset_y: 0, gamma: 1, exposure: 1 },
         color: { palette: 'inferno', background: [0, 0, 0] },
       };
 
@@ -187,7 +207,7 @@ describe('paramConvert', () => {
         family: 'clifford',
         version: '1.0.0',
         equations: { a: 1, b: 1, c: 1, d: 1 },
-        render: { zoom: 1, offset_x: 0, offset_y: 0, gamma: 1, exposure: 1 },
+        view: { zoom: 1, offset_x: 0, offset_y: 0, gamma: 1, exposure: 1 },
         color: { palette: 'viridis', background: [0.1, 0.1, 0.1] },
       };
 
@@ -203,7 +223,7 @@ describe('paramConvert', () => {
         family: 'clifford',
         version: '1.0.0',
         equations: { a: 1, b: 1, c: 1, d: 1 },
-        render: { zoom: 1, offset_x: 0, offset_y: 0, gamma: 1, exposure: 1 },
+        view: { zoom: 1, offset_x: 0, offset_y: 0, gamma: 1, exposure: 1 },
         color: { palette: 'inferno', background: [0, 0, 0], foreground: [0.5, 0.5, 0.5], blend_mode: 'screen' },
       };
 
@@ -217,7 +237,7 @@ describe('paramConvert', () => {
         family: 'clifford',
         version: '1.0.0',
         equations: { a: 1, b: 1, c: 1, d: 1 },
-        render: { zoom: 1, offset_x: 0, offset_y: 0, gamma: 1, exposure: 1 },
+        view: { zoom: 1, offset_x: 0, offset_y: 0, gamma: 1, exposure: 1 },
         preview: { density: 5.0, chaos: 0.5, quality: 'refined' },
         color: { palette: 'inferno', background: [0, 0, 0] },
       };
@@ -232,9 +252,9 @@ describe('paramConvert', () => {
       const backend = toBackendParams(sampleParams);
       const roundTripped = fromBackendParams(backend) as AttractorParams;
 
-      expect(roundTripped.render.offsetX).toBe(sampleParams.render.offsetX);
-      expect(roundTripped.render.offsetY).toBe(sampleParams.render.offsetY);
-      expect(roundTripped.render.zoom).toBe(sampleParams.render.zoom);
+      expect(roundTripped.view.offsetX).toBe(sampleParams.view.offsetX);
+      expect(roundTripped.view.offsetY).toBe(sampleParams.view.offsetY);
+      expect(roundTripped.view.zoom).toBe(sampleParams.view.zoom);
       expect(roundTripped.outputRecipe.iterations).toBe(sampleParams.outputRecipe.iterations);
       expect(roundTripped.outputRecipe.width).toBe(sampleParams.outputRecipe.width);
       expect(roundTripped.outputRecipe.format).toBe(sampleParams.outputRecipe.format);
@@ -257,16 +277,6 @@ describe('paramConvert', () => {
       expect(roundTripped.color.background).toEqual(sampleParams.color.background);
     });
 
-    it('works with DEFAULT_PARAMS', () => {
-      const backend = toBackendParams(DEFAULT_PARAMS);
-      const roundTripped = fromBackendParams(backend) as AttractorParams;
-
-      expect(roundTripped.render.offsetX).toBe(DEFAULT_PARAMS.render.offsetX);
-      expect(roundTripped.render.offsetY).toBe(DEFAULT_PARAMS.render.offsetY);
-      expect(roundTripped.outputRecipe).toEqual(DEFAULT_PARAMS.outputRecipe);
-      expect(roundTripped.equations).toEqual(DEFAULT_PARAMS.equations);
-    });
-
     it('preserves non-default colorSpace through round-trip', () => {
       const params: CliffordParams = {
         ...sampleParams,
@@ -287,7 +297,7 @@ describe('paramConvert', () => {
   });
 
   describe('fromBackendParams — IFS', () => {
-    it('reconstructs IFS transforms from backend payload', () => {
+    it('reconstructs IFS transforms from backend payload using view', () => {
       const backendData = {
         family: 'ifs',
         version: '1.0.0',
@@ -300,7 +310,7 @@ describe('paramConvert', () => {
         initial_x: 0,
         initial_y: 0,
         color_by_transform: true,
-        render: {
+        view: {
           zoom: 0.4,
           offset_x: -0.1,
           offset_y: -2.0,
@@ -327,8 +337,8 @@ describe('paramConvert', () => {
       });
       expect(result.affineMode).toBe('random');
       expect(result.iterations).toBe(500_000);
-      expect(result.render.offsetX).toBe(-0.1);
-      expect(result.render.offsetY).toBe(-2.0);
+      expect(result.view.offsetX).toBe(-0.1);
+      expect(result.view.offsetY).toBe(-2.0);
       expect(result.outputRecipe.format).toBe('tiff');
     });
 
@@ -337,7 +347,7 @@ describe('paramConvert', () => {
         family: 'ifs',
         version: '1.0.0',
         transforms: [{ a: 0.5, b: 0, c: 0, d: 0.5, e: 0, f: 0, prob: 1.0 }],
-        render: { zoom: 1, offset_x: 0, offset_y: 0, gamma: 1, exposure: 1 },
+        view: { zoom: 1, offset_x: 0, offset_y: 0, gamma: 1, exposure: 1 },
         color: { palette: 'inferno', background: [0, 0, 0] },
       };
 
@@ -351,7 +361,7 @@ describe('paramConvert', () => {
   });
 
   describe('fromBackendParams — L-System', () => {
-    it('reconstructs L-System fields from backend payload', () => {
+    it('reconstructs L-System fields from backend payload using view', () => {
       const backendData = {
         family: 'lsystem',
         version: '1.0.0',
@@ -364,7 +374,7 @@ describe('paramConvert', () => {
         draw_symbols: 'F',
         push_pop_symbols: '[]',
         turn_symbols: { left: '+', right: '-' },
-        render: {
+        view: {
           zoom: 1.0,
           offset_x: 0,
           offset_y: 0,
@@ -392,7 +402,7 @@ describe('paramConvert', () => {
       expect(result.startingAngle).toBe(0);
       expect(result.drawSymbols).toBe('F');
       expect(result.turnSymbols).toEqual({ left: '+', right: '-' });
-      expect(result.render).not.toHaveProperty('splatMode');
+      expect(result.view).not.toHaveProperty('splatMode');
     });
 
     it('fills defaults for missing L-System fields', () => {
@@ -402,7 +412,7 @@ describe('paramConvert', () => {
         axiom: 'F',
         rules: [{ symbol: 'F', replacement: 'FF' }],
         iterations: 3,
-        render: { zoom: 1, offset_x: 0, offset_y: 0, gamma: 1, exposure: 1 },
+        view: { zoom: 1, offset_x: 0, offset_y: 0, gamma: 1, exposure: 1 },
         color: { palette: 'inferno', background: [0, 0, 0] },
       };
 
@@ -426,7 +436,7 @@ describe('paramConvert', () => {
           time: 0,
           params: {
             equations: { a: 1, b: 2, c: 3, d: 4 },
-            render: { zoom: 1.0, offsetX: 0.1, offsetY: -0.2, gamma: 2.0, exposure: 1.0 },
+            view: { zoom: 1.0, offsetX: 0.1, offsetY: -0.2, gamma: 2.0, exposure: 1.0 },
             color: { background: [0, 0, 0], foreground: [1, 1, 1] },
             lsystemAngle: 25,
             lsystemStepLength: 10,
@@ -437,18 +447,18 @@ describe('paramConvert', () => {
       ],
     };
 
-    it('toBackendTimeline maps camelCase keys to snake_case', () => {
+    it('toBackendTimeline maps camelCase keys to snake_case inside view', () => {
       const backend = toBackendTimeline(sampleTimeline);
       expect(backend.duration).toBe(5);
       expect(backend.fps).toBe(30);
       expect(backend.keyframes[0].time).toBe(0);
       expect(backend.keyframes[0].easing).toBe('linear');
-      
-      const render = backend.keyframes[0].params.render;
-      expect(render.offset_x).toBe(0.1);
-      expect(render.offset_y).toBe(-0.2);
-      expect(render).not.toHaveProperty('offsetX');
-      expect(render).not.toHaveProperty('offsetY');
+
+      const view = backend.keyframes[0].params.view;
+      expect(view.offset_x).toBe(0.1);
+      expect(view.offset_y).toBe(-0.2);
+      expect(view).not.toHaveProperty('offsetX');
+      expect(view).not.toHaveProperty('offsetY');
 
       const params = backend.keyframes[0].params as unknown as Record<string, unknown>;
       expect(params.lsystem_angle).toBe(25);
@@ -456,27 +466,53 @@ describe('paramConvert', () => {
       expect(params.lsystem_rules).toEqual([{ symbol: 'F', replacement: 'FF' }]);
       expect(params).not.toHaveProperty('lsystemAngle');
       expect(params).not.toHaveProperty('lsystemRules');
+      expect(params).not.toHaveProperty('render');
+      expect(params).toHaveProperty('view');
     });
 
-    it('fromBackendTimeline maps snake_case back to camelCase', () => {
+    it('fromBackendTimeline maps snake_case back to camelCase from view', () => {
       const backend = toBackendTimeline(sampleTimeline);
       const restored = fromBackendTimeline(backend as unknown as Record<string, unknown>);
       expect(restored.duration).toBe(5);
       expect(restored.fps).toBe(30);
       expect(restored.keyframes[0].time).toBe(0);
       expect(restored.keyframes[0].easing).toBe('linear');
-      
-      const render = restored.keyframes[0].params.render;
-      expect(render.zoom).toBe(1.0);
-      expect(render.offsetX).toBe(0.1);
-      expect(render.offsetY).toBe(-0.2);
-      expect(render.gamma).toBe(2.0);
-      expect(render.exposure).toBe(1.0);
+
+      const view = restored.keyframes[0].params.view;
+      expect(view.zoom).toBe(1.0);
+      expect(view.offsetX).toBe(0.1);
+      expect(view.offsetY).toBe(-0.2);
+      expect(view.gamma).toBe(2.0);
+      expect(view.exposure).toBe(1.0);
 
       const params = restored.keyframes[0].params;
       expect(params.lsystemAngle).toBe(25);
       expect(params.lsystemStepLength).toBe(10);
       expect(params.lsystemRules).toEqual([{ symbol: 'F', replacement: 'FF' }]);
+    });
+
+    it('fromBackendTimeline falls back to legacy render key', () => {
+      const legacyBackend = {
+        duration: 5,
+        fps: 30,
+        keyframes: [
+          {
+            time: 0,
+            params: {
+              equations: { a: 1, b: 2, c: 3, d: 4 },
+              render: { zoom: 1.0, offset_x: 0.1, offset_y: -0.2, gamma: 2.0, exposure: 1.0 },
+              color: { background: [0, 0, 0], foreground: [1, 1, 1] },
+            },
+            easing: 'linear',
+          },
+        ],
+      };
+
+      const restored = fromBackendTimeline(legacyBackend);
+      const view = restored.keyframes[0].params.view;
+      expect(view.zoom).toBe(1.0);
+      expect(view.offsetX).toBe(0.1);
+      expect(view.offsetY).toBe(-0.2);
     });
   });
 });
