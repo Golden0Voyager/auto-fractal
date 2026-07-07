@@ -1,11 +1,11 @@
 import type { IFSTransform, LSystemRule } from './types';
 
-export interface IFSPreset {
+export interface IFSShapeTemplate {
   name: string;
   transforms: IFSTransform[];
 }
 
-export interface LSystemPreset {
+export interface LSystemShapeTemplate {
   name: string;
   axiom: string;
   rules: LSystemRule[];
@@ -13,7 +13,7 @@ export interface LSystemPreset {
   iterations: number;
 }
 
-export const IFS_PRESETS: Record<string, IFSPreset> = {
+export const IFS_SHAPE_TEMPLATES: Record<string, IFSShapeTemplate> = {
   barnsleyFern: {
     name: 'Barnsley 蕨',
     transforms: [
@@ -40,7 +40,7 @@ export const IFS_PRESETS: Record<string, IFSPreset> = {
   },
 };
 
-export const LSYSTEM_PRESETS: Record<string, LSystemPreset> = {
+export const LSYSTEM_SHAPE_TEMPLATES: Record<string, LSystemShapeTemplate> = {
   kochCurve: {
     name: 'Koch 曲线',
     axiom: 'F',

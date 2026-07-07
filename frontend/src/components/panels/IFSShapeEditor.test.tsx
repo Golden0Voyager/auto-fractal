@@ -5,7 +5,7 @@ import { getDefaultParams } from '../../lib/paramBridge';
 import type { IFSSpecific } from '../../lib/types';
 
 describe('IFSShapeEditor', () => {
-  it('applies preset', () => {
+  it('applies shape template', () => {
     const params = getDefaultParams('ifs') as IFSSpecific;
     const onChange = vi.fn();
     render(<IFSShapeEditor params={params} onChange={onChange} />);

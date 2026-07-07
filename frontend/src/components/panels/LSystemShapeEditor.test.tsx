@@ -5,7 +5,7 @@ import { getDefaultParams } from '../../lib/paramBridge';
 import type { LSystemSpecific } from '../../lib/types';
 
 describe('LSystemShapeEditor', () => {
-  it('applies Koch preset', () => {
+  it('applies Koch template', () => {
     const params = getDefaultParams('lsystem') as LSystemSpecific;
     const onChange = vi.fn();
     render(<LSystemShapeEditor params={params} onChange={onChange} />);

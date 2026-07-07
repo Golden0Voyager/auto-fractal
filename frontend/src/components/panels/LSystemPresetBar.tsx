@@ -1,4 +1,4 @@
-import { LSYSTEM_PRESETS } from '../../lib/familyPresets';
+import { LSYSTEM_SHAPE_TEMPLATES } from '../../lib/familyPresets';
 
 interface LSystemPresetBarProps {
   onApply: (patch: Record<string, unknown>) => void;
@@ -7,7 +7,7 @@ interface LSystemPresetBarProps {
 export function LSystemPresetBar({ onApply }: LSystemPresetBarProps) {
   return (
     <div className="preset-bar" style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.75rem' }}>
-      {Object.entries(LSYSTEM_PRESETS).map(([key, preset]) => (
+      {Object.entries(LSYSTEM_SHAPE_TEMPLATES).map(([key, preset]) => (
         <button
           key={key}
           type="button"
