@@ -1,11 +1,8 @@
 import type {
   AnimationPreset,
   BackendAnimationRequest,
-  BackendKeyframe,
   BackendRenderSettings,
-  BackendTimeline,
   CliffordParams,
-  Keyframe,
   Preset,
   Timeline,
 } from './types';
@@ -58,14 +55,14 @@ export async function saveAnimationPreset(
 }
 
 export async function listPresets(): Promise<Preset[]> {
-  const raw = await request<any[]>('/api/v1/params/presets');
+  const raw = await request<Record<string, unknown>[]>('/api/v1/params/presets');
   return raw.map((preset) => {
     const mapped: Preset = {
-      id: preset.id,
-      name: preset.name,
-      family: preset.family,
-      params: fromBackendParams(preset.params as unknown as Record<string, unknown>),
-      createdAt: preset.created_at || preset.createdAt,
+      id: preset.id as string,
+      name: preset.name as string,
+      family: preset.family as string,
+      params: fromBackendParams(preset.params as Record<string, unknown>),
+      createdAt: (preset.created_at as string | undefined) || (preset.createdAt as string | undefined),
     };
     if (preset.is_animation !== undefined) {
       mapped.isAnimation = preset.is_animation;
@@ -78,13 +75,13 @@ export async function listPresets(): Promise<Preset[]> {
 }
 
 export async function getPreset(id: string): Promise<Preset> {
-  const raw = await request<any>(`/api/v1/params/presets/${id}`);
+  const raw = await request<Record<string, unknown>>(`/api/v1/params/presets/${id}`);
   const mapped: Preset = {
-    id: raw.id,
-    name: raw.name,
-    family: raw.family,
-    params: fromBackendParams(raw.params as unknown as Record<string, unknown>),
-    createdAt: raw.created_at || raw.createdAt,
+    id: raw.id as string,
+    name: raw.name as string,
+    family: raw.family as string,
+    params: fromBackendParams(raw.params as Record<string, unknown>),
+    createdAt: (raw.created_at as string | undefined) || (raw.createdAt as string | undefined),
   };
   if (raw.is_animation !== undefined) {
     mapped.isAnimation = raw.is_animation;

@@ -13,7 +13,6 @@ import {
   type RenderSettings,
   type Timeline,
   type KeyframeParams,
-  type Keyframe,
   type BackendTimeline,
   type BackendKeyframeParams,
   type EasingType,
