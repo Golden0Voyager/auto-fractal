@@ -1,4 +1,5 @@
 import type {
+  AttractorParams,
   BackendAnimationRequest,
   BackendView,
   CliffordParams,
@@ -117,7 +118,7 @@ export function buildAnimationRequest(
     offset_y: params.view.offsetY,
   };
   if (!isLSystemParams(params)) {
-    view.splat_mode = (params.view as { splatMode: 'gaussian' | 'binning' }).splatMode;
+    view.splat_mode = (params as AttractorParams).view.splatMode;
   }
 
   const baseRequest: BackendAnimationRequest = {
