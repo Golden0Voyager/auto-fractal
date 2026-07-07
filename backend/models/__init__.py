@@ -1,6 +1,5 @@
 """Backend data models."""
 
-from models.presets import DEFAULT_PRESETS, get_preset, list_presets
 from models.schemas import (
     AnimationColorSettings,
     AnimationRequest,

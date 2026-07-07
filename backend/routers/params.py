@@ -5,7 +5,7 @@ from typing import Any
 from database import delete_preset, get_preset_by_id, get_session, list_presets
 from fastapi import APIRouter, Depends, HTTPException
 from models import FractalParams
-from models import list_presets as list_clifford_presets
+from models.presets import list_presets as list_clifford_presets
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
