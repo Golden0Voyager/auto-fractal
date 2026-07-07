@@ -1,6 +1,125 @@
-import { describe, it, expect } from 'vitest';
-import { buildAnimationRequest } from './api';
-import type { BackendAnimationRequest, CliffordParams, Timeline } from './types';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import {
+  buildAnimationRequest,
+  createSnapshot,
+  deleteSnapshot,
+  getVisualAnchor,
+  listSnapshots,
+  listVisualAnchors,
+} from './api';
+import type {
+  BackendAnimationRequest,
+  CliffordParams,
+  CreationSnapshot,
+  Timeline,
+  VisualAnchor,
+} from './types';
+
+vi.mock('./apiBase', () => ({ API_BASE: 'http://test.local' }));
+
+const fetchMock = vi.fn();
+globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+function mockResponse<T>(data: T) {
+  return {
+    ok: true,
+    json: vi.fn().mockResolvedValue(data),
+  };
+}
+
+function backendCliffordParams(overrides: Record<string, unknown> = {}) {
+  return {
+    family: 'clifford',
+    version: '1.0.0',
+    equations: { a: -1.4, b: 1.6, c: 1.0, d: 0.7 },
+    render: {
+      zoom: 2.5,
+      offset_x: 0.5,
+      offset_y: -0.3,
+      gamma: 1.0,
+      exposure: 1.0,
+      splat_mode: 'gaussian',
+    },
+    output_recipe: {
+      iterations: 20_000_000,
+      width: 2048,
+      height: 1080,
+      dpi: 300,
+      format: 'png',
+      color_space: 'DisplayP3',
+    },
+    color: {
+      palette: 'inferno',
+      background: [0.0, 0.0, 0.0],
+      foreground: [1.0, 1.0, 1.0],
+      blend_mode: 'screen',
+    },
+    preview: { density: 1.0, chaos: 0.27, quality: 'balanced' },
+    ...overrides,
+  };
+}
+
+function backendTimeline() {
+  return {
+    duration: 5,
+    fps: 30,
+    keyframes: [
+      {
+        time: 0,
+        params: {
+          equations: { a: -1.4, b: 1.6, c: 1.0, d: 0.7 },
+          render: {
+            zoom: 2.5,
+            offset_x: 0.5,
+            offset_y: -0.3,
+            gamma: 1.0,
+            exposure: 1.0,
+          },
+          color: {
+            background: [0.0, 0.0, 0.0],
+            foreground: [1.0, 1.0, 1.0],
+          },
+        },
+        easing: 'linear',
+      },
+    ],
+  };
+}
+
+function frontendCliffordParams(): CliffordParams {
+  return {
+    family: 'clifford',
+    version: '1.0.0',
+    equations: { a: -1.4, b: 1.6, c: 1.0, d: 0.7 },
+    render: {
+      zoom: 2.5,
+      offsetX: 0.5,
+      offsetY: -0.3,
+      gamma: 1.0,
+      exposure: 1.0,
+      splatMode: 'gaussian',
+    },
+    outputRecipe: {
+      iterations: 20_000_000,
+      width: 2048,
+      height: 1080,
+      dpi: 300,
+      format: 'png',
+      colorSpace: 'DisplayP3',
+    },
+    preview: { density: 1.0, chaos: 0.27, quality: 'balanced' },
+    color: {
+      palette: 'inferno',
+      background: [0.0, 0.0, 0.0],
+      foreground: [1.0, 1.0, 1.0],
+      blendMode: 'screen',
+    },
+  };
+}
+
+beforeEach(() => {
+  fetchMock.mockReset();
+});
 
 describe('buildAnimationRequest', () => {
   const sampleParams: CliffordParams = {
@@ -282,5 +401,201 @@ describe('buildAnimationRequest', () => {
       expect(first.params).not.toHaveProperty('lsystemStepLength');
       expect(first.params).not.toHaveProperty('lsystemRules');
     });
+  });
+});
+
+describe('listVisualAnchors', () => {
+  it('GETs /api/v1/visual-anchors and returns typed anchors', async () => {
+    const raw = [
+      {
+        id: 'anchor-1',
+        family: 'clifford',
+        name: 'Spiral',
+        params: backendCliffordParams(),
+      },
+      {
+        id: 'anchor-2',
+        family: 'clifford',
+        name: 'Burst',
+        params: backendCliffordParams({
+          equations: { a: -1.0, b: 1.5, c: 0.5, d: 0.5 },
+        }),
+      },
+    ];
+    fetchMock.mockResolvedValueOnce(mockResponse(raw));
+
+    const anchors: VisualAnchor[] = await listVisualAnchors();
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://test.local/api/v1/visual-anchors',
+      { headers: { 'Content-Type': 'application/json' } },
+    );
+    expect(anchors).toHaveLength(2);
+    expect(anchors[0].id).toBe('anchor-1');
+    expect(anchors[0].name).toBe('Spiral');
+    expect(anchors[0].family).toBe('clifford');
+    expect(anchors[1].params.equations.d).toBe(0.5);
+  });
+});
+
+describe('getVisualAnchor', () => {
+  it('GETs /api/v1/visual-anchors/{id}', async () => {
+    const raw = {
+      id: 'anchor-3',
+      family: 'clifford',
+      name: 'Focus',
+      params: backendCliffordParams(),
+    };
+    fetchMock.mockResolvedValueOnce(mockResponse(raw));
+
+    const anchor: VisualAnchor = await getVisualAnchor('anchor-3');
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://test.local/api/v1/visual-anchors/anchor-3',
+      { headers: { 'Content-Type': 'application/json' } },
+    );
+    expect(anchor.id).toBe('anchor-3');
+    expect(anchor.name).toBe('Focus');
+  });
+});
+
+describe('listSnapshots', () => {
+  it('GETs /api/v1/snapshots and maps static snapshots', async () => {
+    const raw = [
+      {
+        id: 'snap-1',
+        family: 'clifford',
+        name: 'Still',
+        params: backendCliffordParams(),
+        created_at: '2026-07-01T12:00:00Z',
+      },
+    ];
+    fetchMock.mockResolvedValueOnce(mockResponse(raw));
+
+    const snapshots: CreationSnapshot[] = await listSnapshots();
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://test.local/api/v1/snapshots',
+      { headers: { 'Content-Type': 'application/json' } },
+    );
+    expect(snapshots).toHaveLength(1);
+    expect(snapshots[0].timeline).toBeNull();
+    expect(snapshots[0].createdAt).toBe('2026-07-01T12:00:00Z');
+  });
+
+  it('maps animation snapshots with timelines', async () => {
+    const raw = [
+      {
+        id: 'snap-2',
+        family: 'clifford',
+        name: 'Anim',
+        params: backendCliffordParams(),
+        timeline: backendTimeline(),
+        created_at: '2026-07-02T12:00:00Z',
+      },
+    ];
+    fetchMock.mockResolvedValueOnce(mockResponse(raw));
+
+    const snapshots: CreationSnapshot[] = await listSnapshots();
+
+    expect(snapshots[0].timeline).not.toBeNull();
+    expect(snapshots[0].timeline?.duration).toBe(5);
+    expect(snapshots[0].timeline?.keyframes[0].params.render.offsetX).toBe(0.5);
+  });
+});
+
+describe('createSnapshot', () => {
+  const animationTimeline: Timeline = {
+    duration: 5,
+    fps: 30,
+    keyframes: [
+      {
+        time: 0,
+        params: {
+          equations: { a: -1.4, b: 1.6, c: 1.0, d: 0.7 },
+          render: {
+            zoom: 2.5,
+            offsetX: 0.5,
+            offsetY: -0.3,
+            gamma: 1.0,
+            exposure: 1.0,
+          },
+          color: {
+            background: [0.0, 0.0, 0.0],
+            foreground: [1.0, 1.0, 1.0],
+          },
+        },
+        easing: 'linear',
+      },
+    ],
+  };
+
+  it('POSTs params without timeline for static snapshots', async () => {
+    fetchMock.mockResolvedValueOnce(
+      mockResponse({
+        id: 'new-snap',
+        family: 'clifford',
+        name: 'Created',
+        params: backendCliffordParams(),
+        created_at: '2026-07-03T12:00:00Z',
+      }),
+    );
+
+    const snapshot: CreationSnapshot = await createSnapshot(
+      frontendCliffordParams(),
+      'Created',
+    );
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://test.local/api/v1/snapshots',
+      expect.objectContaining({
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
+    expect(body.name).toBe('Created');
+    expect(body.params.family).toBe('clifford');
+    expect(body.params.render.offset_x).toBe(0.5);
+    expect(body).not.toHaveProperty('timeline');
+    expect(snapshot.id).toBe('new-snap');
+  });
+
+  it('POSTs params with timeline for animation snapshots', async () => {
+    fetchMock.mockResolvedValueOnce(
+      mockResponse({
+        id: 'new-anim',
+        family: 'clifford',
+        name: 'Anim Created',
+        params: backendCliffordParams(),
+        timeline: backendTimeline(),
+        created_at: '2026-07-03T12:01:00Z',
+      }),
+    );
+
+    const snapshot: CreationSnapshot = await createSnapshot(
+      frontendCliffordParams(),
+      'Anim Created',
+      animationTimeline,
+    );
+
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
+    expect(body.timeline.duration).toBe(5);
+    expect(body.timeline.keyframes[0].params.render.offset_x).toBe(0.5);
+    expect(snapshot.timeline).not.toBeNull();
+  });
+});
+
+describe('deleteSnapshot', () => {
+  it('DELETEs /api/v1/snapshots/{id}', async () => {
+    fetchMock.mockResolvedValueOnce(mockResponse({ deleted: true }));
+
+    const result = await deleteSnapshot('snap-1');
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://test.local/api/v1/snapshots/snap-1',
+      { method: 'DELETE', headers: { 'Content-Type': 'application/json' } },
+    );
+    expect(result.deleted).toBe(true);
   });
 });
