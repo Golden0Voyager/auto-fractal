@@ -75,7 +75,7 @@ def _migrate_output_recipe(data: Any) -> Any:
     """Move legacy render output fields into ``output_recipe``.
 
     Existing ``output_recipe`` values take precedence over migrated legacy
-    ``render`` fields so that new presets are not overwritten by old data.
+    ``render`` fields so that new output recipes are not overwritten by old data.
     """
     if not isinstance(data, dict):
         return data

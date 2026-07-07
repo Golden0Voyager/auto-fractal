@@ -1009,15 +1009,15 @@
   opacity: 0.8;
 }
 
-/* Preset bars */
-.preset-bar {
+/* Shape template bars */
+.shape-template-bar {
   display: flex;
   gap: 0.5rem;
   flex-wrap: wrap;
   margin-bottom: 0.75rem;
 }
 
-.preset-bar button {
+.shape-template-bar button {
   padding: 0.25rem 0.5rem;
   background: transparent;
   color: var(--accent);
@@ -1027,7 +1027,7 @@
   cursor: pointer;
 }
 
-.preset-bar button:hover {
+.shape-template-bar button:hover {
   background: var(--accent-bg);
 }
 

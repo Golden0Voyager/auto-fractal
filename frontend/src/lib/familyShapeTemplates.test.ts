@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { IFS_SHAPE_TEMPLATES, LSYSTEM_SHAPE_TEMPLATES } from './familyPresets';
+import { IFS_SHAPE_TEMPLATES, LSYSTEM_SHAPE_TEMPLATES } from './familyShapeTemplates';
 
-describe('familyPresets', () => {
+describe('familyShapeTemplates', () => {
   it('IFS shape templates have probabilities summing to 1', () => {
     for (const [, template] of Object.entries(IFS_SHAPE_TEMPLATES)) {
       const sum = template.transforms.reduce((acc, t) => acc + t.prob, 0);
