@@ -46,7 +46,7 @@
         "d"
       ]
     },
-    "render": {
+    "view": {
       "type": "object",
       "properties": {
         "zoom": {
@@ -211,7 +211,7 @@
     "family",
     "version",
     "equations",
-    "render",
+    "view",
     "output_recipe"
   ]
 }
