@@ -111,6 +111,33 @@ def _migrate_legacy_param_fields(data: Any) -> Any:
     return data
 
 
+def _migrate_legacy_keyframe_param_fields(data: Any) -> Any:
+    """Migrate legacy keyframe payloads: rename ``render`` to ``view``.
+
+    Keyframes do not carry an ``output_recipe``; output fields inside the
+    legacy ``render`` object are simply dropped so that ``KeyframeView`` does
+    not fail on unknown fields.
+    """
+    if not isinstance(data, dict):
+        return data
+    data = dict(data)
+
+    if "view" in data and "render" in data:
+        data.pop("render", None)
+        return data
+
+    if "render" in data:
+        render = data["render"]
+        if isinstance(render, dict):
+            render = dict(render)
+            for key in ("iterations", "width", "height", "format"):
+                render.pop(key, None)
+            data["render"] = render
+        data["view"] = data.pop("render")
+
+    return data
+
+
 class CliffordParams(BaseModel):
     """Canonical parameter model for Clifford attractor."""
 
@@ -400,6 +427,11 @@ class KeyframeParams(BaseModel):
     lsystem_angle: float = Field(default=25.0)
     lsystem_step_length: float = Field(default=10.0)
     lsystem_rules: list[KeyframeLSystemRule] = Field(default_factory=list)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _migrate_legacy_keyframe_param_fields(cls, data: dict) -> dict:
+        return _migrate_legacy_keyframe_param_fields(data)
 
 
 class Keyframe(BaseModel):
