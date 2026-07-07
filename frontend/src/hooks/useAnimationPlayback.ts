@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { RefObject } from 'react';
+import type { MutableRefObject } from 'react';
 import type { CliffordParams, Timeline } from '../lib/types';
 import { paramsAtTime } from '../lib/interpolation';
 
@@ -7,7 +7,7 @@ interface UseAnimationPlaybackOptions {
   timeline: Timeline;
   baseParams: CliffordParams;
   onParamsChange: (params: CliffordParams) => void;
-  isScrubbingRef?: RefObject<boolean>;
+  isScrubbingRef?: MutableRefObject<boolean>;
 }
 
 export function useAnimationPlayback({ timeline, baseParams, onParamsChange, isScrubbingRef }: UseAnimationPlaybackOptions) {

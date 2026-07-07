@@ -24,7 +24,7 @@ interface AnimationPanelProps {
   currentTime: number;
   isPlaying: boolean;
   selectedKeyframeIndex: number | null;
-  isScrubbingRef?: React.RefObject<boolean>;
+  isScrubbingRef?: React.MutableRefObject<boolean>;
   onPlay: () => void;
   onPause: () => void;
   onStop: () => void;
@@ -96,7 +96,6 @@ export function AnimationPanel({
       <AnimationToolbar
         isPlaying={isPlaying}
         canPlayback={canPlayback}
-        currentTime={currentTime}
         duration={timeline.duration}
         fps={timeline.fps}
         onPlay={onPlay}
