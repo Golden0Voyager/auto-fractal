@@ -1,6 +1,7 @@
 """SQLite database layer for creation snapshots and render jobs."""
 
 import json
+import shutil
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
@@ -93,13 +94,59 @@ def init_database(db_path: str | None = None) -> None:
         session.close()
 
 
+def _backup_database(session: Session) -> Path | None:
+    """Back up the SQLite database file before a destructive migration.
+
+    Returns the path to the backup file, or ``None`` if the database path
+    could not be determined or the file does not exist.
+    """
+    bind = session.bind
+    engine = getattr(bind, "engine", bind)
+    db_path_str = getattr(engine.url, "database", None)
+    if not db_path_str:
+        return None
+
+    db_path = Path(db_path_str)
+    if not db_path.exists():
+        return None
+
+    backup_dir = db_path.parent / ".backup"
+    backup_dir.mkdir(parents=True, exist_ok=True)
+
+    timestamp = datetime.now().strftime("%Y%m%dT%H%M%S")
+    backup_name = f"{db_path.name}.backup.{timestamp}"
+    backup_path = backup_dir / backup_name
+
+    # Avoid overwriting an existing backup created in the same second.
+    counter = 1
+    original_backup_path = backup_path
+    while backup_path.exists():
+        backup_path = original_backup_path.parent / f"{original_backup_path.name}_{counter}"
+        counter += 1
+
+    shutil.copy2(db_path, backup_path)
+    return backup_path
+
+
 def _migrate_presets_to_snapshots(session: Session) -> None:
-    """Migrate legacy presets table to creation_snapshots if it exists."""
+    """Migrate legacy presets table to creation_snapshots if it exists.
+
+    A timestamped backup of the SQLite file is created in a ``.backup``
+    directory next to the database file before the legacy table is dropped.
+    """
     if _engine is None or not inspect(_engine).has_table("presets"):
         return
+
     metadata = MetaData()
     old_presets = Table("presets", metadata, autoload_with=_engine)
     rows = session.execute(old_presets.select()).mappings().all()
+    if not rows:
+        # Nothing to migrate; drop the empty legacy table.
+        old_presets.drop(_engine)
+        return
+
+    _backup_database(session)
+
     for old in rows:
         snapshot = CreationSnapshot(
             name=old["name"],

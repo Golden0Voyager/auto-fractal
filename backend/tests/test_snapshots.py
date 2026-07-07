@@ -102,6 +102,41 @@ def test_migration_from_legacy_presets_is_idempotent(tmp_path):
     assert snapshots[0].family == "clifford"
     assert not inspect(_engine).has_table("presets")
 
+    # A timestamped backup of the database file was created next to the db.
+    backup_dir = db_path.parent / ".backup"
+    assert backup_dir.exists()
+    backups = list(backup_dir.glob(f"{db_path.name}.backup.*"))
+    assert len(backups) == 1
+    assert backups[0].stat().st_size > 0
+
     # Running the migration again is a no-op.
     _migrate_presets_to_snapshots(session)
     assert len(list_snapshots(session)) == 1
+
+
+def test_migration_skips_backup_when_presets_table_is_empty(tmp_path):
+    """No backup is created when the legacy presets table exists but is empty."""
+    from sqlalchemy import JSON, Boolean, Column, DateTime, MetaData, String, Table, create_engine
+    from sqlalchemy.orm import sessionmaker
+
+    db_path = tmp_path / "empty_legacy.db"
+    legacy_engine = create_engine(f"sqlite:///{db_path}")
+    metadata = MetaData()
+    old_presets = Table(
+        "presets",
+        metadata,
+        Column("id", String, primary_key=True),
+        Column("name", String, nullable=False),
+        Column("family", String, nullable=False),
+        Column("params", JSON, nullable=False),
+        Column("timeline", JSON, nullable=True),
+        Column("is_animation", Boolean, nullable=False, default=False),
+        Column("created_at", DateTime, nullable=True),
+    )
+    metadata.create_all(legacy_engine)
+    legacy_engine.dispose()
+
+    init_database(str(db_path))
+
+    backup_dir = db_path.parent / ".backup"
+    assert not backup_dir.exists() or not list(backup_dir.glob(f"{db_path.name}.backup.*"))
