@@ -53,7 +53,7 @@ import {
   type CliffordParams,
   type IFSSpecific,
   type LSystemSpecific,
-  type RenderSettings,
+  type View,
 } from '../../lib/types';
 
 interface WebGLCanvasProps {
@@ -80,7 +80,7 @@ const BLEND_MODE_INDEX: Record<CliffordParams['color']['blendMode'], number> = {
   invert: 5,
 };
 
-const SPLAT_MODE_INDEX: Record<RenderSettings['splatMode'], number> = {
+const SPLAT_MODE_INDEX: Record<View['splatMode'], number> = {
   gaussian: 0,
   binning: 1,
 };
@@ -182,9 +182,9 @@ export function WebGLCanvas({ params, className, isInteractingRef, lSystemSegmen
   const getParamsSignature = (p: CliffordParams) => {
     const view = {
       family: p.family,
-      zoom: p.render.zoom,
-      offsetX: p.render.offsetX,
-      offsetY: p.render.offsetY,
+      zoom: p.view.zoom,
+      offsetX: p.view.offsetX,
+      offsetY: p.view.offsetY,
     };
     if (isLSystemParams(p)) {
       return JSON.stringify({ ...view, ls: lsystemStructuralSignature(p) });
@@ -193,7 +193,7 @@ export function WebGLCanvas({ params, className, isInteractingRef, lSystemSegmen
       return JSON.stringify({
         ...view,
         transforms: p.transforms,
-        splatMode: p.render.splatMode,
+        splatMode: p.view.splatMode,
         density: p.preview.density,
         chaos: p.preview.chaos,
       });
@@ -201,7 +201,7 @@ export function WebGLCanvas({ params, className, isInteractingRef, lSystemSegmen
     return JSON.stringify({
       ...view,
       equations: p.equations,
-      splatMode: p.render.splatMode,
+      splatMode: p.view.splatMode,
       density: p.preview.density,
       chaos: p.preview.chaos,
     });
@@ -353,7 +353,7 @@ export function WebGLCanvas({ params, className, isInteractingRef, lSystemSegmen
         const segments = lSystemSegmentsRef.current ?? [];
         lr.setSegments(segments);
         lr.setStyle(p.color.foreground, p.color.background, BLEND_MODE_INDEX[p.color.blendMode]);
-        lr.setView(p.render.zoom, [p.render.offsetX, p.render.offsetY]);
+        lr.setView(p.view.zoom, [p.view.offsetX, p.view.offsetY]);
 
         glCtx.bindFramebuffer(glCtx.FRAMEBUFFER, null);
         glCtx.viewport(0, 0, sizeRef.current.width, sizeRef.current.height);
@@ -439,11 +439,11 @@ export function WebGLCanvas({ params, className, isInteractingRef, lSystemSegmen
             gl.uniform1f(uniforms.u_c, p.equations.c);
             gl.uniform1f(uniforms.u_d, p.equations.d);
           }
-          gl.uniform1f(uniforms.u_zoom, p.render.zoom);
+          gl.uniform1f(uniforms.u_zoom, p.view.zoom);
           gl.uniform2f(
             uniforms.u_offset,
-            p.render.offsetX,
-            p.render.offsetY
+            p.view.offsetX,
+            p.view.offsetY
           );
           gl.uniform1i(uniforms.u_frame, frameRef.current);
           gl.uniform1i(
@@ -460,7 +460,7 @@ export function WebGLCanvas({ params, className, isInteractingRef, lSystemSegmen
           );
           gl.uniform1i(
             uniforms.u_splatMode,
-            SPLAT_MODE_INDEX[p.render.splatMode]
+            SPLAT_MODE_INDEX[p.view.splatMode]
           );
 
           drawQuad();
@@ -481,8 +481,8 @@ export function WebGLCanvas({ params, className, isInteractingRef, lSystemSegmen
           displayUniformsRef.current.u_sampleCount,
           sampleCountRef.current
         );
-        gl.uniform1f(displayUniformsRef.current.u_gamma, p.render.gamma);
-        gl.uniform1f(displayUniformsRef.current.u_exposure, p.render.exposure);
+        gl.uniform1f(displayUniformsRef.current.u_gamma, p.view.gamma);
+        gl.uniform1f(displayUniformsRef.current.u_exposure, p.view.exposure);
         gl.uniform3f(
           displayUniformsRef.current.u_background,
           p.color.background[0],
@@ -663,7 +663,7 @@ export function WebGLCanvas({ params, className, isInteractingRef, lSystemSegmen
           const segments = lSystemSegmentsRef.current ?? [];
           lr.setSegments(segments);
           lr.setStyle(p.color.foreground, p.color.background, BLEND_MODE_INDEX[p.color.blendMode]);
-          lr.setView(p.render.zoom, [p.render.offsetX, p.render.offsetY]);
+          lr.setView(p.view.zoom, [p.view.offsetX, p.view.offsetY]);
           gl.bindFramebuffer(gl.FRAMEBUFFER, null);
           gl.viewport(0, 0, canvas.width, canvas.height);
           gl.disable(gl.BLEND);
@@ -702,14 +702,14 @@ export function WebGLCanvas({ params, className, isInteractingRef, lSystemSegmen
           gl.uniform1f(uniforms.u_c, p.equations.c);
           gl.uniform1f(uniforms.u_d, p.equations.d);
         }
-        gl.uniform1f(uniforms.u_zoom, p.render.zoom);
+        gl.uniform1f(uniforms.u_zoom, p.view.zoom);
         gl.uniform2f(
           uniforms.u_offset,
-          p.render.offsetX,
-          p.render.offsetY
+          p.view.offsetX,
+          p.view.offsetY
         );
-        gl.uniform1f(uniforms.u_gamma, p.render.gamma);
-        gl.uniform1f(uniforms.u_exposure, p.render.exposure);
+        gl.uniform1f(uniforms.u_gamma, p.view.gamma);
+        gl.uniform1f(uniforms.u_exposure, p.view.exposure);
         gl.uniform3f(
           uniforms.u_background,
           p.color.background[0],
@@ -744,7 +744,7 @@ export function WebGLCanvas({ params, className, isInteractingRef, lSystemSegmen
         );
         gl.uniform1i(
           uniforms.u_splatMode,
-          SPLAT_MODE_INDEX[p.render.splatMode]
+          SPLAT_MODE_INDEX[p.view.splatMode]
         );
 
         drawQuad();
