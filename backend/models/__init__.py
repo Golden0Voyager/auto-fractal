@@ -18,15 +18,19 @@ from models.schemas import (
     KeyframeColor,
     KeyframeEquations,
     KeyframeParams,
-    KeyframeRender,
+    KeyframeView,
     LSystemParams,
     LSystemRule,
     LSystemTurnSymbols,
-    RenderSettings,
     SvenssonParams,
     Timeline,
+    View,
 )
 from models.visual_anchors import VISUAL_ANCHORS, get_visual_anchor, list_visual_anchors
+
+# Backwards-compatible aliases for consumers still using legacy names.
+RenderSettings = View
+KeyframeRender = KeyframeView
 
 __all__ = [
     "AnimationColorSettings",
@@ -47,12 +51,14 @@ __all__ = [
     "KeyframeEquations",
     "KeyframeParams",
     "KeyframeRender",
+    "KeyframeView",
     "LSystemParams",
     "LSystemRule",
     "LSystemTurnSymbols",
     "RenderSettings",
     "SvenssonParams",
     "Timeline",
+    "View",
     "VISUAL_ANCHORS",
     "get_visual_anchor",
     "list_visual_anchors",
