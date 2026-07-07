@@ -74,7 +74,7 @@ L-System 家族不依赖 `splat_mode`，其 `view` 对象省略该字段，与�
 ### 负面
 
 - 后端、前端、八个家族 schema、渲染/动画服务、右侧面板 UI 等大量文件需要同步重命名，改动面较广。
-- 短期内 `RenderSettings` 别名仍需保留（指向 `View`），以避免外部依赖方直接编译失败。
+- 老 preset 与 API payload 中的 `render` 字段在 Pydantic validator 层自动迁移到 `view` + `output_recipe`，无需保留 `RenderSettings` 别名。
 
 ### 风险与缓解
 
