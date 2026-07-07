@@ -1,7 +1,15 @@
 import { render, screen } from '@testing-library/react';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import App from './App';
 import { ThemeProvider } from './context/ThemeProvider';
+
+vi.mock('./hooks/useVisualAnchors', () => ({
+  useVisualAnchors: () => ({
+    visualAnchors: [],
+    loading: false,
+    error: null,
+  }),
+}));
 
 function renderApp() {
   return render(

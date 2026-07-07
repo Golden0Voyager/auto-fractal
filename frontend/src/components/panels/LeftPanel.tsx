@@ -7,6 +7,7 @@ import { FamilySelector } from './FamilySelector';
 import { ShapeParamsPanel } from './ShapeParamsPanel';
 import { ViewParamsPanel } from './ViewParamsPanel';
 import { ColorParamsPanel } from './ColorParamsPanel';
+import { VisualAnchorPanel } from './VisualAnchorPanel';
 import { randomizeParams, setParamValue } from '../../lib/paramBridge';
 import { switchFamily } from '../../lib/switchFamily';
 import type { CliffordParams } from '../../lib/types';
@@ -24,6 +25,7 @@ const DEFAULT_SECTIONS = {
   shape: true,
   view: true,
   color: true,
+  anchors: false,
   gene: false,
 };
 
@@ -109,6 +111,17 @@ export function LeftPanel({ params, onChange, onInteractionStart, onRecalculateL
           onRandomize={handleRandomize}
           canUndo={canUndo}
           canRedo={canRedo}
+        />
+      </CollapsibleSection>
+
+      <CollapsibleSection
+        title="视觉锚点"
+        expanded={sections.anchors}
+        onToggle={() => toggleSection('anchors')}
+      >
+        <VisualAnchorPanel
+          currentFamily={params.family}
+          onApplyAnchor={(next) => commitChange(next)}
         />
       </CollapsibleSection>
 

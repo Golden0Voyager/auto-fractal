@@ -1080,3 +1080,45 @@
 .lsystem-rule-row input.invalid {
   border-color: var(--accent-rust);
 }
+
+/* Visual anchor panel */
+.visual-anchor-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.anchor-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.anchor-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.4rem 0.5rem;
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  font-size: 0.75rem;
+}
+
+.anchor-button {
+  padding: 0.2rem 0.4rem;
+  background: transparent;
+  color: var(--accent);
+  border: 1px solid var(--accent-border);
+  font-family: var(--accent-mono);
+  font-size: 0.7rem;
+  cursor: pointer;
+  transition: all 100ms ease;
+  outline: none;
+}
+
+.anchor-button:hover {
+  background: var(--accent-bg);
+}
