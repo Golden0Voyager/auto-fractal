@@ -10,6 +10,7 @@ import {
 import type {
   BackendAnimationRequest,
   CliffordParams,
+  CliffordSpecific,
   CreationSnapshot,
   Timeline,
   VisualAnchor,
@@ -434,7 +435,7 @@ describe('listVisualAnchors', () => {
     expect(anchors[0].id).toBe('anchor-1');
     expect(anchors[0].name).toBe('Spiral');
     expect(anchors[0].family).toBe('clifford');
-    expect(anchors[1].params.equations.d).toBe(0.5);
+    expect((anchors[1].params as CliffordSpecific).equations.d).toBe(0.5);
   });
 });
 
