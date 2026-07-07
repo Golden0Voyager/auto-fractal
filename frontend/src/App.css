@@ -499,7 +499,7 @@
 }
 
 /* Output settings & Exporter */
-.render-settings {
+.output-recipe-settings {
   display: flex;
   flex-direction: column;
   gap: 0.6rem;

@@ -45,7 +45,7 @@ export function OutputRecipeFields({
   );
 
   return (
-    <div className="render-settings">
+    <div className="output-recipe-settings">
       {renderNumberField('width', '宽度', 64, 8192, 1)}
       {renderNumberField('height', '高度', 64, 8192, 1)}
       {renderNumberField('iterations', '迭代次数', 1000, 500000000, 1000)}
