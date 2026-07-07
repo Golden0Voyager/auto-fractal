@@ -26,8 +26,8 @@ class OutputRecipe(BaseModel):
     color_space: Literal["sRGB", "AdobeRGB", "DisplayP3"] = Field(default="sRGB")
 
 
-class RenderSettings(BaseModel):
-    """View/render parameters that affect how the fractal is observed."""
+class View(BaseModel):
+    """View parameters that control how the fractal is observed."""
 
     zoom: float = Field(ge=0.1, le=10.0, default=1.0)
     offset_x: float = Field(default=0.0)
@@ -38,7 +38,7 @@ class RenderSettings(BaseModel):
 
     @model_validator(mode="before")
     @classmethod
-    def _migrate_legacy_output_fields(cls, data: dict) -> dict:
+    def _drop_legacy_output_fields(cls, data: dict) -> dict:
         if not isinstance(data, dict):
             return data
         data = dict(data)
@@ -71,39 +71,43 @@ class PreviewSettings(BaseModel):
     quality: PreviewQuality = Field(default="balanced")
 
 
-def _migrate_output_recipe(data: Any) -> Any:
-    """Move legacy render output fields into ``output_recipe``.
-
-    Existing ``output_recipe`` values take precedence over migrated legacy
-    ``render`` fields so that new output recipes are not overwritten by old data.
+def _migrate_legacy_param_fields(data: Any) -> Any:
+    """Migrate legacy payloads: output fields move to ``output_recipe``,
+    and the ``render`` key is renamed to ``view``.
     """
     if not isinstance(data, dict):
         return data
     data = dict(data)
-    render = data.get("render") or {}
-    if isinstance(render, RenderSettings):
+
+    # Prefer the new ``view`` key if both are present.
+    if "view" in data and "render" in data:
+        data.pop("render", None)
         return data
-    if not isinstance(render, dict):
-        return data
-    render = dict(render)
-    recipe = data.get("output_recipe") or {}
-    if isinstance(recipe, OutputRecipe):
-        recipe = recipe.model_dump()
-    elif not isinstance(recipe, dict):
-        recipe = {}
-    migrated = {
-        "iterations": render.pop("iterations", None),
-        "width": render.pop("width", None),
-        "height": render.pop("height", None),
-        "format": render.pop("format", None),
-    }
-    merged = {k: v for k, v in migrated.items() if v is not None}
-    for k, v in recipe.items():
-        if v is not None:
-            merged[k] = v
-    if merged:
-        data["output_recipe"] = merged
-    data["render"] = render
+
+    if "render" in data:
+        render = data["render"]
+        if isinstance(render, dict):
+            render = dict(render)
+            recipe = data.get("output_recipe") or {}
+            if isinstance(recipe, OutputRecipe):
+                recipe = recipe.model_dump()
+            elif not isinstance(recipe, dict):
+                recipe = {}
+            migrated = {
+                "iterations": render.pop("iterations", None),
+                "width": render.pop("width", None),
+                "height": render.pop("height", None),
+                "format": render.pop("format", None),
+            }
+            merged = {k: v for k, v in migrated.items() if v is not None}
+            for k, v in recipe.items():
+                if v is not None:
+                    merged[k] = v
+            if merged:
+                data["output_recipe"] = merged
+            data["render"] = render
+        data["view"] = data.pop("render")
+
     return data
 
 
@@ -113,15 +117,15 @@ class CliffordParams(BaseModel):
     family: Literal["clifford"] = "clifford"
     version: Literal["1.0.0"] = "1.0.0"
     equations: AttractorEquations = Field(default_factory=AttractorEquations)
-    render: RenderSettings = Field(default_factory=RenderSettings)
+    view: View = Field(default_factory=View)
     output_recipe: OutputRecipe = Field(default_factory=OutputRecipe)
     color: ColorSettings = Field(default_factory=ColorSettings)
     preview: PreviewSettings = Field(default_factory=PreviewSettings)
 
     @model_validator(mode="before")
     @classmethod
-    def _migrate_output_recipe(cls, data: dict) -> dict:
-        return _migrate_output_recipe(data)
+    def _migrate_legacy_param_fields(cls, data: dict) -> dict:
+        return _migrate_legacy_param_fields(data)
 
 
 class DeJongParams(BaseModel):
@@ -130,15 +134,15 @@ class DeJongParams(BaseModel):
     family: Literal["dejong"] = "dejong"
     version: Literal["1.0.0"] = "1.0.0"
     equations: AttractorEquations = Field(default_factory=AttractorEquations)
-    render: RenderSettings = Field(default_factory=RenderSettings)
+    view: View = Field(default_factory=View)
     output_recipe: OutputRecipe = Field(default_factory=OutputRecipe)
     color: ColorSettings = Field(default_factory=ColorSettings)
     preview: PreviewSettings = Field(default_factory=PreviewSettings)
 
     @model_validator(mode="before")
     @classmethod
-    def _migrate_output_recipe(cls, data: dict) -> dict:
-        return _migrate_output_recipe(data)
+    def _migrate_legacy_param_fields(cls, data: dict) -> dict:
+        return _migrate_legacy_param_fields(data)
 
 
 class SvenssonParams(BaseModel):
@@ -147,15 +151,15 @@ class SvenssonParams(BaseModel):
     family: Literal["svensson"] = "svensson"
     version: Literal["1.0.0"] = "1.0.0"
     equations: AttractorEquations = Field(default_factory=AttractorEquations)
-    render: RenderSettings = Field(default_factory=RenderSettings)
+    view: View = Field(default_factory=View)
     output_recipe: OutputRecipe = Field(default_factory=OutputRecipe)
     color: ColorSettings = Field(default_factory=ColorSettings)
     preview: PreviewSettings = Field(default_factory=PreviewSettings)
 
     @model_validator(mode="before")
     @classmethod
-    def _migrate_output_recipe(cls, data: dict) -> dict:
-        return _migrate_output_recipe(data)
+    def _migrate_legacy_param_fields(cls, data: dict) -> dict:
+        return _migrate_legacy_param_fields(data)
 
 
 class GumowskiMiraParams(BaseModel):
@@ -164,15 +168,15 @@ class GumowskiMiraParams(BaseModel):
     family: Literal["gumowskimira"] = "gumowskimira"
     version: Literal["1.0.0"] = "1.0.0"
     equations: AttractorEquations = Field(default_factory=AttractorEquations)
-    render: RenderSettings = Field(default_factory=RenderSettings)
+    view: View = Field(default_factory=View)
     output_recipe: OutputRecipe = Field(default_factory=OutputRecipe)
     color: ColorSettings = Field(default_factory=ColorSettings)
     preview: PreviewSettings = Field(default_factory=PreviewSettings)
 
     @model_validator(mode="before")
     @classmethod
-    def _migrate_output_recipe(cls, data: dict) -> dict:
-        return _migrate_output_recipe(data)
+    def _migrate_legacy_param_fields(cls, data: dict) -> dict:
+        return _migrate_legacy_param_fields(data)
 
 
 class HopalongParams(BaseModel):
@@ -181,15 +185,15 @@ class HopalongParams(BaseModel):
     family: Literal["hopalong"] = "hopalong"
     version: Literal["1.0.0"] = "1.0.0"
     equations: AttractorEquations = Field(default_factory=AttractorEquations)
-    render: RenderSettings = Field(default_factory=RenderSettings)
+    view: View = Field(default_factory=View)
     output_recipe: OutputRecipe = Field(default_factory=OutputRecipe)
     color: ColorSettings = Field(default_factory=ColorSettings)
     preview: PreviewSettings = Field(default_factory=PreviewSettings)
 
     @model_validator(mode="before")
     @classmethod
-    def _migrate_output_recipe(cls, data: dict) -> dict:
-        return _migrate_output_recipe(data)
+    def _migrate_legacy_param_fields(cls, data: dict) -> dict:
+        return _migrate_legacy_param_fields(data)
 
 
 class IkedaParams(BaseModel):
@@ -198,15 +202,15 @@ class IkedaParams(BaseModel):
     family: Literal["ikeda"] = "ikeda"
     version: Literal["1.0.0"] = "1.0.0"
     equations: AttractorEquations = Field(default_factory=AttractorEquations)
-    render: RenderSettings = Field(default_factory=RenderSettings)
+    view: View = Field(default_factory=View)
     output_recipe: OutputRecipe = Field(default_factory=OutputRecipe)
     color: ColorSettings = Field(default_factory=ColorSettings)
     preview: PreviewSettings = Field(default_factory=PreviewSettings)
 
     @model_validator(mode="before")
     @classmethod
-    def _migrate_output_recipe(cls, data: dict) -> dict:
-        return _migrate_output_recipe(data)
+    def _migrate_legacy_param_fields(cls, data: dict) -> dict:
+        return _migrate_legacy_param_fields(data)
 
 
 class IFSTransform(BaseModel):
@@ -232,15 +236,15 @@ class IFSParams(BaseModel):
     initial_x: float = Field(default=0.0)
     initial_y: float = Field(default=0.0)
     color_by_transform: bool = Field(default=True)
-    render: RenderSettings = Field(default_factory=RenderSettings)
+    view: View = Field(default_factory=View)
     output_recipe: OutputRecipe = Field(default_factory=OutputRecipe)
     color: ColorSettings = Field(default_factory=ColorSettings)
     preview: PreviewSettings = Field(default_factory=PreviewSettings)
 
     @model_validator(mode="before")
     @classmethod
-    def _migrate_output_recipe(cls, data: dict) -> dict:
-        data = _migrate_output_recipe(data)
+    def _migrate_legacy_param_fields(cls, data: dict) -> dict:
+        data = _migrate_legacy_param_fields(data)
         if not isinstance(data, dict):
             return data
         data = dict(data)
@@ -286,15 +290,15 @@ class LSystemParams(BaseModel):
     draw_symbols: str = Field(default="F")
     push_pop_symbols: str = Field(default="[]")
     turn_symbols: LSystemTurnSymbols = Field(default_factory=LSystemTurnSymbols)
-    render: RenderSettings = Field(default_factory=RenderSettings)
+    view: View = Field(default_factory=View)
     output_recipe: OutputRecipe = Field(default_factory=OutputRecipe)
     color: ColorSettings = Field(default_factory=ColorSettings)
     preview: PreviewSettings = Field(default_factory=PreviewSettings)
 
     @model_validator(mode="before")
     @classmethod
-    def _migrate_output_recipe(cls, data: dict) -> dict:
-        return _migrate_output_recipe(data)
+    def _migrate_legacy_param_fields(cls, data: dict) -> dict:
+        return _migrate_legacy_param_fields(data)
 
 
 FractalParams = Annotated[
@@ -342,8 +346,8 @@ class KeyframeEquations(BaseModel):
     d: float = Field(ge=-20.0, le=20.0, default=0.7)
 
 
-class KeyframeRender(BaseModel):
-    """Animatable render parameters at a keyframe."""
+class KeyframeView(BaseModel):
+    """Animatable view parameters at a keyframe."""
 
     zoom: float = Field(ge=0.1, le=10.0, default=1.0)
     offset_x: float = Field(default=0.0)
@@ -388,7 +392,7 @@ class KeyframeParams(BaseModel):
     """
 
     equations: KeyframeEquations = Field(default_factory=KeyframeEquations)
-    render: KeyframeRender = Field(default_factory=KeyframeRender)
+    view: KeyframeView = Field(default_factory=KeyframeView)
     color: KeyframeColor = Field(default_factory=KeyframeColor)
     # IFS-specific animatable parameters
     ifs_transforms: list[KeyframeIFSTransform] = Field(default_factory=list)
@@ -432,7 +436,7 @@ class AnimationRequest(BaseModel):
     ] = Field(default="clifford")
     version: Literal["1.0.0"] = Field(default="1.0.0")
     timeline: Timeline
-    render: RenderSettings
+    view: View
     output_recipe: OutputRecipe = Field(default_factory=OutputRecipe)
     color: AnimationColorSettings
 
@@ -452,5 +456,10 @@ class AnimationRequest(BaseModel):
 
     @model_validator(mode="before")
     @classmethod
-    def _migrate_output_recipe(cls, data: dict) -> dict:
-        return _migrate_output_recipe(data)
+    def _migrate_legacy_param_fields(cls, data: dict) -> dict:
+        return _migrate_legacy_param_fields(data)
+
+
+# Backwards-compatible aliases for consumers still using legacy names.
+RenderSettings = View
+KeyframeRender = KeyframeView
