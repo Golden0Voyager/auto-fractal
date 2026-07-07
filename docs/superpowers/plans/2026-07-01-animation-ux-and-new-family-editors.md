@@ -1,6 +1,6 @@
 # 动画模式交互优化与新算法家族参数编辑器实现计划
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** 重写动画模式交互（可拖拽时间轴、关键帧检查器、动画模式下输出设置可用），并优化 IFS / L-System 参数编辑器的交互体验（预设模板、概率可视化、规则外置、触发模式真正生效）。
 
@@ -61,7 +61,7 @@
 - Consumes: 现有 `LSystemPreviewSettings`、`IFSTransform`、`LSystemRule` 类型。
 - Produces: `LSystemPreviewSettings` 含 `precision: 'low' | 'medium' | 'high'`；`paramConvert.ts` 可读写该字段；`familyPresets.ts` 导出 `IFS_PRESETS` 和 `LSYSTEM_PRESETS`。
 
-- [ ] **Step 1: 为 LSystemPreviewSettings 增加 precision 字段**
+- [x] **Step 1: 为 LSystemPreviewSettings 增加 precision 字段**
 
 修改 `frontend/src/lib/types.ts`：
 
@@ -72,7 +72,7 @@ export interface LSystemPreviewSettings {
 }
 ```
 
-- [ ] **Step 2: 更新 paramBridge 默认值**
+- [x] **Step 2: 更新 paramBridge 默认值**
 
 修改 `frontend/src/lib/paramBridge.ts` 中 L-System 默认值：
 
@@ -80,7 +80,7 @@ export interface LSystemPreviewSettings {
 lSystemPreview: { triggerMode: 'release', precision: 'medium' },
 ```
 
-- [ ] **Step 3: 更新 paramConvert 序列化/反序列化**
+- [x] **Step 3: 更新 paramConvert 序列化/反序列化**
 
 在 `frontend/src/lib/paramConvert.ts` 中新增 precision 校验函数：
 
@@ -102,7 +102,7 @@ lSystemPreview: {
 
 `toBackendParams` 中 L-System 分支已用展开 `{ ...preview }`，但 `lSystemPreview` 是前端独有字段，不会被序列化到后端，因此无需改动。
 
-- [ ] **Step 4: 创建 familyPresets.ts**
+- [x] **Step 4: 创建 familyPresets.ts**
 
 创建 `frontend/src/lib/familyPresets.ts`：
 
@@ -200,7 +200,7 @@ export const LSYSTEM_PRESETS: Record<string, LSystemPreset> = {
 };
 ```
 
-- [ ] **Step 5: 为 familyPresets.ts 写测试**
+- [x] **Step 5: 为 familyPresets.ts 写测试**
 
 创建 `frontend/src/lib/familyPresets.test.ts`：
 
@@ -229,7 +229,7 @@ describe('familyPresets', () => {
 });
 ```
 
-- [ ] **Step 6: 运行测试**
+- [x] **Step 6: 运行测试**
 
 ```bash
 cd frontend && pnpm test --run src/lib/familyPresets.test.ts
@@ -237,7 +237,7 @@ cd frontend && pnpm test --run src/lib/familyPresets.test.ts
 
 Expected: PASS
 
-- [ ] **Step 7: 类型检查**
+- [x] **Step 7: 类型检查**
 
 ```bash
 cd frontend && pnpm exec tsc -b
@@ -245,7 +245,7 @@ cd frontend && pnpm exec tsc -b
 
 Expected: no errors
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add frontend/src/lib/types.ts frontend/src/lib/paramBridge.ts frontend/src/lib/paramConvert.ts frontend/src/lib/familyPresets.ts frontend/src/lib/familyPresets.test.ts
@@ -264,7 +264,7 @@ git commit -m "feat: add lSystemPreview.precision and family presets data"
 - Consumes: `OutputRecipe` 类型与 `onChange(path, value)` 回调。
 - Produces: 渲染输出配方 6 个字段（width/height/iterations/dpi/format/colorSpace）的纯展示组件。
 
-- [ ] **Step 1: 创建 OutputRecipeFields.tsx**
+- [x] **Step 1: 创建 OutputRecipeFields.tsx**
 
 ```tsx
 import type { OutputRecipe } from '../../lib/types';
@@ -351,7 +351,7 @@ export function OutputRecipeFields({
 }
 ```
 
-- [ ] **Step 2: 在 RightPanel 中使用 OutputRecipeFields**
+- [x] **Step 2: 在 RightPanel 中使用 OutputRecipeFields**
 
 替换 `frontend/src/components/panels/RightPanel.tsx` 中 `render-settings` div 的内容：
 
@@ -368,7 +368,7 @@ import { OutputRecipeFields } from '../ui/OutputRecipeFields';
 
 删除原 `render-settings` 中手写的 6 个 setting-row。
 
-- [ ] **Step 3: 写 OutputRecipeFields 测试**
+- [x] **Step 3: 写 OutputRecipeFields 测试**
 
 创建 `frontend/src/components/ui/OutputRecipeFields.test.tsx`：
 
@@ -406,7 +406,7 @@ describe('OutputRecipeFields', () => {
 });
 ```
 
-- [ ] **Step 4: 运行测试与类型检查**
+- [x] **Step 4: 运行测试与类型检查**
 
 ```bash
 cd frontend && pnpm test --run src/components/ui/OutputRecipeFields.test.tsx
@@ -416,7 +416,7 @@ cd frontend && pnpm test --run src/components/ui/OutputRecipeFields.test.tsx
 cd frontend && pnpm exec tsc -b
 ```
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add frontend/src/components/ui/OutputRecipeFields.tsx frontend/src/components/ui/OutputRecipeFields.test.tsx frontend/src/components/panels/RightPanel.tsx
@@ -436,7 +436,7 @@ git commit -m "refactor: extract reusable OutputRecipeFields component"
 - Consumes: `duration`, `currentTime`, `keyframes[]`, `onSeek(time)`, `onKeyframeMove?(index, time)`.
 - Produces: 可拖拽播放头；可拖拽关键帧标记；点击轨道跳转。
 
-- [ ] **Step 1: 拆分 KeyframeMarkers 组件**
+- [x] **Step 1: 拆分 KeyframeMarkers 组件**
 
 创建 `frontend/src/components/animation/KeyframeMarkers.tsx`：
 
@@ -503,7 +503,7 @@ export function KeyframeMarkers({ keyframes, duration, onMove, onDragStart, onDr
 }
 ```
 
-- [ ] **Step 2: 重写 TimelineScrubber**
+- [x] **Step 2: 重写 TimelineScrubber**
 
 ```tsx
 import { useState, useCallback, useRef } from 'react';
@@ -629,7 +629,7 @@ export function TimelineScrubber({
 }
 ```
 
-- [ ] **Step 3: 写 TimelineScrubber 测试**
+- [x] **Step 3: 写 TimelineScrubber 测试**
 
 创建 `frontend/src/components/animation/TimelineScrubber.test.tsx`：
 
@@ -658,7 +658,7 @@ describe('TimelineScrubber', () => {
 });
 ```
 
-- [ ] **Step 4: 运行测试与类型检查**
+- [x] **Step 4: 运行测试与类型检查**
 
 ```bash
 cd frontend && pnpm test --run src/components/animation/TimelineScrubber.test.tsx
@@ -668,7 +668,7 @@ cd frontend && pnpm test --run src/components/animation/TimelineScrubber.test.ts
 cd frontend && pnpm exec tsc -b
 ```
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add frontend/src/components/animation/TimelineScrubber.tsx frontend/src/components/animation/KeyframeMarkers.tsx frontend/src/components/animation/TimelineScrubber.test.tsx
@@ -687,7 +687,7 @@ git commit -m "feat: make timeline scrubber and keyframe markers draggable"
 - Consumes: 现有 `Timeline` 与 `Keyframe` 类型。
 - Produces: `selectedKeyframeIndex`, `selectKeyframe`, `updateKeyframeTime`, `duplicateKeyframe`。
 
-- [ ] **Step 1: 扩展 useTimeline 接口**
+- [x] **Step 1: 扩展 useTimeline 接口**
 
 修改 `frontend/src/hooks/useTimeline.ts`，在 return 前添加状态与函数：
 
@@ -728,7 +728,7 @@ updateKeyframeTime,
 duplicateKeyframe,
 ```
 
-- [ ] **Step 2: 写 useTimeline 测试**
+- [x] **Step 2: 写 useTimeline 测试**
 
 创建 `frontend/src/hooks/useTimeline.test.ts`：
 
@@ -763,7 +763,7 @@ describe('useTimeline', () => {
 });
 ```
 
-- [ ] **Step 3: 运行测试与类型检查**
+- [x] **Step 3: 运行测试与类型检查**
 
 ```bash
 cd frontend && pnpm test --run src/hooks/useTimeline.test.ts
@@ -773,7 +773,7 @@ cd frontend && pnpm test --run src/hooks/useTimeline.test.ts
 cd frontend && pnpm exec tsc -b
 ```
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add frontend/src/hooks/useTimeline.ts frontend/src/hooks/useTimeline.test.ts
@@ -792,7 +792,7 @@ git commit -m "feat: extend useTimeline with selection, move, and duplicate"
 - Consumes: `baseParams: CliffordParams`, `keyframeParams: KeyframeParams`, `onChange(params: KeyframeParams)`。
 - Produces: 可编辑关键帧 render/color/equations 的表单；IFS/L-System 显示参数摘要或复用编辑器。
 
-- [ ] **Step 1: 创建 KeyframeInspector**
+- [x] **Step 1: 创建 KeyframeInspector**
 
 ```tsx
 import { NumberSlider } from '../ui/NumberSlider';
@@ -899,7 +899,7 @@ export function KeyframeInspector({ baseParams, keyframeParams, onChange }: Keyf
 
 颜色输入使用原生 `<input type="color">`，通过 `hexToRgb`/`rgbToHex` 与 `[0,1]` 浮点 RGB 互相转换。
 
-- [ ] **Step 3: 写 KeyframeInspector 测试**
+- [x] **Step 3: 写 KeyframeInspector 测试**
 
 创建 `frontend/src/components/animation/KeyframeInspector.test.tsx`：
 
@@ -936,7 +936,7 @@ describe('KeyframeInspector', () => {
 });
 ```
 
-- [ ] **Step 4: 运行测试与类型检查**
+- [x] **Step 4: 运行测试与类型检查**
 
 ```bash
 cd frontend && pnpm test --run src/components/animation/KeyframeInspector.test.tsx
@@ -946,7 +946,7 @@ cd frontend && pnpm test --run src/components/animation/KeyframeInspector.test.t
 cd frontend && pnpm exec tsc -b
 ```
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add frontend/src/components/animation/KeyframeInspector.tsx frontend/src/components/animation/KeyframeInspector.test.tsx
@@ -967,7 +967,7 @@ git commit -m "feat: add KeyframeInspector component"
 - Consumes: `Timeline`, `currentTime`, `isPlaying`, `canPlayback`, 各种回调。
 - Produces: 新的 `AnimationPanel` 布局，使用 `AnimationToolbar`、`TimelineScrubber`、`KeyframeList`、`KeyframeInspector`、`AnimationOutputStrip`。
 
-- [ ] **Step 1: 创建 AnimationToolbar**
+- [x] **Step 1: 创建 AnimationToolbar**
 
 ```tsx
 interface AnimationToolbarProps {
@@ -1016,7 +1016,7 @@ export function AnimationToolbar({
 }
 ```
 
-- [ ] **Step 2: 创建 AnimationOutputStrip**
+- [x] **Step 2: 创建 AnimationOutputStrip**
 
 ```tsx
 import { OutputRecipeFields } from '../ui/OutputRecipeFields';
@@ -1037,7 +1037,7 @@ export function AnimationOutputStrip({ params, onChange }: AnimationOutputStripP
 }
 ```
 
-- [ ] **Step 3: 重写 AnimationPanel**
+- [x] **Step 3: 重写 AnimationPanel**
 
 ```tsx
 import { useState } from 'react';
@@ -1219,7 +1219,7 @@ export function AnimationPanel({
   );
 }
 
-- [ ] **Step 4: 更新 KeyframeList 支持选中/复制/摘要徽章**
+- [x] **Step 4: 更新 KeyframeList 支持选中/复制/摘要徽章**
 
 修改 `frontend/src/components/animation/KeyframeList.tsx`：
 
@@ -1303,7 +1303,7 @@ export function KeyframeList({
 }
 ```
 
-- [ ] **Step 5: 更新 App.tsx 中 AnimationPanel 的调用**
+- [x] **Step 5: 更新 App.tsx 中 AnimationPanel 的调用**
 
 在 `frontend/src/App.tsx` 顶部导入 `setParamValue`：
 
@@ -1352,7 +1352,7 @@ const updateParam = (path: string, value: unknown) => {
 />
 ```
 
-- [ ] **Step 6: 写 AnimationToolbar 测试**
+- [x] **Step 6: 写 AnimationToolbar 测试**
 
 ```tsx
 import { describe, it, expect, vi } from 'vitest';
@@ -1370,7 +1370,7 @@ describe('AnimationToolbar', () => {
 });
 ```
 
-- [ ] **Step 7: 运行测试与类型检查**
+- [x] **Step 7: 运行测试与类型检查**
 
 ```bash
 cd frontend && pnpm test --run src/components/animation/AnimationToolbar.test.tsx
@@ -1380,7 +1380,7 @@ cd frontend && pnpm test --run src/components/animation/AnimationToolbar.test.ts
 cd frontend && pnpm exec tsc -b
 ```
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add frontend/src/components/animation/AnimationToolbar.tsx frontend/src/components/animation/AnimationOutputStrip.tsx frontend/src/components/panels/AnimationPanel.tsx frontend/src/components/animation/KeyframeList.tsx frontend/src/components/animation/AnimationToolbar.test.tsx frontend/src/App.tsx
@@ -1398,7 +1398,7 @@ git commit -m "feat: reassemble AnimationPanel with toolbar, inspector, and outp
 - Consumes: 新增 `isScrubbingRef?: RefObject<boolean>`。
 - Produces: 播放 tick 中若 `isScrubbingRef.current` 为 true 则跳过时间推进。
 
-- [ ] **Step 1: 修改 useAnimationPlayback 签名与逻辑**
+- [x] **Step 1: 修改 useAnimationPlayback 签名与逻辑**
 
 ```ts
 interface UseAnimationPlaybackOptions {
@@ -1424,7 +1424,7 @@ export function useAnimationPlayback({ timeline, baseParams, onParamsChange, isS
 }
 ```
 
-- [ ] **Step 2: 更新 App.tsx 传入 isScrubbingRef**
+- [x] **Step 2: 更新 App.tsx 传入 isScrubbingRef**
 
 修改 `frontend/src/App.tsx`：
 
@@ -1463,13 +1463,13 @@ function App() {
 }
 ```
 
-- [ ] **Step 3: 类型检查**
+- [x] **Step 3: 类型检查**
 
 ```bash
 cd frontend && pnpm exec tsc -b
 ```
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add frontend/src/hooks/useAnimationPlayback.ts frontend/src/App.tsx
@@ -1490,7 +1490,7 @@ git commit -m "feat: pause animation playback while scrubbing timeline"
 - Consumes: `IFSSpecific`, `onChange`。
 - Produces: 带预设、概率条、归一化开关、复制变换的编辑器。
 
-- [ ] **Step 1: 创建 IFSPresetBar**
+- [x] **Step 1: 创建 IFSPresetBar**
 
 ```tsx
 import { IFS_PRESETS } from '../../lib/familyPresets';
@@ -1513,7 +1513,7 @@ export function IFSPresetBar({ onApply }: IFSPresetBarProps) {
 }
 ```
 
-- [ ] **Step 2: 创建 TransformProbabilityBar**
+- [x] **Step 2: 创建 TransformProbabilityBar**
 
 ```tsx
 import type { IFSTransform } from '../../lib/types';
@@ -1541,7 +1541,7 @@ export function TransformProbabilityBar({ transforms }: TransformProbabilityBarP
 }
 ```
 
-- [ ] **Step 3: 重写 IFSShapeEditor**
+- [x] **Step 3: 重写 IFSShapeEditor**
 
 用以下完整代码替换 `frontend/src/components/panels/IFSShapeEditor.tsx`：
 
@@ -1754,7 +1754,7 @@ export function IFSShapeEditor({ params, onChange }: IFSShapeEditorProps) {
 }
 ```
 
-- [ ] **Step 4: 写 IFSShapeEditor 测试**
+- [x] **Step 4: 写 IFSShapeEditor 测试**
 
 ```tsx
 import { describe, it, expect, vi } from 'vitest';
@@ -1774,7 +1774,7 @@ describe('IFSShapeEditor', () => {
 });
 ```
 
-- [ ] **Step 5: 运行测试与类型检查**
+- [x] **Step 5: 运行测试与类型检查**
 
 ```bash
 cd frontend && pnpm test --run src/components/panels/IFSShapeEditor.test.tsx
@@ -1784,7 +1784,7 @@ cd frontend && pnpm test --run src/components/panels/IFSShapeEditor.test.tsx
 cd frontend && pnpm exec tsc -b
 ```
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add frontend/src/components/panels/IFSPresetBar.tsx frontend/src/components/panels/TransformProbabilityBar.tsx frontend/src/components/panels/IFSShapeEditor.tsx frontend/src/components/panels/IFSShapeEditor.test.tsx
@@ -1804,7 +1804,7 @@ git commit -m "feat: enhance IFS editor with presets, probability bar, and norma
 - Consumes: `LSystemSpecific`, `onChange`, `onRecalculate?: () => void`。
 - Produces: 带预设、规则表格、触发模式与精度选择的编辑器。
 
-- [ ] **Step 1: 创建 LSystemPresetBar**
+- [x] **Step 1: 创建 LSystemPresetBar**
 
 ```tsx
 import { LSYSTEM_PRESETS } from '../../lib/familyPresets';
@@ -1838,7 +1838,7 @@ export function LSystemPresetBar({ onApply }: LSystemPresetBarProps) {
 }
 ```
 
-- [ ] **Step 2: 重写 LSystemShapeEditor**
+- [x] **Step 2: 重写 LSystemShapeEditor**
 
 用以下完整代码替换 `frontend/src/components/panels/LSystemShapeEditor.tsx`：
 
@@ -2020,7 +2020,7 @@ export function LSystemShapeEditor({ params, onChange, onRecalculate }: LSystemS
 }
 ```
 
-- [ ] **Step 3: 更新 ShapeParamsPanel 与 LeftPanel 传递 onRecalculate**
+- [x] **Step 3: 更新 ShapeParamsPanel 与 LeftPanel 传递 onRecalculate**
 
 修改 `frontend/src/components/panels/ShapeParamsPanel.tsx`：
 
@@ -2057,7 +2057,7 @@ export function LeftPanel({ params, onChange, onInteractionStart, onRecalculateL
 }
 ```
 
-- [ ] **Step 4: 写 LSystemShapeEditor 测试**
+- [x] **Step 4: 写 LSystemShapeEditor 测试**
 
 ```tsx
 import { describe, it, expect, vi } from 'vitest';
@@ -2077,7 +2077,7 @@ describe('LSystemShapeEditor', () => {
 });
 ```
 
-- [ ] **Step 5: 运行测试与类型检查**
+- [x] **Step 5: 运行测试与类型检查**
 
 ```bash
 cd frontend && pnpm test --run src/components/panels/LSystemShapeEditor.test.tsx
@@ -2087,7 +2087,7 @@ cd frontend && pnpm test --run src/components/panels/LSystemShapeEditor.test.tsx
 cd frontend && pnpm exec tsc -b
 ```
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add frontend/src/components/panels/LSystemPresetBar.tsx frontend/src/components/panels/LSystemShapeEditor.tsx frontend/src/components/panels/ShapeParamsPanel.tsx frontend/src/components/panels/LSystemShapeEditor.test.tsx
@@ -2108,7 +2108,7 @@ git commit -m "feat: enhance L-System editor with presets, rules table, and prev
 - Consumes: `params: LSystemSpecific`、触发模式、精度、交互状态。
 - Produces: `{ segments, isPending, recalculate }`。
 
-- [ ] **Step 1: 创建 useLSystemPreview**
+- [x] **Step 1: 创建 useLSystemPreview**
 
 ```ts
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -2183,7 +2183,7 @@ export function useLSystemPreview({ params, isInteractingRef, interactionTick }:
 }
 ```
 
-- [ ] **Step 2: 写 useLSystemPreview 测试**
+- [x] **Step 2: 写 useLSystemPreview 测试**
 
 由于涉及 Web Worker 异步，测试中使用 mock：
 
@@ -2219,7 +2219,7 @@ describe('useLSystemPreview', () => {
 });
 ```
 
-- [ ] **Step 3: 修改 CenterPanel 与 WebGLCanvas 接收 segments**
+- [x] **Step 3: 修改 CenterPanel 与 WebGLCanvas 接收 segments**
 
 修改 `frontend/src/components/panels/CenterPanel.tsx`：
 
@@ -2285,7 +2285,7 @@ fallback single-pass 分支中的 L-System 段同样改为 `props.lSystemSegment
 
 删除 `lsystemStructuralSignature` 函数（不再使用）。
 
-- [ ] **Step 4: 更新 App.tsx 接入 useLSystemPreview**
+- [x] **Step 4: 更新 App.tsx 接入 useLSystemPreview**
 
 在 `frontend/src/App.tsx` 顶部导入：
 
@@ -2323,7 +2323,7 @@ const { segments: lSystemSegments, recalculate: recalculateLSystem } = useLSyste
 <LeftPanel params={params} onChange={setParams} onInteractionStart={markInteracting} onRecalculateLSystem={recalculateLSystem} />
 ```
 
-- [ ] **Step 5: 运行测试与类型检查**
+- [x] **Step 5: 运行测试与类型检查**
 
 ```bash
 cd frontend && pnpm test --run src/hooks/useLSystemPreview.test.ts
@@ -2333,7 +2333,7 @@ cd frontend && pnpm test --run src/hooks/useLSystemPreview.test.ts
 cd frontend && pnpm exec tsc -b
 ```
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add frontend/src/hooks/useLSystemPreview.ts frontend/src/hooks/useLSystemPreview.test.ts frontend/src/components/panels/CenterPanel.tsx frontend/src/components/preview/WebGLCanvas.tsx frontend/src/App.tsx
@@ -2350,7 +2350,7 @@ git commit -m "feat: extract L-System preview into useLSystemPreview hook"
 **Interfaces:**
 - 新增/调整动画与编辑器相关 CSS 类。
 
-- [ ] **Step 1: 添加最小样式**
+- [x] **Step 1: 添加最小样式**
 
 在 `frontend/src/App.css` 末尾追加：
 
@@ -2464,7 +2464,7 @@ git commit -m "feat: extract L-System preview into useLSystemPreview hook"
 }
 ```
 
-- [ ] **Step 2: 运行完整前端测试**
+- [x] **Step 2: 运行完整前端测试**
 
 ```bash
 cd frontend && pnpm test --run
@@ -2472,7 +2472,7 @@ cd frontend && pnpm test --run
 
 Expected: all tests pass
 
-- [ ] **Step 3: 运行类型检查与构建**
+- [x] **Step 3: 运行类型检查与构建**
 
 ```bash
 cd frontend && pnpm exec tsc -b && pnpm build
@@ -2480,7 +2480,7 @@ cd frontend && pnpm exec tsc -b && pnpm build
 
 Expected: no errors
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add frontend/src/App.css
