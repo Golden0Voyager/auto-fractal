@@ -247,7 +247,7 @@ export interface BackendColorSettings {
   blend_mode: BlendMode;
 }
 
-/** Backend payload counterpart of {@link BackendKeyframeView}. */
+/** Backend payload counterpart of {@link KeyframeView}. */
 export interface BackendKeyframeView {
   zoom: number;
   offset_x: number;
