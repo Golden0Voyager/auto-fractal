@@ -18,8 +18,8 @@ interface KeyframeInspectorProps {
 }
 
 export function KeyframeInspector({ baseParams, keyframeParams, onChange }: KeyframeInspectorProps) {
-  const updateRender = (key: keyof KeyframeParams['render'], value: number) => {
-    onChange({ ...keyframeParams, render: { ...keyframeParams.render, [key]: value } });
+  const updateView = (key: keyof KeyframeParams['view'], value: number) => {
+    onChange({ ...keyframeParams, view: { ...keyframeParams.view, [key]: value } });
   };
 
   const updateColor = (key: 'background' | 'foreground', value: [number, number, number]) => {
@@ -53,11 +53,11 @@ export function KeyframeInspector({ baseParams, keyframeParams, onChange }: Keyf
 
       <div className="keyframe-section">
         <h4>视图</h4>
-        <NumberSlider label="缩放" value={keyframeParams.render.zoom} min={0.1} max={10} step={0.1} onChange={(v) => updateRender('zoom', v)} />
-        <NumberSlider label="X 偏移" value={keyframeParams.render.offsetX} min={-5} max={5} step={0.01} onChange={(v) => updateRender('offsetX', v)} />
-        <NumberSlider label="Y 偏移" value={keyframeParams.render.offsetY} min={-5} max={5} step={0.01} onChange={(v) => updateRender('offsetY', v)} />
-        <NumberSlider label="伽马" value={keyframeParams.render.gamma} min={0.1} max={5} step={0.1} onChange={(v) => updateRender('gamma', v)} />
-        <NumberSlider label="曝光" value={keyframeParams.render.exposure} min={0.1} max={10} step={0.1} onChange={(v) => updateRender('exposure', v)} />
+        <NumberSlider label="缩放" value={keyframeParams.view.zoom} min={0.1} max={10} step={0.1} onChange={(v) => updateView('zoom', v)} />
+        <NumberSlider label="X 偏移" value={keyframeParams.view.offsetX} min={-5} max={5} step={0.01} onChange={(v) => updateView('offsetX', v)} />
+        <NumberSlider label="Y 偏移" value={keyframeParams.view.offsetY} min={-5} max={5} step={0.01} onChange={(v) => updateView('offsetY', v)} />
+        <NumberSlider label="伽马" value={keyframeParams.view.gamma} min={0.1} max={5} step={0.1} onChange={(v) => updateView('gamma', v)} />
+        <NumberSlider label="曝光" value={keyframeParams.view.exposure} min={0.1} max={10} step={0.1} onChange={(v) => updateView('exposure', v)} />
       </div>
 
       <div className="keyframe-section">
