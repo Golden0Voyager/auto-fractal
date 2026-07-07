@@ -7,7 +7,7 @@ const BASE: CliffordParams = {
   family: 'clifford',
   version: '1.0.0',
   equations: { a: 0, b: 0, c: 0, d: 0 },
-  render: { zoom: 1, offsetX: 0, offsetY: 0, gamma: 2, exposure: 3, splatMode: 'gaussian' },
+  view: { zoom: 1, offsetX: 0, offsetY: 0, gamma: 2, exposure: 3, splatMode: 'gaussian' },
   outputRecipe: { iterations: 10_000_000, width: 1920, height: 1080, dpi: 300, format: 'tiff', colorSpace: 'sRGB' },
   preview: { density: 5, chaos: 0.5, quality: 'balanced' },
   color: { palette: 'inferno', background: [0,0,0], foreground: [1,1,1], blendMode: 'normal' },
@@ -15,7 +15,7 @@ const BASE: CliffordParams = {
 
 const KEYFRAME: KeyframeParams = {
   equations: { a: 1, b: 0, c: 0, d: 0 },
-  render: { zoom: 2, offsetX: 0, offsetY: 0, gamma: 2, exposure: 3 },
+  view: { zoom: 2, offsetX: 0, offsetY: 0, gamma: 2, exposure: 3 },
   color: { background: [0,0,0], foreground: [1,1,1] },
 };
 
@@ -25,6 +25,6 @@ describe('KeyframeInspector', () => {
     render(<KeyframeInspector baseParams={BASE} keyframeParams={KEYFRAME} onChange={onChange} />);
     const zoomInput = screen.getByLabelText('缩放', { exact: false });
     fireEvent.change(zoomInput, { target: { value: '3' } });
-    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ render: expect.objectContaining({ zoom: 3 }) }));
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ view: expect.objectContaining({ zoom: 3 }) }));
   });
 });
