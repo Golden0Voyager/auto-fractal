@@ -1,6 +1,6 @@
 # Output Recipe 导出配方实现计划
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** 将输出相关配置（尺寸、迭代次数、格式、DPI、色彩空间）从 `RenderSettings` 解耦为独立的 `OutputRecipe`，使最终印刷输出与观察/视图参数分离，符合 CONTEXT.md 中的领域模型。
 
@@ -52,7 +52,7 @@
 - Consumes: existing `RenderSettings`
 - Produces: `OutputRecipe` model; `RenderSettings` without `iterations`/`width`/`height`/`format`; all `*Params` with `output_recipe: OutputRecipe`
 
-- [ ] **Step 1: Add `OutputRecipe` and update `RenderSettings`**
+- [x] **Step 1: Add `OutputRecipe` and update `RenderSettings`**
 
 ```python
 class OutputRecipe(BaseModel):
@@ -77,7 +77,7 @@ class RenderSettings(BaseModel):
     splat_mode: Literal["gaussian", "binning"] = Field(default="gaussian")
 ```
 
-- [ ] **Step 2: Add `output_recipe` to all family params**
+- [x] **Step 2: Add `output_recipe` to all family params**
 
 For each of `CliffordParams`, `DeJongParams`, `SvenssonParams`, `GumowskiMiraParams`, `HopalongParams`, `IkedaParams`, `IFSParams`, `LSystemParams`, add:
 
@@ -85,7 +85,7 @@ For each of `CliffordParams`, `DeJongParams`, `SvenssonParams`, `GumowskiMiraPar
 output_recipe: OutputRecipe = Field(default_factory=OutputRecipe)
 ```
 
-- [ ] **Step 3: Update `AnimationRequest`**
+- [x] **Step 3: Update `AnimationRequest`**
 
 ```python
 class AnimationRequest(BaseModel):
@@ -102,7 +102,7 @@ class AnimationRequest(BaseModel):
     color: AnimationColorSettings
 ```
 
-- [ ] **Step 4: Write model tests**
+- [x] **Step 4: Write model tests**
 
 ```python
 # backend/tests/test_output_recipe.py
@@ -205,7 +205,7 @@ And on each `*Params` family class, add a `model_validator(mode="before")` that 
         return data
 ```
 
-- [ ] **Step 5: Run backend model tests**
+- [x] **Step 5: Run backend model tests**
 
 ```bash
 cd backend && uv run pytest tests/test_output_recipe.py -v
@@ -213,7 +213,7 @@ cd backend && uv run pytest tests/test_output_recipe.py -v
 
 Expected: all pass.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add backend/models/schemas.py backend/tests/test_output_recipe.py
@@ -234,7 +234,7 @@ git commit -m "feat: add OutputRecipe model and migrate legacy render fields
 - Consumes: `params.output_recipe`
 - Produces: renders using `output_recipe.width/height/iterations`
 
-- [ ] **Step 1: Update `render_params` to read output dimensions/iterations from `output_recipe`**
+- [x] **Step 1: Update `render_params` to read output dimensions/iterations from `output_recipe`**
 
 Replace all usages of `params.render.width`, `params.render.height`, and `params.render.iterations` (for attractors) with `params.output_recipe.width`, `params.output_recipe.height`, `params.output_recipe.iterations`.
 
@@ -257,7 +257,7 @@ return np.zeros((params.output_recipe.height, params.output_recipe.width), dtype
 
 Note: `IFSParams` already has its own `iterations` field for transform count; keep using `params.iterations`.
 
-- [ ] **Step 2: Update `get_output_path` to accept format explicitly**
+- [x] **Step 2: Update `get_output_path` to accept format explicitly**
 
 ```python
 def get_output_path(job_id: str, format: Literal["tiff", "png"] = "tiff") -> Path:
@@ -265,7 +265,7 @@ def get_output_path(job_id: str, format: Literal["tiff", "png"] = "tiff") -> Pat
 
 No logic change; signature already correct.
 
-- [ ] **Step 3: Run renderer tests**
+- [x] **Step 3: Run renderer tests**
 
 ```bash
 cd backend && uv run pytest tests/test_renderer.py tests/test_renderer_families.py tests/test_offline.py tests/test_offline_new_families.py -v
@@ -273,7 +273,7 @@ cd backend && uv run pytest tests/test_renderer.py tests/test_renderer_families.
 
 Expected: pass. Update tests if they construct `RenderSettings` directly with old fields.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add backend/services/renderer.py backend/tests/test_renderer.py backend/tests/test_renderer_families.py backend/tests/test_offline.py backend/tests/test_offline_new_families.py
@@ -294,7 +294,7 @@ git commit -m "feat: use output_recipe for render dimensions and iterations
 - Consumes: `params.output_recipe.format`
 - Produces: correct file extension and metadata
 
-- [ ] **Step 1: Update exporter signatures**
+- [x] **Step 1: Update exporter signatures**
 
 Change `export_tiff` and `export_png` to use `params.output_recipe.format` only for path decisions; the actual array shape is already controlled by renderer.
 
@@ -307,7 +307,7 @@ metadata: dict[str, object] = {
 }
 ```
 
-- [ ] **Step 2: Update render router to use `output_recipe.format`**
+- [x] **Step 2: Update render router to use `output_recipe.format`**
 
 ```python
 output_path = get_output_path(job_id, params.output_recipe.format)
@@ -318,7 +318,7 @@ else:
     export_tiff(intensity, params, output_path)
 ```
 
-- [ ] **Step 3: Run exporter and render tests**
+- [x] **Step 3: Run exporter and render tests**
 
 ```bash
 cd backend && uv run pytest tests/test_exporter.py tests/test_render.py tests/test_exporter_coverage.py -v
@@ -326,7 +326,7 @@ cd backend && uv run pytest tests/test_exporter.py tests/test_render.py tests/te
 
 Expected: pass.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add backend/services/exporter.py backend/routers/render.py backend/tests/test_exporter.py backend/tests/test_render.py
@@ -347,7 +347,7 @@ git commit -m "feat: use output_recipe.format in export path
 - Consumes: `animation.output_recipe`
 - Produces: frame params with `output_recipe` populated from animation request
 
-- [ ] **Step 1: Update `_build_frame_params`**
+- [x] **Step 1: Update `_build_frame_params`**
 
 ```python
 render_dict = animation.render.model_dump()
@@ -369,11 +369,11 @@ recipe_dict["iterations"] = animation.output_recipe.iterations
 
 Then pass `output_recipe=recipe_dict` to every `family_class(...)` constructor.
 
-- [ ] **Step 2: Update tests that construct `AnimationRequest`**
+- [x] **Step 2: Update tests that construct `AnimationRequest`**
 
 Add `output_recipe=OutputRecipe(...)` to test payloads where `AnimationRequest` is instantiated directly.
 
-- [ ] **Step 3: Run animation tests**
+- [x] **Step 3: Run animation tests**
 
 ```bash
 cd backend && uv run pytest tests/test_animation_renderer.py tests/test_animation_api.py -v
@@ -381,7 +381,7 @@ cd backend && uv run pytest tests/test_animation_renderer.py tests/test_animatio
 
 Expected: pass.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add backend/services/animation_renderer.py backend/tests/test_animation_renderer.py backend/tests/test_animation_api.py
@@ -406,7 +406,7 @@ git commit -m "feat: animation renderer uses output_recipe
 **Interfaces:**
 - Produces: `output_recipe` object in each schema; `render` object no longer contains output fields
 
-- [ ] **Step 1: Update `modules/clifford/schema.json`**
+- [x] **Step 1: Update `modules/clifford/schema.json`**
 
 In `render.properties`, remove `iterations`, `width`, `height`, `format`.
 
@@ -456,11 +456,11 @@ Add top-level `output_recipe`:
 
 Update `required` if necessary.
 
-- [ ] **Step 2: Propagate identical changes to other families**
+- [x] **Step 2: Propagate identical changes to other families**
 
 Apply the same `render` trim and `output_recipe` addition to all other `modules/<family>/schema.json` files. IFS and L-System schemas should also include `output_recipe`.
 
-- [ ] **Step 3: Validate all schemas**
+- [x] **Step 3: Validate all schemas**
 
 ```bash
 for f in modules/*/schema.json; do python -m json.tool "$f" > /dev/null && echo "valid: $f"; done
@@ -468,7 +468,7 @@ for f in modules/*/schema.json; do python -m json.tool "$f" > /dev/null && echo 
 
 Expected: all print valid.
 
-- [ ] **Step 4: Commit per family or in one batch**
+- [x] **Step 4: Commit per family or in one batch**
 
 ```bash
 git add modules/*/schema.json
@@ -489,7 +489,7 @@ git commit -m "feat: add output_recipe to all family schemas
 **Interfaces:**
 - Produces: `OutputRecipe` interface; `RenderSettings` without output fields; `outputRecipe` on every params type
 
-- [ ] **Step 1: Update `RenderSettings` and add `OutputRecipe`**
+- [x] **Step 1: Update `RenderSettings` and add `OutputRecipe`**
 
 ```typescript
 export interface RenderSettings {
@@ -511,7 +511,7 @@ export interface OutputRecipe {
 }
 ```
 
-- [ ] **Step 2: Update `BaseParams` and family interfaces**
+- [x] **Step 2: Update `BaseParams` and family interfaces**
 
 ```typescript
 export interface BaseParams {
@@ -526,7 +526,7 @@ export interface BaseParams {
 
 For `IFSSpecific` and `LSystemSpecific`, add `outputRecipe: OutputRecipe;` next to `render`.
 
-- [ ] **Step 3: Run TypeScript check**
+- [x] **Step 3: Run TypeScript check**
 
 ```bash
 cd frontend && pnpm exec tsc -b
@@ -534,7 +534,7 @@ cd frontend && pnpm exec tsc -b
 
 Expected: many errors because other files still reference `render.width` etc. This is expected; subsequent tasks fix them.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add frontend/src/lib/types.ts
@@ -554,7 +554,7 @@ git commit -m "feat: add OutputRecipe type and trim RenderSettings
 - Consumes: `OutputRecipe` type
 - Produces: `DEFAULT_PARAMS.outputRecipe` and per-family `outputRecipe`
 
-- [ ] **Step 1: Update `DEFAULT_PARAMS`**
+- [x] **Step 1: Update `DEFAULT_PARAMS`**
 
 ```typescript
 export const DEFAULT_PARAMS: CliffordSpecific = {
@@ -596,7 +596,7 @@ export const DEFAULT_PARAMS: CliffordSpecific = {
 };
 ```
 
-- [ ] **Step 2: Update `getDefaultParams` for every family**
+- [x] **Step 2: Update `getDefaultParams` for every family**
 
 For each family branch, spread `outputRecipe: { ...DEFAULT_PARAMS.outputRecipe }` (or override width/height/iterations as needed) and remove `width`/`height`/`iterations`/`format` from `render`.
 
@@ -618,7 +618,7 @@ if (family === 'dejong') {
 }
 ```
 
-- [ ] **Step 3: Run frontend type check**
+- [x] **Step 3: Run frontend type check**
 
 ```bash
 cd frontend && pnpm exec tsc -b
@@ -626,7 +626,7 @@ cd frontend && pnpm exec tsc -b
 
 Expected: fewer errors, but still failing until `paramConvert` and components are updated.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add frontend/src/lib/paramBridge.ts
@@ -646,7 +646,7 @@ git commit -m "feat: update default params with OutputRecipe
 - Consumes: frontend `CliffordParams` with `outputRecipe`
 - Produces: backend payload with `output_recipe` and trimmed `render`; backwards-compatible loading
 
-- [ ] **Step 1: Update `toBackendParams`**
+- [x] **Step 1: Update `toBackendParams`**
 
 ```typescript
 export function toBackendParams(params: CliffordParams): Record<string, unknown> {
@@ -712,7 +712,7 @@ export function toBackendParams(params: CliffordParams): Record<string, unknown>
 }
 ```
 
-- [ ] **Step 2: Update `fromBackendParams`**
+- [x] **Step 2: Update `fromBackendParams`**
 
 After extracting `sharedRender`, build `sharedOutputRecipe` from `raw['output_recipe']`, falling back to legacy `render` fields:
 
@@ -751,7 +751,7 @@ const sharedOutputRecipe = {
 
 Then spread `outputRecipe: sharedOutputRecipe` into every returned params object.
 
-- [ ] **Step 3: Add/update tests**
+- [x] **Step 3: Add/update tests**
 
 ```typescript
 // frontend/src/lib/paramConvert.test.ts (create if missing)
@@ -796,7 +796,7 @@ describe('paramConvert outputRecipe', () => {
 });
 ```
 
-- [ ] **Step 4: Run tests and type check**
+- [x] **Step 4: Run tests and type check**
 
 ```bash
 cd frontend && pnpm exec tsc -b
@@ -805,7 +805,7 @@ cd frontend && pnpm test --run src/lib/paramConvert.test.ts
 
 Expected: pass.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add frontend/src/lib/paramConvert.ts frontend/src/lib/paramConvert.test.ts
@@ -825,7 +825,7 @@ git commit -m "feat: bridge OutputRecipe in paramConvert with legacy fallback
 - Consumes: `params.outputRecipe`
 - Produces: `onChange('outputRecipe.width', value)` etc.
 
-- [ ] **Step 1: Replace render output fields with outputRecipe fields**
+- [x] **Step 1: Replace render output fields with outputRecipe fields**
 
 Update the four setting rows to use `params.outputRecipe.*` and `DEFAULT_PARAMS.outputRecipe.*`:
 
@@ -847,17 +847,17 @@ Update the four setting rows to use `params.outputRecipe.*` and `DEFAULT_PARAMS.
 
 Do the same for `height`, `iterations`, `format`. Optionally add `dpi` and `colorSpace` rows.
 
-- [ ] **Step 2: Update `formatLabel` and download link text**
+- [x] **Step 2: Update `formatLabel` and download link text**
 
 ```tsx
 const formatLabel = params.outputRecipe.format === 'png' ? 'PNG' : 'TIFF';
 ```
 
-- [ ] **Step 3: Update tests**
+- [x] **Step 3: Update tests**
 
 Change selectors and assertions to read from `outputRecipe`.
 
-- [ ] **Step 4: Run tests**
+- [x] **Step 4: Run tests**
 
 ```bash
 cd frontend && pnpm test --run src/components/panels/RightPanel.test.tsx
@@ -865,7 +865,7 @@ cd frontend && pnpm test --run src/components/panels/RightPanel.test.tsx
 
 Expected: pass.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add frontend/src/components/panels/RightPanel.tsx frontend/src/components/panels/RightPanel.test.tsx
@@ -884,19 +884,19 @@ git commit -m "feat: RightPanel edits outputRecipe instead of render
 **Interfaces:**
 - Consumes: `params.outputRecipe` for output dimensions
 
-- [ ] **Step 1: Find all references**
+- [x] **Step 1: Find all references**
 
 ```bash
 cd frontend && grep -rn "render\.\(width\|height\|iterations\|format\)" src --include="*.ts" --include="*.tsx"
 ```
 
-- [ ] **Step 2: Update each reference**
+- [x] **Step 2: Update each reference**
 
 - Preview canvas should still use canvas pixel size, not `render.width`; likely no change needed unless it reads `render.width`.
 - `useExport.ts` passes `params` to backend via `toBackendParams`; no direct change needed if `paramConvert` is correct.
 - Interpolation logic for animation keyframes: if keyframes interpolate output dimensions, update to `outputRecipe`.
 
-- [ ] **Step 3: Run full frontend suite**
+- [x] **Step 3: Run full frontend suite**
 
 ```bash
 cd frontend && pnpm test --run
@@ -904,7 +904,7 @@ cd frontend && pnpm test --run
 
 Expected: all pass.
 
-- [ ] **Step 4: Run frontend type check and build**
+- [x] **Step 4: Run frontend type check and build**
 
 ```bash
 cd frontend && pnpm exec tsc -b
@@ -913,7 +913,7 @@ cd frontend && pnpm build
 
 Expected: no errors.
 
-- [ ] **Step 5: Commit per file group**
+- [x] **Step 5: Commit per file group**
 
 ```bash
 git add frontend/src/...
@@ -927,7 +927,7 @@ git commit -m "refactor: replace remaining render output field references with o
 
 **Files:** all backend files touched above
 
-- [ ] **Step 1: Run full backend suite**
+- [x] **Step 1: Run full backend suite**
 
 ```bash
 cd backend && uv run pytest --cov
@@ -935,7 +935,7 @@ cd backend && uv run pytest --cov
 
 Expected: coverage ≥ 85%, all tests pass.
 
-- [ ] **Step 2: Fix any failures**
+- [x] **Step 2: Fix any failures**
 
 Commit fixes per file.
 
@@ -946,11 +946,11 @@ Commit fixes per file.
 **Files:**
 - Create: `docs/adr/0002-output-recipe-separation.md`
 
-- [ ] **Step 1: Document the decision**
+- [x] **Step 1: Document the decision**
 
 Explain why output technical config is separated from view/render params, list affected fields, and note legacy migration strategy.
 
-- [ ] **Step 2: Commit**
+- [x] **Step 2: Commit**
 
 ```bash
 git add docs/adr/0002-output-recipe-separation.md
@@ -962,15 +962,15 @@ git commit -m "docs: add ADR for OutputRecipe separation
 
 ## Self-Review Checklist
 
-- [ ] `OutputRecipe` model exists in backend and frontend.
-- [ ] `RenderSettings` no longer contains output-only fields.
-- [ ] All family params carry `output_recipe`/`outputRecipe`.
-- [ ] Renderer/exporter/router/animation use `output_recipe`.
-- [ ] Legacy preset payloads without `output_recipe` still load correctly.
-- [ ] RightPanel edits `outputRecipe`.
-- [ ] All schema.json files updated.
-- [ ] Backend coverage ≥ 85%, frontend tests pass.
-- [ ] No `TBD`/`TODO`/placeholders in plan.
+- [x] `OutputRecipe` model exists in backend and frontend.
+- [x] `RenderSettings` no longer contains output-only fields.
+- [x] All family params carry `output_recipe`/`outputRecipe`.
+- [x] Renderer/exporter/router/animation use `output_recipe`.
+- [x] Legacy preset payloads without `output_recipe` still load correctly.
+- [x] RightPanel edits `outputRecipe`.
+- [x] All schema.json files updated.
+- [x] Backend coverage ≥ 85%, frontend tests pass.
+- [x] No `TBD`/`TODO`/placeholders in plan.
 
 ## Execution Handoff
 
