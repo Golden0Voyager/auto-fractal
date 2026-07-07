@@ -27,13 +27,15 @@ MIGRATION_CASES = [
 
 
 def _build_payload(family: str, model_class: type) -> dict:
-    render = {
+    view = {
         "zoom": 2.5,
         "offset_x": 0.1,
         "offset_y": -0.2,
         "gamma": 2.2,
         "exposure": 3.0,
         "splat_mode": "gaussian",
+    }
+    output_recipe = {
         "iterations": 5_000_000,
         "width": 3840,
         "height": 2160,
@@ -50,13 +52,15 @@ def _build_payload(family: str, model_class: type) -> dict:
                     {"time": 5.0},
                 ],
             },
-            "render": render,
+            "view": view,
+            "output_recipe": output_recipe,
             "color": {"palette": "inferno"},
         }
     payload = {
         "family": family,
         "version": "1.0.0",
-        "render": render,
+        "view": view,
+        "output_recipe": output_recipe,
         "color": {"palette": "inferno"},
     }
     if model_class is IFSParams:
@@ -81,15 +85,15 @@ def test_output_recipe_defaults() -> None:
 def test_clifford_params_has_output_recipe() -> None:
     params = CliffordParams()
     assert params.output_recipe.width == 1920
-    assert params.render.zoom == 1.0
-    assert not hasattr(params.render, "iterations")
+    assert params.view.zoom == 1.0
+    assert not hasattr(params.view, "iterations")
 
 
 @pytest.mark.parametrize("family, model_class", MIGRATION_CASES)
-def test_legacy_render_fields_migrated_to_output_recipe(
+def test_view_payload_honors_output_recipe(
     family: str, model_class: type
 ) -> None:
-    """Old payload with render.width/height/iterations/format is accepted and migrated."""
+    """New payload with view + explicit output_recipe is accepted."""
     payload = _build_payload(family, model_class)
     instance = model_class.model_validate(payload)
     assert instance.output_recipe.iterations == 5_000_000
@@ -107,7 +111,7 @@ def test_legacy_ifs_top_level_iterations_preserved() -> None:
         "transforms": [
             {"a": 0.5, "b": 0, "c": 0, "d": 0.5, "e": 0, "f": 0, "prob": 1.0}
         ],
-        "render": {"zoom": 1.0},
+        "view": {"zoom": 1.0},
         "color": {"palette": "inferno"},
     }
     params = IFSParams.model_validate(payload)
