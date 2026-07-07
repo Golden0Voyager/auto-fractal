@@ -58,7 +58,7 @@ def test_agent_generates_timeline(
                 "time": 0.0,
                 "params": {
                     "equations": {"a": -1.4, "b": 1.6, "c": 1.0, "d": 0.7},
-                    "render": {
+                    "view": {
                         "zoom": 1.0,
                         "offset_x": 0.0,
                         "offset_y": 0.0,
@@ -76,7 +76,7 @@ def test_agent_generates_timeline(
                 "time": 5.0,
                 "params": {
                     "equations": {"a": 1.4, "b": -1.6, "c": -1.0, "d": -0.7},
-                    "render": {
+                    "view": {
                         "zoom": 2.0,
                         "offset_x": 1.0,
                         "offset_y": -1.0,
@@ -161,7 +161,7 @@ def test_agent_validation_failure(
                 "time": 0.0,
                 "params": {
                     "equations": {"a": -1.4, "b": 1.6, "c": 1.0, "d": 0.7},
-                    "render": {
+                    "view": {
                         "zoom": 1.0,
                         "offset_x": 0.0,
                         "offset_y": 0.0,
@@ -179,7 +179,7 @@ def test_agent_validation_failure(
                 "time": 5.0,
                 "params": {
                     "equations": {"a": 1.4, "b": -1.6, "c": -1.0, "d": -0.7},
-                    "render": {
+                    "view": {
                         "zoom": 2.0,
                         "offset_x": 1.0,
                         "offset_y": -1.0,
@@ -222,7 +222,7 @@ def test_agent_sanitize_fills_short_timeline(
                 "time": 0.0,
                 "params": {
                     "equations": {"a": -1.4, "b": 1.6, "c": 1.0, "d": 0.7},
-                    "render": {
+                    "view": {
                         "zoom": 1.0,
                         "offset_x": 0.0,
                         "offset_y": 0.0,

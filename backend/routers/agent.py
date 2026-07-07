@@ -36,7 +36,7 @@ The base static parameters are:
 
 Animatable parameters (each keyframe must include all of these):
 - equations: {{"a": float [-3,3], "b": float [-3,3], "c": float [-3,3], "d": float [-3,3]}}
-- render: {{"zoom": float [0.1,10], "offset_x": float, "offset_y": float, "gamma": float [0.1,5], "exposure": float [0.1,10]}}
+- view: {{"zoom": float [0.1,10], "offset_x": float, "offset_y": float, "gamma": float [0.1,5], "exposure": float [0.1,10]}}
 - color: {{"background": [r,g,b], "foreground": [r,g,b]}} (RGB values in [0,1])
 
 Easing options (use exactly these strings): {_EASING_NAMES}
@@ -55,7 +55,7 @@ Rules:
       "time": 0,
       "params": {{
         "equations": {{"a": -1.4, "b": 1.6, "c": 1.0, "d": 0.7}},
-        "render": {{"zoom": 1.0, "offset_x": 0, "offset_y": 0, "gamma": 1.0, "exposure": 1.0}},
+        "view": {{"zoom": 1.0, "offset_x": 0, "offset_y": 0, "gamma": 1.0, "exposure": 1.0}},
         "color": {{"background": [0,0,0], "foreground": [1,1,1]}}
       }},
       "easing": "linear"
@@ -90,10 +90,10 @@ def _sanitize_timeline(timeline: dict[str, Any]) -> dict[str, Any]:
         equations = params.get("equations", {})
         for key in ("a", "b", "c", "d"):
             equations[key] = _clamp(float(equations.get(key, 0)), -3.0, 3.0)
-        render = params.get("render", {})
-        render["zoom"] = _clamp(float(render.get("zoom", 1.0)), 0.1, 10.0)
-        render["gamma"] = _clamp(float(render.get("gamma", 1.0)), 0.1, 5.0)
-        render["exposure"] = _clamp(float(render.get("exposure", 1.0)), 0.1, 10.0)
+        view = params.get("view", {})
+        view["zoom"] = _clamp(float(view.get("zoom", 1.0)), 0.1, 10.0)
+        view["gamma"] = _clamp(float(view.get("gamma", 1.0)), 0.1, 5.0)
+        view["exposure"] = _clamp(float(view.get("exposure", 1.0)), 0.1, 10.0)
 
         def _clamp_rgb(color: list[float]) -> list[float]:
             return [_clamp(float(c), 0.0, 1.0) for c in color]
@@ -111,7 +111,7 @@ def _sanitize_timeline(timeline: dict[str, Any]) -> dict[str, Any]:
             if first
             else {
                 "equations": {"a": -1.4, "b": 1.6, "c": 1.0, "d": 0.7},
-                "render": {"zoom": 1.0, "offset_x": 0.0, "offset_y": 0.0, "gamma": 1.0, "exposure": 1.0},
+                "view": {"zoom": 1.0, "offset_x": 0.0, "offset_y": 0.0, "gamma": 1.0, "exposure": 1.0},
                 "color": {"background": [0.0, 0.0, 0.0], "foreground": [1.0, 1.0, 1.0]},
             }
         )
