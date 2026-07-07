@@ -286,6 +286,23 @@ export interface BackendAnimationRequest {
   render: BackendRenderSettings;
   output_recipe: BackendOutputRecipe;
   color: BackendColorSettings;
+
+  // Additional L-System configuration
+  axiom?: string;
+  iterations?: number;
+  starting_angle?: number;
+  draw_symbols?: string;
+  push_pop_symbols?: string;
+  turn_symbols?: {
+    left: string;
+    right: string;
+  };
+
+  // Additional IFS configuration
+  affine_mode?: 'deterministic' | 'random';
+  initial_x?: number;
+  initial_y?: number;
+  color_by_transform?: boolean;
 }
 
 export interface SensoryMapping {

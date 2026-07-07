@@ -9,40 +9,14 @@ import type {
   Preset,
   Timeline,
 } from './types';
-import { isLSystemParams } from './types';
-import { fromBackendParams, toBackendParams } from './paramConvert';
+import { isLSystemParams, isIFSParams } from './types';
+import {
+  fromBackendParams,
+  toBackendParams,
+  fromBackendTimeline,
+  toBackendTimeline,
+} from './paramConvert';
 import { API_BASE } from './apiBase';
-
-function toBackendKeyframe(keyframe: Keyframe): BackendKeyframe {
-  const { render } = keyframe.params;
-  return {
-    time: keyframe.time,
-    params: {
-      equations: keyframe.params.equations,
-      render: {
-        zoom: render.zoom,
-        offset_x: render.offsetX,
-        offset_y: render.offsetY,
-        gamma: render.gamma,
-        exposure: render.exposure,
-      },
-      color: keyframe.params.color,
-      ifs_transforms: keyframe.params.ifsTransforms,
-      lsystem_angle: keyframe.params.lsystemAngle,
-      lsystem_step_length: keyframe.params.lsystemStepLength,
-      lsystem_rules: keyframe.params.lsystemRules,
-    },
-    easing: keyframe.easing,
-  };
-}
-
-function toBackendTimeline(timeline: Timeline): BackendTimeline {
-  return {
-    duration: timeline.duration,
-    fps: timeline.fps,
-    keyframes: timeline.keyframes.map(toBackendKeyframe),
-  };
-}
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const response = await fetch(`${API_BASE}${path}`, {
@@ -77,26 +51,48 @@ export async function saveAnimationPreset(
     body: JSON.stringify({
       params: backendParams,
       name,
-      timeline: timeline as unknown as Record<string, unknown>,
+      timeline: toBackendTimeline(timeline),
       is_animation: true,
     }),
   });
 }
 
 export async function listPresets(): Promise<Preset[]> {
-  const raw = await request<Preset[]>('/api/v1/params/presets');
-  return raw.map((preset) => ({
-    ...preset,
-    params: fromBackendParams(preset.params as unknown as Record<string, unknown>),
-  }));
+  const raw = await request<any[]>('/api/v1/params/presets');
+  return raw.map((preset) => {
+    const mapped: Preset = {
+      id: preset.id,
+      name: preset.name,
+      family: preset.family,
+      params: fromBackendParams(preset.params as unknown as Record<string, unknown>),
+      createdAt: preset.created_at || preset.createdAt,
+    };
+    if (preset.is_animation !== undefined) {
+      mapped.isAnimation = preset.is_animation;
+    }
+    if (preset.timeline !== undefined && preset.timeline !== null) {
+      mapped.timeline = fromBackendTimeline(preset.timeline as Record<string, unknown>);
+    }
+    return mapped;
+  });
 }
 
 export async function getPreset(id: string): Promise<Preset> {
-  const raw = await request<Preset>(`/api/v1/params/presets/${id}`);
-  return {
-    ...raw,
+  const raw = await request<any>(`/api/v1/params/presets/${id}`);
+  const mapped: Preset = {
+    id: raw.id,
+    name: raw.name,
+    family: raw.family,
     params: fromBackendParams(raw.params as unknown as Record<string, unknown>),
+    createdAt: raw.created_at || raw.createdAt,
   };
+  if (raw.is_animation !== undefined) {
+    mapped.isAnimation = raw.is_animation;
+  }
+  if (raw.timeline !== undefined && raw.timeline !== null) {
+    mapped.timeline = fromBackendTimeline(raw.timeline as Record<string, unknown>);
+  }
+  return mapped;
 }
 
 export async function deletePreset(id: string): Promise<{ deleted: boolean }> {
@@ -129,7 +125,7 @@ export function buildAnimationRequest(
     render.splat_mode = params.render.splatMode;
   }
 
-  return {
+  const baseRequest: BackendAnimationRequest = {
     family: params.family,
     version: '1.0.0',
     timeline: toBackendTimeline(timeline),
@@ -147,4 +143,28 @@ export function buildAnimationRequest(
       blend_mode: params.color.blendMode,
     },
   };
+
+  // Add L-System fields
+  if (isLSystemParams(params)) {
+    baseRequest.axiom = params.axiom;
+    baseRequest.iterations = params.iterations;
+    baseRequest.starting_angle = params.startingAngle;
+    baseRequest.draw_symbols = params.drawSymbols;
+    baseRequest.push_pop_symbols = params.pushPopSymbols;
+    baseRequest.turn_symbols = {
+      left: params.turnSymbols.left,
+      right: params.turnSymbols.right,
+    };
+  }
+
+  // Add IFS fields
+  if (isIFSParams(params)) {
+    baseRequest.affine_mode = params.affineMode;
+    baseRequest.initial_x = params.initialX;
+    baseRequest.initial_y = params.initialY;
+    baseRequest.color_by_transform = params.colorByTransform;
+    baseRequest.iterations = params.iterations;
+  }
+
+  return baseRequest;
 }
