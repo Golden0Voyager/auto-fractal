@@ -32,6 +32,6 @@ describe('ViewParamsPanel', () => {
     );
     const zoomInput = screen.getByLabelText(/缩放/) as HTMLInputElement;
     fireEvent.change(zoomInput, { target: { value: '2' } });
-    expect(onChange).toHaveBeenCalledWith('render.zoom', 2);
+    expect(onChange).toHaveBeenCalledWith('view.zoom', 2);
   });
 });
