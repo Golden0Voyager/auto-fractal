@@ -74,19 +74,9 @@ export function AnimationPanel({
   downloadUrl,
   framesUrl,
 }: AnimationPanelProps) {
-  const { saveSnapshot, error, loading, clearError } = useCreationSnapshots();
+  const { saveSnapshot, error, saving, loading, clearError } = useCreationSnapshots();
   const [snapshotName, setSnapshotName] = useState('');
-  const [saving, setSaving] = useState(false);
   const canPlayback = timeline.keyframes.length >= 2;
-
-  const handleSaveAnimationSnapshot = async (name: string) => {
-    setSaving(true);
-    try {
-      await saveSnapshot(params, name, timeline);
-    } finally {
-      setSaving(false);
-    }
-  };
 
   const statusText =
     exportJob.status === 'idle'
@@ -168,9 +158,11 @@ export function AnimationPanel({
           />
           <button
             type="button"
-            onClick={() => {
-              if (snapshotName.trim()) {
-                handleSaveAnimationSnapshot(snapshotName.trim());
+            onClick={async () => {
+              const name = snapshotName.trim();
+              if (!name) return;
+              const saved = await saveSnapshot(params, name, timeline);
+              if (saved) {
                 setSnapshotName('');
               }
             }}

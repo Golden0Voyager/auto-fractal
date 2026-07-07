@@ -50,6 +50,39 @@ describe('useCreationSnapshots', () => {
     });
     expect(result.current.snapshots).toHaveLength(2);
     expect(result.current.snapshots[0].name).toBe('测试快照');
+    expect(result.current.saving).toBe(false);
+  });
+
+  it('tracks saving state during saveSnapshot', async () => {
+    let resolveSave: (value: CreationSnapshot) => void;
+    const savePromise = new Promise<CreationSnapshot>((resolve) => {
+      resolveSave = resolve;
+    });
+    vi.mocked(createSnapshot).mockReturnValueOnce(savePromise);
+
+    const { result } = renderHook(() => useCreationSnapshots());
+    let saveDone: Promise<CreationSnapshot | null>;
+    act(() => {
+      saveDone = result.current.saveSnapshot(mockSnapshot.params, 'pending');
+    });
+    expect(result.current.saving).toBe(true);
+
+    await act(async () => {
+      resolveSave!(mockSnapshot);
+      await saveDone;
+    });
+    expect(result.current.saving).toBe(false);
+  });
+
+  it('clears saving state when saveSnapshot fails', async () => {
+    vi.mocked(createSnapshot).mockRejectedValueOnce(new Error('network'));
+    const { result } = renderHook(() => useCreationSnapshots());
+    await act(async () => {
+      const saved = await result.current.saveSnapshot(mockSnapshot.params, 'fail');
+      expect(saved).toBeNull();
+    });
+    expect(result.current.saving).toBe(false);
+    expect(result.current.error).toBe('network');
   });
 
   it('deletes a snapshot by id', async () => {
@@ -62,5 +95,37 @@ describe('useCreationSnapshots', () => {
       expect(deleted).toBe(true);
     });
     expect(result.current.snapshots).toHaveLength(0);
+  });
+
+  it('tracks deletingId during deleteSnapshotById', async () => {
+    let resolveDelete: (value: { deleted: boolean }) => void;
+    const deletePromise = new Promise<{ deleted: boolean }>((resolve) => {
+      resolveDelete = resolve;
+    });
+    vi.mocked(deleteSnapshot).mockReturnValueOnce(deletePromise);
+
+    const { result } = renderHook(() => useCreationSnapshots());
+    let deleteDone: Promise<boolean>;
+    act(() => {
+      deleteDone = result.current.deleteSnapshotById('snapshot-1');
+    });
+    expect(result.current.deletingId).toBe('snapshot-1');
+
+    await act(async () => {
+      resolveDelete!({ deleted: true });
+      await deleteDone;
+    });
+    expect(result.current.deletingId).toBeNull();
+  });
+
+  it('clears deletingId when deleteSnapshotById fails', async () => {
+    vi.mocked(deleteSnapshot).mockRejectedValueOnce(new Error('forbidden'));
+    const { result } = renderHook(() => useCreationSnapshots());
+    await act(async () => {
+      const deleted = await result.current.deleteSnapshotById('snapshot-1');
+      expect(deleted).toBe(false);
+    });
+    expect(result.current.deletingId).toBeNull();
+    expect(result.current.error).toBe('forbidden');
   });
 });

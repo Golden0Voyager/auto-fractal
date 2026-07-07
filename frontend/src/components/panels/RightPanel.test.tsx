@@ -15,10 +15,18 @@ vi.mock('../../hooks/useExport', () => ({
   }),
 }));
 
+const mockHookState = vi.hoisted(() => ({
+  saving: false,
+  deletingId: null as string | null,
+  snapshots: [] as { id: string; name: string; params: CliffordParams; createdAt: string }[],
+}));
+
 vi.mock('../../hooks/useCreationSnapshots', () => ({
   useCreationSnapshots: () => ({
-    snapshots: [],
+    get snapshots() { return mockHookState.snapshots; },
     loading: false,
+    get saving() { return mockHookState.saving; },
+    get deletingId() { return mockHookState.deletingId; },
     error: null,
     saveSnapshot: vi.fn(),
     loadSnapshots: vi.fn(),
@@ -39,6 +47,9 @@ Object.defineProperty(window, 'localStorage', {
 describe('RightPanel', () => {
   beforeEach(() => {
     mockSubmitRender.mockClear();
+    mockHookState.saving = false;
+    mockHookState.deletingId = null;
+    mockHookState.snapshots = [];
   });
 
   it('renders output controls', () => {
@@ -101,5 +112,20 @@ describe('RightPanel', () => {
     render(<RightPanel params={DEFAULT_PARAMS} onChange={vi.fn()} />);
     expect(screen.getByText('候选方案')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '收藏当前' })).toBeInTheDocument();
+  });
+
+  it('disables the save snapshot button while saving', () => {
+    mockHookState.saving = true;
+    render(<RightPanel params={DEFAULT_PARAMS} onChange={vi.fn()} />);
+    expect(screen.getByRole('button', { name: '保存快照' })).toBeDisabled();
+  });
+
+  it('disables the delete button for the snapshot currently being deleted', () => {
+    mockHookState.snapshots = [
+      { id: 'snapshot-1', name: '测试快照', params: DEFAULT_PARAMS, createdAt: '2024-01-01T00:00:00Z' },
+    ];
+    mockHookState.deletingId = 'snapshot-1';
+    render(<RightPanel params={DEFAULT_PARAMS} onChange={vi.fn()} />);
+    expect(screen.getByRole('button', { name: '删除' })).toBeDisabled();
   });
 });

@@ -5,6 +5,8 @@ import { createSnapshot, deleteSnapshot, listSnapshots } from '../lib/api';
 interface UseCreationSnapshotsReturn {
   snapshots: CreationSnapshot[];
   loading: boolean;
+  saving: boolean;
+  deletingId: string | null;
   error: string | null;
   saveSnapshot: (params: FractalParams, name: string, timeline?: Timeline | null) => Promise<CreationSnapshot | null>;
   loadSnapshots: () => Promise<void>;
@@ -15,6 +17,8 @@ interface UseCreationSnapshotsReturn {
 export function useCreationSnapshots(): UseCreationSnapshotsReturn {
   const [snapshots, setSnapshots] = useState<CreationSnapshot[]>([]);
   const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const clearError = useCallback(() => setError(null), []);
@@ -24,14 +28,17 @@ export function useCreationSnapshots(): UseCreationSnapshotsReturn {
     name: string,
     timeline: Timeline | null = null,
   ): Promise<CreationSnapshot | null> => {
+    setSaving(true);
+    setError(null);
     try {
-      setError(null);
       const snapshot = await createSnapshot(params, name, timeline);
       setSnapshots((prev) => [snapshot, ...prev]);
       return snapshot;
     } catch (err) {
       setError(err instanceof Error ? err.message : '保存快照失败');
       return null;
+    } finally {
+      setSaving(false);
     }
   }, []);
 
@@ -49,20 +56,25 @@ export function useCreationSnapshots(): UseCreationSnapshotsReturn {
   }, []);
 
   const deleteSnapshotById = useCallback(async (id: string): Promise<boolean> => {
+    setDeletingId(id);
+    setError(null);
     try {
-      setError(null);
       await deleteSnapshot(id);
       setSnapshots((prev) => prev.filter((s) => s.id !== id));
       return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : '删除快照失败');
       return false;
+    } finally {
+      setDeletingId(null);
     }
   }, []);
 
   return {
     snapshots,
     loading,
+    saving,
+    deletingId,
     error,
     saveSnapshot,
     loadSnapshots,

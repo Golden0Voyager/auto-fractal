@@ -4,7 +4,11 @@ import { AnimationPanel } from './AnimationPanel';
 import { DEFAULT_PARAMS } from '../../lib/paramBridge';
 import type { Timeline } from '../../lib/types';
 
-const mockHookState = vi.hoisted(() => ({ error: null as string | null, loading: false }));
+const mockHookState = vi.hoisted(() => ({
+  error: null as string | null,
+  loading: false,
+  saving: false,
+}));
 const mockSaveSnapshot = vi.hoisted(() => vi.fn());
 const mockClearError = vi.hoisted(() => vi.fn(() => { mockHookState.error = null; }));
 
@@ -12,6 +16,7 @@ vi.mock('../../hooks/useCreationSnapshots', () => ({
   useCreationSnapshots: () => ({
     snapshots: [],
     get loading() { return mockHookState.loading; },
+    get saving() { return mockHookState.saving; },
     get error() { return mockHookState.error; },
     saveSnapshot: mockSaveSnapshot,
     loadSnapshots: vi.fn(),
@@ -70,6 +75,7 @@ describe('AnimationPanel', () => {
     mockClearError.mockClear();
     mockHookState.error = null;
     mockHookState.loading = false;
+    mockHookState.saving = false;
   });
 
   it('renders animation controls', () => {
@@ -99,26 +105,32 @@ describe('AnimationPanel', () => {
     expect(mockSaveSnapshot).not.toHaveBeenCalled();
   });
 
-  it('disables the save button while saving', async () => {
-    let resolveSave: (value: unknown) => void;
-    const savePromise = new Promise((resolve) => {
-      resolveSave = resolve;
-    });
-    mockSaveSnapshot.mockReturnValueOnce(savePromise);
-
+  it('clears the snapshot name input only when save succeeds', async () => {
+    mockSaveSnapshot.mockResolvedValueOnce({ id: 'snap-1' });
     renderPanel();
     const input = screen.getByPlaceholderText('动画快照名称');
     fireEvent.change(input, { target: { value: '动画一' } });
-    const saveButton = screen.getByRole('button', { name: '保存为动画快照' });
-    expect(saveButton).not.toBeDisabled();
-
-    fireEvent.click(saveButton);
-    expect(saveButton).toBeDisabled();
-
-    resolveSave!(null);
+    fireEvent.click(screen.getByRole('button', { name: '保存为动画快照' }));
     await waitFor(() => expect(mockSaveSnapshot).toHaveBeenCalledWith(DEFAULT_PARAMS, '动画一', defaultTimeline));
     expect(input).toHaveValue('');
-    expect(saveButton).toBeDisabled();
+  });
+
+  it('keeps the snapshot name input when save fails', async () => {
+    mockSaveSnapshot.mockResolvedValueOnce(null);
+    renderPanel();
+    const input = screen.getByPlaceholderText('动画快照名称');
+    fireEvent.change(input, { target: { value: '动画一' } });
+    fireEvent.click(screen.getByRole('button', { name: '保存为动画快照' }));
+    await waitFor(() => expect(mockSaveSnapshot).toHaveBeenCalledWith(DEFAULT_PARAMS, '动画一', defaultTimeline));
+    expect(input).toHaveValue('动画一');
+  });
+
+  it('disables the save button while saving', () => {
+    mockHookState.saving = true;
+    renderPanel();
+    const input = screen.getByPlaceholderText('动画快照名称');
+    fireEvent.change(input, { target: { value: '动画一' } });
+    expect(screen.getByRole('button', { name: '保存为动画快照' })).toBeDisabled();
   });
 
   it('displays an error message when saving fails and clears it', async () => {

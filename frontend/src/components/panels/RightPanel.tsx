@@ -23,6 +23,8 @@ export function RightPanel({ params, onChange }: RightPanelProps) {
   const {
     snapshots,
     loading: snapshotsLoading,
+    saving: snapshotsSaving,
+    deletingId,
     error: snapshotsError,
     saveSnapshot,
     loadSnapshots,
@@ -188,7 +190,7 @@ export function RightPanel({ params, onChange }: RightPanelProps) {
             type="button"
             className="snapshot-save-button"
             onClick={handleSaveSnapshot}
-            disabled={snapshotsLoading}
+            disabled={snapshotsLoading || snapshotsSaving}
           >
             保存快照
           </button>
@@ -213,6 +215,7 @@ export function RightPanel({ params, onChange }: RightPanelProps) {
                       type="button"
                       className="snapshot-delete-button"
                       onClick={() => deleteSnapshotById(snapshot.id)}
+                      disabled={deletingId === snapshot.id}
                     >
                       删除
                     </button>
