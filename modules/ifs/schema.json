@@ -77,7 +77,7 @@
       "type": "boolean",
       "default": true
     },
-    "render": {
+    "view": {
       "type": "object",
       "properties": {
         "zoom": {
@@ -242,7 +242,7 @@
     "family",
     "version",
     "transforms",
-    "render",
+    "view",
     "output_recipe"
   ]
 }
