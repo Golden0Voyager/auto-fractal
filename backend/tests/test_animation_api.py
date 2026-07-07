@@ -21,7 +21,7 @@ def _make_animation_request() -> dict:
                     "time": 0.0,
                     "params": {
                         "equations": {"a": -1.4, "b": 1.6, "c": 1.0, "d": 0.7},
-                        "render": {
+                        "view": {
                             "zoom": 1.0,
                             "offset_x": 0.0,
                             "offset_y": 0.0,
@@ -39,7 +39,7 @@ def _make_animation_request() -> dict:
                     "time": 0.2,
                     "params": {
                         "equations": {"a": -1.4, "b": 1.6, "c": 1.0, "d": 0.7},
-                        "render": {
+                        "view": {
                             "zoom": 1.0,
                             "offset_x": 0.0,
                             "offset_y": 0.0,
@@ -55,7 +55,7 @@ def _make_animation_request() -> dict:
                 },
             ],
         },
-        "render": {
+        "view": {
             "zoom": 1.0,
             "offset_x": 0.0,
             "offset_y": 0.0,
