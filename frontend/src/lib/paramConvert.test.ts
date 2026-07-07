@@ -450,7 +450,7 @@ describe('paramConvert', () => {
       expect(render).not.toHaveProperty('offsetX');
       expect(render).not.toHaveProperty('offsetY');
 
-      const params = backend.keyframes[0].params as Record<string, unknown>;
+      const params = backend.keyframes[0].params as unknown as Record<string, unknown>;
       expect(params.lsystem_angle).toBe(25);
       expect(params.lsystem_step_length).toBe(10);
       expect(params.lsystem_rules).toEqual([{ symbol: 'F', replacement: 'FF' }]);
@@ -460,7 +460,7 @@ describe('paramConvert', () => {
 
     it('fromBackendTimeline maps snake_case back to camelCase', () => {
       const backend = toBackendTimeline(sampleTimeline);
-      const restored = fromBackendTimeline(backend);
+      const restored = fromBackendTimeline(backend as unknown as Record<string, unknown>);
       expect(restored.duration).toBe(5);
       expect(restored.fps).toBe(30);
       expect(restored.keyframes[0].time).toBe(0);

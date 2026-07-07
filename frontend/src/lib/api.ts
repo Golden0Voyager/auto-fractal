@@ -62,10 +62,10 @@ export async function listPresets(): Promise<Preset[]> {
       name: preset.name as string,
       family: preset.family as string,
       params: fromBackendParams(preset.params as Record<string, unknown>),
-      createdAt: (preset.created_at as string | undefined) || (preset.createdAt as string | undefined),
+      createdAt: (preset.created_at as string | undefined) || (preset.createdAt as string | undefined) || '',
     };
-    if (preset.is_animation !== undefined) {
-      mapped.isAnimation = preset.is_animation;
+    if (preset.is_animation !== undefined && preset.is_animation !== null) {
+      mapped.isAnimation = preset.is_animation as boolean;
     }
     if (preset.timeline !== undefined && preset.timeline !== null) {
       mapped.timeline = fromBackendTimeline(preset.timeline as Record<string, unknown>);
@@ -81,10 +81,10 @@ export async function getPreset(id: string): Promise<Preset> {
     name: raw.name as string,
     family: raw.family as string,
     params: fromBackendParams(raw.params as Record<string, unknown>),
-    createdAt: (raw.created_at as string | undefined) || (raw.createdAt as string | undefined),
+    createdAt: (raw.created_at as string | undefined) || (raw.createdAt as string | undefined) || '',
   };
-  if (raw.is_animation !== undefined) {
-    mapped.isAnimation = raw.is_animation;
+  if (raw.is_animation !== undefined && raw.is_animation !== null) {
+    mapped.isAnimation = raw.is_animation as boolean;
   }
   if (raw.timeline !== undefined && raw.timeline !== null) {
     mapped.timeline = fromBackendTimeline(raw.timeline as Record<string, unknown>);
