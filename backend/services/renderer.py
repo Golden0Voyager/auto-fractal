@@ -86,11 +86,11 @@ def render_params(
             turn_symbols=params.turn_symbols.model_dump(),
             width=params.output_recipe.width,
             height=params.output_recipe.height,
-            zoom=params.render.zoom,
-            offset_x=params.render.offset_x,
-            offset_y=params.render.offset_y,
-            gamma=params.render.gamma,
-            exposure=params.render.exposure,
+            zoom=params.view.zoom,
+            offset_x=params.view.offset_x,
+            offset_y=params.view.offset_y,
+            gamma=params.view.gamma,
+            exposure=params.view.exposure,
             color=params.color.model_dump(),
             progress_callback=progress_callback,
         )
@@ -118,9 +118,9 @@ def render_params(
             width=params.output_recipe.width,
             height=params.output_recipe.height,
             iterations=params.iterations,
-            zoom=params.render.zoom,
-            offset_x=params.render.offset_x,
-            offset_y=params.render.offset_y,
+            zoom=params.view.zoom,
+            offset_x=params.view.offset_x,
+            offset_y=params.view.offset_y,
             progress_callback=progress_callback,
         )
     else:
@@ -132,13 +132,13 @@ def render_params(
             width=params.output_recipe.width,
             height=params.output_recipe.height,
             iterations=params.output_recipe.iterations,
-            zoom=params.render.zoom,
-            offset_x=params.render.offset_x,
-            offset_y=params.render.offset_y,
+            zoom=params.view.zoom,
+            offset_x=params.view.offset_x,
+            offset_y=params.view.offset_y,
             progress_callback=progress_callback,
         )
 
-    if params.render.splat_mode == "gaussian":
+    if params.view.splat_mode == "gaussian":
         hist = _gaussian_blur_histogram(hist)
 
     max_val = float(np.max(hist))
@@ -146,7 +146,7 @@ def render_params(
         return np.zeros((params.output_recipe.height, params.output_recipe.width), dtype=np.float32)
 
     normalized = hist.astype(np.float32) / max_val
-    normalized = np.power(normalized * params.render.exposure, 1.0 / params.render.gamma)
+    normalized = np.power(normalized * params.view.exposure, 1.0 / params.view.gamma)
     return np.clip(normalized, 0.0, 1.0)
 
 
