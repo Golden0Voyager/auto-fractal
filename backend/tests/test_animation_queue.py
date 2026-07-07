@@ -13,9 +13,9 @@ from models.schemas import (
     KeyframeColor,
     KeyframeEquations,
     KeyframeParams,
-    KeyframeRender,
-    RenderSettings,
+    KeyframeView,
     Timeline,
+    View,
 )
 from services.queue import AnimationQueue, JobStatus
 
@@ -31,7 +31,7 @@ def _make_animation() -> AnimationRequest:
                     time=0.0,
                     params=KeyframeParams(
                         equations=KeyframeEquations(a=-1.4, b=1.6, c=1.0, d=0.7),
-                        render=KeyframeRender(),
+                        view=KeyframeView(),
                         color=KeyframeColor(),
                     ),
                     easing=EasingType.linear,
@@ -40,14 +40,14 @@ def _make_animation() -> AnimationRequest:
                     time=0.2,
                     params=KeyframeParams(
                         equations=KeyframeEquations(a=-1.4, b=1.6, c=1.0, d=0.7),
-                        render=KeyframeRender(),
+                        view=KeyframeView(),
                         color=KeyframeColor(),
                     ),
                     easing=EasingType.linear,
                 ),
             ],
         ),
-        render=RenderSettings(iterations=1_000, width=64, height=64),
+        view=View(iterations=1_000, width=64, height=64),
         color=AnimationColorSettings(),
     )
 
