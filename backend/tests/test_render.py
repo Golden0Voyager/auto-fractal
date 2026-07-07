@@ -12,7 +12,7 @@ def test_submit_render_returns_job(client: TestClient) -> None:
         "family": "clifford",
         "version": "1.0.0",
         "equations": {"a": -1.4, "b": 1.6, "c": 1.0, "d": 0.7},
-        "render": {"iterations": 1_000, "width": 64, "height": 64},
+        "output_recipe": {"iterations": 1_000, "width": 64, "height": 64},
     }
 
     with patch("routers.render.render_queue.run_job"):
@@ -30,12 +30,15 @@ def test_submit_render_with_splat_mode(client: TestClient) -> None:
         "family": "clifford",
         "version": "1.0.0",
         "equations": {"a": -1.4, "b": 1.6, "c": 1.0, "d": 0.7},
-        "render": {
-            "iterations": 1_000,
-            "width": 64,
-            "height": 64,
+        "view": {
+            "zoom": 1.0,
+            "offset_x": 0.0,
+            "offset_y": 0.0,
+            "gamma": 1.0,
+            "exposure": 1.0,
             "splat_mode": "binning",
         },
+        "output_recipe": {"iterations": 1_000, "width": 64, "height": 64},
     }
 
     with patch("routers.render.render_queue.run_job"):
@@ -59,7 +62,7 @@ def test_download_render_not_done(client: TestClient) -> None:
         "family": "clifford",
         "version": "1.0.0",
         "equations": {"a": -1.4, "b": 1.6, "c": 1.0, "d": 0.7},
-        "render": {"iterations": 1_000, "width": 64, "height": 64},
+        "output_recipe": {"iterations": 1_000, "width": 64, "height": 64},
     }
 
     with patch("routers.render.render_queue.run_job"):
@@ -76,7 +79,7 @@ def test_delete_render(client: TestClient) -> None:
         "family": "clifford",
         "version": "1.0.0",
         "equations": {"a": -1.4, "b": 1.6, "c": 1.0, "d": 0.7},
-        "render": {"iterations": 1_000, "width": 64, "height": 64},
+        "output_recipe": {"iterations": 1_000, "width": 64, "height": 64},
     }
 
     with patch("routers.render.render_queue.run_job"):
@@ -98,7 +101,7 @@ def test_render_queue_lifecycle() -> None:
 
     params = CliffordParams(
         equations={"a": -1.4, "b": 1.6, "c": 1.0, "d": 0.7},
-        render={"iterations": 1_000, "width": 64, "height": 64},
+        output_recipe={"iterations": 1_000, "width": 64, "height": 64},
     )
 
     job = render_queue.submit(params)
@@ -121,7 +124,7 @@ def test_submit_render_persists_to_database(client: TestClient) -> None:
         "family": "clifford",
         "version": "1.0.0",
         "equations": {"a": -1.4, "b": 1.6, "c": 1.0, "d": 0.7},
-        "render": {"iterations": 1_000, "width": 64, "height": 64},
+        "output_recipe": {"iterations": 1_000, "width": 64, "height": 64},
     }
 
     with patch("routers.render.render_queue.run_job"):
