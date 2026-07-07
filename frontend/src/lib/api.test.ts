@@ -33,7 +33,7 @@ function backendCliffordParams(overrides: Record<string, unknown> = {}) {
     family: 'clifford',
     version: '1.0.0',
     equations: { a: -1.4, b: 1.6, c: 1.0, d: 0.7 },
-    render: {
+    view: {
       zoom: 2.5,
       offset_x: 0.5,
       offset_y: -0.3,
@@ -69,7 +69,7 @@ function backendTimeline() {
         time: 0,
         params: {
           equations: { a: -1.4, b: 1.6, c: 1.0, d: 0.7 },
-          render: {
+          view: {
             zoom: 2.5,
             offset_x: 0.5,
             offset_y: -0.3,
@@ -92,7 +92,7 @@ function frontendCliffordParams(): CliffordParams {
     family: 'clifford',
     version: '1.0.0',
     equations: { a: -1.4, b: 1.6, c: 1.0, d: 0.7 },
-    render: {
+    view: {
       zoom: 2.5,
       offsetX: 0.5,
       offsetY: -0.3,
@@ -127,7 +127,7 @@ describe('buildAnimationRequest', () => {
     family: 'clifford',
     version: '1.0.0',
     equations: { a: -1.4, b: 1.6, c: 1.0, d: 0.7 },
-    render: {
+    view: {
       zoom: 2.5,
       offsetX: 0.5,
       offsetY: -0.3,
@@ -160,12 +160,12 @@ describe('buildAnimationRequest', () => {
         time: 0,
         params: {
           equations: sampleParams.equations,
-          render: {
-            zoom: sampleParams.render.zoom,
-            offsetX: sampleParams.render.offsetX,
-            offsetY: sampleParams.render.offsetY,
-            gamma: sampleParams.render.gamma,
-            exposure: sampleParams.render.exposure,
+          view: {
+            zoom: sampleParams.view.zoom,
+            offsetX: sampleParams.view.offsetX,
+            offsetY: sampleParams.view.offsetY,
+            gamma: sampleParams.view.gamma,
+            exposure: sampleParams.view.exposure,
           },
           color: {
             background: sampleParams.color.background,
@@ -178,7 +178,7 @@ describe('buildAnimationRequest', () => {
         time: 1,
         params: {
           equations: { a: -1.0, b: 1.5, c: 0.5, d: 0.5 },
-          render: { zoom: 3, offsetX: 0, offsetY: 0, gamma: 1, exposure: 1 },
+          view: { zoom: 3, offsetX: 0, offsetY: 0, gamma: 1, exposure: 1 },
           color: {
             background: [0.1, 0.1, 0.1],
             foreground: [0.9, 0.9, 0.9],
@@ -201,22 +201,22 @@ describe('buildAnimationRequest', () => {
     expect(request.output_recipe.color_space).toBe('DisplayP3');
   });
 
-  it('maps render to view-only snake_case fields', () => {
+  it('maps view to snake_case fields', () => {
     const request: BackendAnimationRequest = buildAnimationRequest(sampleParams, timeline);
-    const { render } = request;
+    const { view } = request;
 
-    expect(render.zoom).toBe(2.5);
-    expect(render.offset_x).toBe(0.5);
-    expect(render.offset_y).toBe(-0.3);
-    expect(render.gamma).toBe(1.0);
-    expect(render.exposure).toBe(1.0);
-    expect(render.splat_mode).toBe('gaussian');
+    expect(view.zoom).toBe(2.5);
+    expect(view.offset_x).toBe(0.5);
+    expect(view.offset_y).toBe(-0.3);
+    expect(view.gamma).toBe(1.0);
+    expect(view.exposure).toBe(1.0);
+    expect(view.splat_mode).toBe('gaussian');
 
-    expect(render).not.toHaveProperty('width');
-    expect(render).not.toHaveProperty('height');
-    expect(render).not.toHaveProperty('format');
-    expect(render).not.toHaveProperty('iterations');
-    expect(render).not.toHaveProperty('offsetX');
+    expect(view).not.toHaveProperty('width');
+    expect(view).not.toHaveProperty('height');
+    expect(view).not.toHaveProperty('format');
+    expect(view).not.toHaveProperty('iterations');
+    expect(view).not.toHaveProperty('offsetX');
   });
 
   it('maps blendMode to blend_mode in color settings', () => {
@@ -237,17 +237,17 @@ describe('buildAnimationRequest', () => {
     expect(request.timeline.keyframes).toHaveLength(timeline.keyframes.length);
   });
 
-  it('serializes keyframe render fields as snake_case', () => {
+  it('serializes keyframe view fields as snake_case', () => {
     const request: BackendAnimationRequest = buildAnimationRequest(sampleParams, timeline);
     const firstKeyframe = request.timeline.keyframes[0];
 
-    expect(firstKeyframe.params.render.offset_x).toBe(0.5);
-    expect(firstKeyframe.params.render.offset_y).toBe(-0.3);
-    expect(firstKeyframe.params.render.zoom).toBe(2.5);
-    expect(firstKeyframe.params.render.gamma).toBe(1.0);
-    expect(firstKeyframe.params.render.exposure).toBe(1.0);
-    expect(firstKeyframe.params.render).not.toHaveProperty('offsetX');
-    expect(firstKeyframe.params.render).not.toHaveProperty('offsetY');
+    expect(firstKeyframe.params.view.offset_x).toBe(0.5);
+    expect(firstKeyframe.params.view.offset_y).toBe(-0.3);
+    expect(firstKeyframe.params.view.zoom).toBe(2.5);
+    expect(firstKeyframe.params.view.gamma).toBe(1.0);
+    expect(firstKeyframe.params.view.exposure).toBe(1.0);
+    expect(firstKeyframe.params.view).not.toHaveProperty('offsetX');
+    expect(firstKeyframe.params.view).not.toHaveProperty('offsetY');
   });
 
   it('omits preview and equations from the animation payload', () => {
@@ -270,7 +270,7 @@ describe('buildAnimationRequest', () => {
       initialX: 0,
       initialY: 0,
       colorByTransform: true,
-      render: {
+      view: {
         zoom: 1,
         offsetX: 0,
         offsetY: 0,
@@ -291,7 +291,7 @@ describe('buildAnimationRequest', () => {
           time: 0,
           params: {
             equations: { a: 0, b: 0, c: 0, d: 0 },
-            render: {
+            view: {
               zoom: 1,
               offsetX: 0,
               offsetY: 0,
@@ -310,7 +310,7 @@ describe('buildAnimationRequest', () => {
           time: 1,
           params: {
             equations: { a: 0, b: 0, c: 0, d: 0 },
-            render: { zoom: 1.5, offsetX: 0, offsetY: 0, gamma: 1, exposure: 1 },
+            view: { zoom: 1.5, offsetX: 0, offsetY: 0, gamma: 1, exposure: 1 },
             color: { background: [0, 0, 0], foreground: [1, 1, 1] },
             ifsTransforms: [
               { a: 0.6, b: 0, c: 0, d: 0.6, e: 0, f: 0, prob: 0.5 },
@@ -334,7 +334,7 @@ describe('buildAnimationRequest', () => {
       drawSymbols: 'F',
       pushPopSymbols: '[]',
       turnSymbols: { left: '+', right: '-' },
-      render: {
+      view: {
         zoom: 1,
         offsetX: 0,
         offsetY: 0,
@@ -355,7 +355,7 @@ describe('buildAnimationRequest', () => {
           time: 0,
           params: {
             equations: { a: 0, b: 0, c: 0, d: 0 },
-            render: { zoom: 1, offsetX: 0, offsetY: 0, gamma: 1, exposure: 1 },
+            view: { zoom: 1, offsetX: 0, offsetY: 0, gamma: 1, exposure: 1 },
             color: { background: [0, 0, 0], foreground: [1, 1, 1] },
             lsystemAngle: 90,
             lsystemStepLength: 1,
@@ -367,7 +367,7 @@ describe('buildAnimationRequest', () => {
           time: 1,
           params: {
             equations: { a: 0, b: 0, c: 0, d: 0 },
-            render: { zoom: 1.2, offsetX: 0, offsetY: 0, gamma: 1, exposure: 1 },
+            view: { zoom: 1.2, offsetX: 0, offsetY: 0, gamma: 1, exposure: 1 },
             color: { background: [0, 0, 0], foreground: [1, 1, 1] },
             lsystemAngle: 45,
             lsystemStepLength: 2,
@@ -501,7 +501,7 @@ describe('listSnapshots', () => {
 
     expect(snapshots[0].timeline).not.toBeNull();
     expect(snapshots[0].timeline?.duration).toBe(5);
-    expect(snapshots[0].timeline?.keyframes[0].params.render.offsetX).toBe(0.5);
+    expect(snapshots[0].timeline?.keyframes[0].params.view.offsetX).toBe(0.5);
   });
 });
 
@@ -514,7 +514,7 @@ describe('createSnapshot', () => {
         time: 0,
         params: {
           equations: { a: -1.4, b: 1.6, c: 1.0, d: 0.7 },
-          render: {
+          view: {
             zoom: 2.5,
             offsetX: 0.5,
             offsetY: -0.3,
@@ -557,7 +557,7 @@ describe('createSnapshot', () => {
     const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
     expect(body.name).toBe('Created');
     expect(body.params.family).toBe('clifford');
-    expect(body.params.render.offset_x).toBe(0.5);
+    expect(body.params.view.offset_x).toBe(0.5);
     expect(body).not.toHaveProperty('timeline');
     expect(snapshot.id).toBe('new-snap');
   });
@@ -582,7 +582,7 @@ describe('createSnapshot', () => {
 
     const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
     expect(body.timeline.duration).toBe(5);
-    expect(body.timeline.keyframes[0].params.render.offset_x).toBe(0.5);
+    expect(body.timeline.keyframes[0].params.view.offset_x).toBe(0.5);
     expect(snapshot.timeline).not.toBeNull();
   });
 });
