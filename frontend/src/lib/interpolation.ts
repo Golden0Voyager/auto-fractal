@@ -66,12 +66,12 @@ function interpolateBetween(
       c: lerp(a.equations.c, b.equations.c, eased),
       d: lerp(a.equations.d, b.equations.d, eased),
     },
-    render: {
-      zoom: lerp(a.render.zoom, b.render.zoom, eased),
-      offsetX: lerp(a.render.offsetX, b.render.offsetX, eased),
-      offsetY: lerp(a.render.offsetY, b.render.offsetY, eased),
-      gamma: lerp(a.render.gamma, b.render.gamma, eased),
-      exposure: lerp(a.render.exposure, b.render.exposure, eased),
+    view: {
+      zoom: lerp(a.view.zoom, b.view.zoom, eased),
+      offsetX: lerp(a.view.offsetX, b.view.offsetX, eased),
+      offsetY: lerp(a.view.offsetY, b.view.offsetY, eased),
+      gamma: lerp(a.view.gamma, b.view.gamma, eased),
+      exposure: lerp(a.view.exposure, b.view.exposure, eased),
     },
     color: {
       background: lerpRgb(a.color.background, b.color.background, eased),
@@ -136,13 +136,13 @@ export function paramsAtTime(
   const interpolated = interpolateKeyframes(timeline, time);
 
   const shared = {
-    render: {
-      ...baseParams.render,
-      zoom: interpolated.render.zoom,
-      offsetX: interpolated.render.offsetX,
-      offsetY: interpolated.render.offsetY,
-      gamma: interpolated.render.gamma,
-      exposure: interpolated.render.exposure,
+    view: {
+      ...baseParams.view,
+      zoom: interpolated.view.zoom,
+      offsetX: interpolated.view.offsetX,
+      offsetY: interpolated.view.offsetY,
+      gamma: interpolated.view.gamma,
+      exposure: interpolated.view.exposure,
     },
     color: {
       ...baseParams.color,
@@ -156,7 +156,7 @@ export function paramsAtTime(
     return {
       ...ifsBase,
       transforms: interpolated.ifsTransforms ?? ifsBase.transforms,
-      render: shared.render,
+      view: shared.view,
       color: shared.color,
     } as CliffordParams;
   }
