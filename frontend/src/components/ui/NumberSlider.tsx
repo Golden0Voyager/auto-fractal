@@ -25,11 +25,12 @@ export function NumberSlider({
   hint,
   disabled,
 }: NumberSliderProps) {
+  const inputId = useId();
   const hintId = useId();
 
   return (
     <div className={`slider-control ${disabled ? 'slider-disabled' : ''}`}>
-      <label htmlFor={label}>
+      <label htmlFor={inputId}>
         <span className="slider-label-text">
           {label}
           {hint && (
@@ -60,7 +61,7 @@ export function NumberSlider({
         <span className="slider-value">{format(value)}</span>
       </label>
       <input
-        id={label}
+        id={inputId}
         type="range"
         min={min}
         max={max}

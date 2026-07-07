@@ -19,6 +19,7 @@ from models.schemas import (
     Keyframe,
     LSystemParams,
     LSystemRule,
+    LSystemTurnSymbols,
     SvenssonParams,
 )
 from services.exporter import export_png
@@ -246,10 +247,11 @@ def _build_frame_params(
             transforms=transform_models if transform_models else [
                 IFSTransform(a=0.5, b=0, c=0, d=0.5, e=0, f=0, prob=1.0),
             ],
-            # output_recipe.iterations controls output quality/sample count for
-            # attractors; for IFS it is the transform-application count, which is
-            # a separate concept. Keep a fixed large default to preserve semantics.
-            iterations=1_000_000,
+            affine_mode=animation.affine_mode if animation.affine_mode is not None else "random",
+            iterations=animation.iterations if animation.iterations is not None else 1_000_000,
+            initial_x=animation.initial_x if animation.initial_x is not None else 0.0,
+            initial_y=animation.initial_y if animation.initial_y is not None else 0.0,
+            color_by_transform=animation.color_by_transform if animation.color_by_transform is not None else True,
             render=render_dict,
             output_recipe=output_recipe_dict,
             color=color_dict,
@@ -263,13 +265,17 @@ def _build_frame_params(
         return family_class(
             family=animation.family,
             version=animation.version,
-            axiom="F",
+            axiom=animation.axiom if animation.axiom is not None else "F",
             rules=rule_models if rule_models else [
                 LSystemRule(symbol="F", replacement="F+F--F+F"),
             ],
-            iterations=4,
+            iterations=animation.iterations if animation.iterations is not None else 4,
             angle=interpolated.get("lsystem_angle", 25.0),
             step_length=interpolated.get("lsystem_step_length", 10.0),
+            starting_angle=animation.starting_angle if animation.starting_angle is not None else 90.0,
+            draw_symbols=animation.draw_symbols if animation.draw_symbols is not None else "F",
+            push_pop_symbols=animation.push_pop_symbols if animation.push_pop_symbols is not None else "[]",
+            turn_symbols=animation.turn_symbols if animation.turn_symbols is not None else LSystemTurnSymbols(),
             render=render_dict,
             output_recipe=output_recipe_dict,
             color=color_dict,

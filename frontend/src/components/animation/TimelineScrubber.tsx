@@ -8,7 +8,7 @@ interface TimelineScrubberProps {
   keyframes: Keyframe[];
   onSeek: (time: number) => void;
   onKeyframeMove?: (index: number, time: number) => void;
-  isScrubbingRef?: React.RefObject<boolean>;
+  isScrubbingRef?: React.MutableRefObject<boolean>;
 }
 
 export function TimelineScrubber({

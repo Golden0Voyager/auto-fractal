@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { toBackendParams, fromBackendParams } from './paramConvert';
+import { toBackendParams, fromBackendParams, toBackendTimeline, fromBackendTimeline } from './paramConvert';
 import { DEFAULT_PARAMS } from './paramBridge';
-import type { AttractorParams, CliffordParams, IFSSpecific, LSystemSpecific } from './types';
+import type { AttractorParams, CliffordParams, IFSSpecific, LSystemSpecific, Timeline } from './types';
 
 describe('paramConvert', () => {
   const sampleParams: CliffordParams = {
@@ -414,6 +414,69 @@ describe('paramConvert', () => {
       expect(result.pushPopSymbols).toBe('[]');
       expect(result.turnSymbols).toEqual({ left: '+', right: '-' });
       expect(result.outputRecipe.format).toBe('tiff');
+    });
+  });
+
+  describe('timelineConvert', () => {
+    const sampleTimeline: Timeline = {
+      duration: 5,
+      fps: 30,
+      keyframes: [
+        {
+          time: 0,
+          params: {
+            equations: { a: 1, b: 2, c: 3, d: 4 },
+            render: { zoom: 1.0, offsetX: 0.1, offsetY: -0.2, gamma: 2.0, exposure: 1.0 },
+            color: { background: [0, 0, 0], foreground: [1, 1, 1] },
+            lsystemAngle: 25,
+            lsystemStepLength: 10,
+            lsystemRules: [{ symbol: 'F', replacement: 'FF' }],
+          },
+          easing: 'linear',
+        },
+      ],
+    };
+
+    it('toBackendTimeline maps camelCase keys to snake_case', () => {
+      const backend = toBackendTimeline(sampleTimeline);
+      expect(backend.duration).toBe(5);
+      expect(backend.fps).toBe(30);
+      expect(backend.keyframes[0].time).toBe(0);
+      expect(backend.keyframes[0].easing).toBe('linear');
+      
+      const render = backend.keyframes[0].params.render;
+      expect(render.offset_x).toBe(0.1);
+      expect(render.offset_y).toBe(-0.2);
+      expect(render).not.toHaveProperty('offsetX');
+      expect(render).not.toHaveProperty('offsetY');
+
+      const params = backend.keyframes[0].params as unknown as Record<string, unknown>;
+      expect(params.lsystem_angle).toBe(25);
+      expect(params.lsystem_step_length).toBe(10);
+      expect(params.lsystem_rules).toEqual([{ symbol: 'F', replacement: 'FF' }]);
+      expect(params).not.toHaveProperty('lsystemAngle');
+      expect(params).not.toHaveProperty('lsystemRules');
+    });
+
+    it('fromBackendTimeline maps snake_case back to camelCase', () => {
+      const backend = toBackendTimeline(sampleTimeline);
+      const restored = fromBackendTimeline(backend as unknown as Record<string, unknown>);
+      expect(restored.duration).toBe(5);
+      expect(restored.fps).toBe(30);
+      expect(restored.keyframes[0].time).toBe(0);
+      expect(restored.keyframes[0].easing).toBe('linear');
+      
+      const render = restored.keyframes[0].params.render;
+      expect(render.zoom).toBe(1.0);
+      expect(render.offsetX).toBe(0.1);
+      expect(render.offsetY).toBe(-0.2);
+      expect(render.gamma).toBe(2.0);
+      expect(render.exposure).toBe(1.0);
+
+      const params = restored.keyframes[0].params;
+      expect(params.lsystemAngle).toBe(25);
+      expect(params.lsystemStepLength).toBe(10);
+      expect(params.lsystemRules).toEqual([{ symbol: 'F', replacement: 'FF' }]);
     });
   });
 });

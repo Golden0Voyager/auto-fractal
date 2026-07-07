@@ -1,7 +1,6 @@
 interface AnimationToolbarProps {
   isPlaying: boolean;
   canPlayback: boolean;
-  currentTime: number;
   duration: number;
   fps: number;
   onPlay: () => void;
