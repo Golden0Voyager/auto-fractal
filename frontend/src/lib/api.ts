@@ -1,6 +1,6 @@
 import type {
   BackendAnimationRequest,
-  BackendRenderSettings,
+  BackendView,
   CliffordParams,
   CreationSnapshot,
   FractalFamily,
@@ -109,22 +109,22 @@ export function buildAnimationRequest(
   // an unsafe cast.  This ensures output_recipe (not legacy render fields)
   // carries the user-set width/height/iterations/format/color_space, and
   // color uses blend_mode.
-  const render: BackendRenderSettings = {
-    zoom: params.render.zoom,
-    gamma: params.render.gamma,
-    exposure: params.render.exposure,
-    offset_x: params.render.offsetX,
-    offset_y: params.render.offsetY,
+  const view: BackendView = {
+    zoom: params.view.zoom,
+    gamma: params.view.gamma,
+    exposure: params.view.exposure,
+    offset_x: params.view.offsetX,
+    offset_y: params.view.offsetY,
   };
   if (!isLSystemParams(params)) {
-    render.splat_mode = params.render.splatMode;
+    view.splat_mode = (params.view as { splatMode: 'gaussian' | 'binning' }).splatMode;
   }
 
   const baseRequest: BackendAnimationRequest = {
     family: params.family,
     version: '1.0.0',
     timeline: toBackendTimeline(timeline),
-    render,
+    view,
     output_recipe: {
       iterations: params.outputRecipe.iterations,
       width: params.outputRecipe.width,
