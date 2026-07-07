@@ -1,0 +1,76 @@
+import pytest
+from models.schemas import CliffordParams, View, AnimationRequest, KeyframeParams
+
+
+def test_view_defaults() -> None:
+    view = View()
+    assert view.zoom == 1.0
+    assert view.offset_x == 0.0
+    assert view.splat_mode == "gaussian"
+
+
+def test_legacy_render_key_renamed_to_view() -> None:
+    payload = {
+        "family": "clifford",
+        "version": "1.0.0",
+        "equations": {"a": -1.4, "b": 1.6, "c": 1.0, "d": 0.7},
+        "render": {
+            "zoom": 2.5,
+            "offset_x": 0.1,
+            "offset_y": -0.2,
+            "gamma": 2.2,
+            "exposure": 3.0,
+            "splat_mode": "binning",
+        },
+        "color": {"palette": "inferno"},
+    }
+    params = CliffordParams.model_validate(payload)
+    assert params.view.zoom == 2.5
+    assert params.view.offset_x == 0.1
+    assert params.view.splat_mode == "binning"
+    assert not hasattr(params, "render")
+
+
+def test_legacy_render_output_fields_migrated() -> None:
+    payload = {
+        "family": "clifford",
+        "version": "1.0.0",
+        "equations": {"a": -1.4, "b": 1.6, "c": 1.0, "d": 0.7},
+        "render": {
+            "zoom": 2.5,
+            "offset_x": 0.1,
+            "offset_y": -0.2,
+            "gamma": 2.2,
+            "exposure": 3.0,
+            "splat_mode": "gaussian",
+            "iterations": 5_000_000,
+            "width": 3840,
+            "height": 2160,
+            "format": "png",
+        },
+        "color": {"palette": "inferno"},
+    }
+    params = CliffordParams.model_validate(payload)
+    assert params.view.zoom == 2.5
+    assert params.output_recipe.iterations == 5_000_000
+    assert params.output_recipe.format == "png"
+
+
+def test_view_key_takes_precedence_over_render() -> None:
+    payload = {
+        "family": "clifford",
+        "version": "1.0.0",
+        "equations": {"a": -1.4, "b": 1.6, "c": 1.0, "d": 0.7},
+        "view": {"zoom": 3.0},
+        "render": {"zoom": 1.0},
+        "color": {"palette": "inferno"},
+    }
+    params = CliffordParams.model_validate(payload)
+    assert params.view.zoom == 3.0
+
+
+def test_keyframe_params_uses_view() -> None:
+    kf = KeyframeParams()
+    assert hasattr(kf, "view")
+    assert not hasattr(kf, "render")
+    assert kf.view.zoom == 1.0
