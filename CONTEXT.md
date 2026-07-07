@@ -8,7 +8,7 @@
 
 ### View
 
-浏览器端预览的视图/观察参数，控制用户如何观察分形，不影响生成算法本身。
+浏览器端预览与最终离线渲染共同使用的视图/观察参数，控制用户如何观察分形，不影响生成算法本身。`View` 是 observation 参数的 canonical 名称；旧版 `render` 键已被 `view` 取代。
 
 相关参数：
 
@@ -17,8 +17,6 @@
 - `view.gamma`：伽马值
 - `view.exposure`：曝光度
 - `view.splatMode`：分布模式
-
-> 注：`render` 对象当前仍用于视图参数，计划逐步迁移到 `view`。
 
 ### Preview
 
@@ -66,6 +64,7 @@
 - 设备自适应：性能不足时整体降低采样预算。
 - Preset 拆分为三个独立概念：Visual Anchor、Creation Snapshot、Output Recipe。
 - 参数结构分层：`CliffordParams` 只包含生成参数，`Snapshot` 是更高层对象，引用 `params` 和 `OutputRecipe`。
-- `render` 对象保留但只放视图参数，`iterations` 迁移到 `OutputRecipe`。
+- `view` 对象承载所有视图/观察参数；旧 `render` 键不再使用，运行时通过迁移策略兼容老数据。
+- `OutputRecipe` 承载最终输出技术参数（含 `iterations`），与 `View` 职责分离。
 
 详见 [ADR-0001: Preview Quality 与 Render Iterations 分离](./docs/adr/0001-preview-quality-separate-from-render-iterations.md)。
