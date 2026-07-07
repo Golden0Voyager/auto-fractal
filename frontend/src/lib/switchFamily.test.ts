@@ -4,18 +4,18 @@ import { DEFAULT_PARAMS } from './paramBridge';
 import type { CliffordParams } from './types';
 
 describe('switchFamily', () => {
-  it('preserves common render and color fields', () => {
+  it('preserves common view and color fields', () => {
     const custom: CliffordParams = {
       ...DEFAULT_PARAMS,
-      render: { ...DEFAULT_PARAMS.render, zoom: 1.5, offsetX: 0.2, gamma: 1.2 },
+      view: { ...DEFAULT_PARAMS.view, zoom: 1.5, offsetX: 0.2, gamma: 1.2 },
       color: { ...DEFAULT_PARAMS.color, palette: 'viridis' },
       preview: { ...DEFAULT_PARAMS.preview, quality: 'balanced' },
     };
     const next = switchFamily(custom, 'lsystem');
-    expect(next.render.zoom).toBe(1.5);
-    expect(next.render.offsetX).toBe(0.2);
-    expect(next.render.gamma).toBe(1.2);
-    expect(next.render.exposure).toBe(custom.render.exposure);
+    expect(next.view.zoom).toBe(1.5);
+    expect(next.view.offsetX).toBe(0.2);
+    expect(next.view.gamma).toBe(1.2);
+    expect(next.view.exposure).toBe(custom.view.exposure);
     expect(next.color.palette).toBe('viridis');
     expect(next.preview.quality).toBe('balanced');
   });
