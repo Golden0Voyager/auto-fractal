@@ -17,18 +17,18 @@ describe('paramBridge', () => {
     expect(DEFAULT_PARAMS.family).toBe('clifford');
     expect(DEFAULT_PARAMS.equations.a).toBe(-1.4);
     expect(DEFAULT_PARAMS.color.blendMode).toBe('normal');
-    expect(DEFAULT_PARAMS.render.splatMode).toBe('gaussian');
+    expect(DEFAULT_PARAMS.view.splatMode).toBe('gaussian');
   });
 
   it('reads nested parameter values', () => {
-    expect(getParamValue(DEFAULT_PARAMS, 'render.gamma')).toBe(2.0);
+    expect(getParamValue(DEFAULT_PARAMS, 'view.gamma')).toBe(2.0);
     expect(getParamValue(DEFAULT_PARAMS, 'equations.a')).toBe(-1.4);
   });
 
   it('sets nested parameter values immutably', () => {
-    const updated = setParamValue(DEFAULT_PARAMS, 'render.gamma', 2.0);
-    expect(updated.render.gamma).toBe(2.0);
-    expect(DEFAULT_PARAMS.render.gamma).toBe(2.0);
+    const updated = setParamValue(DEFAULT_PARAMS, 'view.gamma', 2.0);
+    expect(updated.view.gamma).toBe(2.0);
+    expect(DEFAULT_PARAMS.view.gamma).toBe(2.0);
   });
 
   it('maps slider value to parameter value', () => {
@@ -67,7 +67,7 @@ describe('paramBridge', () => {
     expect(randomized.equations.d).toBeGreaterThanOrEqual(-3);
     expect(randomized.equations.d).toBeLessThanOrEqual(3);
 
-    expect(randomized.render).toEqual(DEFAULT_PARAMS.render);
+    expect(randomized.view).toEqual(DEFAULT_PARAMS.view);
     expect(randomized.color).toEqual(DEFAULT_PARAMS.color);
 
     const allSame =
@@ -80,7 +80,7 @@ describe('paramBridge', () => {
 
   it('defaults splatMode to gaussian for all families', () => {
     const splat = (f: Parameters<typeof getDefaultParams>[0]) =>
-      (getDefaultParams(f) as AttractorParams).render.splatMode;
+      (getDefaultParams(f) as AttractorParams).view.splatMode;
     expect(splat('clifford')).toBe('gaussian');
     expect(splat('dejong')).toBe('gaussian');
     expect(splat('svensson')).toBe('gaussian');
