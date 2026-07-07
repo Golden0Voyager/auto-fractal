@@ -249,3 +249,74 @@ def test_agent_sanitize_fills_short_timeline(
     )
     assert response.status_code == 200
     assert len(response.json()["timeline"]["keyframes"]) == 2
+
+
+def test_agent_legacy_render_keyframes_are_normalized(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Legacy LLM keyframes using render instead of view are migrated and clamped."""
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+
+    timeline = {
+        "duration": 5.0,
+        "fps": 30,
+        "keyframes": [
+            {
+                "time": 0.0,
+                "params": {
+                    "equations": {"a": -1.4, "b": 1.6, "c": 1.0, "d": 0.7},
+                    "render": {
+                        "zoom": 0.05,
+                        "offset_x": 0.0,
+                        "offset_y": 0.0,
+                        "gamma": 0.05,
+                        "exposure": 0.05,
+                    },
+                    "color": {
+                        "background": [0.0, 0.0, 0.0],
+                        "foreground": [1.0, 1.0, 1.0],
+                    },
+                },
+                "easing": "linear",
+            },
+            {
+                "time": 5.0,
+                "params": {
+                    "equations": {"a": 1.4, "b": -1.6, "c": -1.0, "d": -0.7},
+                    "render": {
+                        "zoom": 20.0,
+                        "offset_x": 0.0,
+                        "offset_y": 0.0,
+                        "gamma": 10.0,
+                        "exposure": 20.0,
+                    },
+                    "color": {
+                        "background": [1.0, 1.0, 1.0],
+                        "foreground": [0.0, 0.0, 0.0],
+                    },
+                },
+                "easing": "linear",
+            },
+        ],
+    }
+
+    fake_anthropic = ModuleType("anthropic")
+    fake_anthropic.Anthropic = lambda **kwargs: FakeAnthropicClient(json.dumps(timeline))
+    monkeypatch.setitem(__import__("sys").modules, "anthropic", fake_anthropic)
+
+    response = client.post(
+        "/api/v1/agent/animation-draft",
+        json={"prompt": "legacy render keyframes", "duration": 5.0, "base_params": {}},
+    )
+    assert response.status_code == 200
+    keyframes = response.json()["timeline"]["keyframes"]
+    assert len(keyframes) == 2
+    first_view = keyframes[0]["params"]["view"]
+    assert first_view["zoom"] == 0.1
+    assert first_view["gamma"] == 0.1
+    assert first_view["exposure"] == 0.1
+    second_view = keyframes[1]["params"]["view"]
+    assert second_view["zoom"] == 10.0
+    assert second_view["gamma"] == 5.0
+    assert second_view["exposure"] == 10.0
