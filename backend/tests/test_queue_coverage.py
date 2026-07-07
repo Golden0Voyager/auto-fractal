@@ -10,7 +10,7 @@ from services.queue import JobStatus, RenderJob, RenderQueue
 def _make_params() -> CliffordParams:
     return CliffordParams(
         equations={"a": -1.4, "b": 1.6, "c": 1.0, "d": 0.7},
-        render={"iterations": 1_000, "width": 64, "height": 64},
+        output_recipe={"iterations": 1_000, "width": 64, "height": 64},
     )
 
 
