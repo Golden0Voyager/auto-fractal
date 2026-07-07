@@ -4,12 +4,14 @@ from database import (
     delete_snapshot,
     init_database,
     list_snapshots,
+    reset_database,
 )
 
 
 @pytest.fixture
 def fresh_db(tmp_path):
     db_path = tmp_path / "test.db"
+    reset_database()
     init_database(str(db_path))
 
 

@@ -76,12 +76,34 @@ _engine: Any = None
 _SessionLocal: Any = None
 
 
+def _current_db_path() -> Path | None:
+    """Return the filesystem path of the current engine, if any."""
+    if _engine is None:
+        return None
+    db_path_str = getattr(_engine.url, "database", None)
+    if not db_path_str:
+        return None
+    return Path(db_path_str)
+
+
 def init_database(db_path: str | None = None) -> None:
-    """Initialize the database engine and tables."""
+    """Initialize the database engine and tables.
+
+    If the engine is already bound to the requested database path, this
+    function is a no-op. Otherwise it disposes the existing engine and
+    rebuilds the session factory for the new path.
+    """
     global _engine, _SessionLocal
 
     path = Path(db_path or settings.database_url.replace("sqlite:///", ""))
     path.parent.mkdir(parents=True, exist_ok=True)
+
+    current_path = _current_db_path()
+    if current_path is not None and current_path.resolve() == path.resolve():
+        return
+
+    if _engine is not None:
+        _engine.dispose()
 
     _engine = create_engine(
         f"sqlite:///{path}",
@@ -95,6 +117,18 @@ def init_database(db_path: str | None = None) -> None:
         _migrate_presets_to_snapshots(session)
     finally:
         session.close()
+
+
+def reset_database() -> None:
+    """Dispose the current engine and reset module-level state.
+
+    This helper is intended for tests that need a completely fresh database.
+    """
+    global _engine, _SessionLocal
+    if _engine is not None:
+        _engine.dispose()
+    _engine = None
+    _SessionLocal = None
 
 
 def _backup_database(session: Session) -> Path | None:

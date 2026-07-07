@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { RightPanel } from './RightPanel';
 import { DEFAULT_PARAMS } from '../../lib/paramBridge';
 import type { CliffordParams } from '../../lib/types';
@@ -21,6 +21,8 @@ const mockHookState = vi.hoisted(() => ({
   snapshots: [] as { id: string; name: string; params: CliffordParams; createdAt: string }[],
 }));
 
+const mockSaveSnapshot = vi.hoisted(() => vi.fn());
+
 vi.mock('../../hooks/useCreationSnapshots', () => ({
   useCreationSnapshots: () => ({
     get snapshots() { return mockHookState.snapshots; },
@@ -28,7 +30,7 @@ vi.mock('../../hooks/useCreationSnapshots', () => ({
     get saving() { return mockHookState.saving; },
     get deletingId() { return mockHookState.deletingId; },
     error: null,
-    saveSnapshot: vi.fn(),
+    saveSnapshot: mockSaveSnapshot,
     loadSnapshots: vi.fn(),
     deleteSnapshotById: vi.fn(),
     clearError: vi.fn(),
@@ -47,6 +49,7 @@ Object.defineProperty(window, 'localStorage', {
 describe('RightPanel', () => {
   beforeEach(() => {
     mockSubmitRender.mockClear();
+    mockSaveSnapshot.mockClear();
     mockHookState.saving = false;
     mockHookState.deletingId = null;
     mockHookState.snapshots = [];
@@ -127,5 +130,30 @@ describe('RightPanel', () => {
     mockHookState.deletingId = 'snapshot-1';
     render(<RightPanel params={DEFAULT_PARAMS} onChange={vi.fn()} />);
     expect(screen.getByRole('button', { name: '删除' })).toBeDisabled();
+  });
+
+  it('clears the snapshot name input after a successful save', async () => {
+    mockSaveSnapshot.mockResolvedValue({
+      id: 'snapshot-1',
+      name: 'my snapshot',
+      params: DEFAULT_PARAMS,
+      createdAt: '2024-01-01T00:00:00Z',
+    });
+    render(<RightPanel params={DEFAULT_PARAMS} onChange={vi.fn()} />);
+    const input = screen.getByPlaceholderText('快照名称');
+    fireEvent.change(input, { target: { value: 'my snapshot' } });
+    fireEvent.click(screen.getByRole('button', { name: '保存快照' }));
+    await waitFor(() => expect(input).toHaveValue(''));
+    expect(mockSaveSnapshot).toHaveBeenCalledWith(DEFAULT_PARAMS, 'my snapshot');
+  });
+
+  it('keeps the snapshot name input when saving fails', async () => {
+    mockSaveSnapshot.mockResolvedValue(null);
+    render(<RightPanel params={DEFAULT_PARAMS} onChange={vi.fn()} />);
+    const input = screen.getByPlaceholderText('快照名称');
+    fireEvent.change(input, { target: { value: 'my snapshot' } });
+    fireEvent.click(screen.getByRole('button', { name: '保存快照' }));
+    await waitFor(() => expect(mockSaveSnapshot).toHaveBeenCalled());
+    expect(input).toHaveValue('my snapshot');
   });
 });

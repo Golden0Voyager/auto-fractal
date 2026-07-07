@@ -89,8 +89,10 @@ export function RightPanel({ params, onChange }: RightPanelProps) {
   const handleSaveSnapshot = async () => {
     clearError();
     const name = snapshotName.trim() || '未命名快照';
-    await saveSnapshot(params, name);
-    setSnapshotName('');
+    const saved = await saveSnapshot(params, name);
+    if (saved) {
+      setSnapshotName('');
+    }
   };
 
   const formatLabel = params.outputRecipe.format === 'png' ? 'PNG' : 'TIFF';
