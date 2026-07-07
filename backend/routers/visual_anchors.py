@@ -18,6 +18,6 @@ async def get_visual_anchors() -> list[dict[str, Any]]:
 async def get_visual_anchor_by_id(anchor_id: str) -> dict[str, Any]:
     """Get a specific visual anchor by ID."""
     anchor = get_visual_anchor(anchor_id)
-    if anchor["id"] != anchor_id:
+    if anchor is None:
         raise HTTPException(status_code=404, detail="Visual anchor not found")
     return anchor

@@ -45,6 +45,8 @@ def test_create_and_list_snapshot(client: TestClient) -> None:
     assert created["name"] == "test"
     assert created["family"] == "clifford"
     assert "id" in created
+    assert "timeline" in created
+    assert created["timeline"] is None
 
     list_response = client.get("/api/v1/snapshots")
     assert list_response.status_code == 200

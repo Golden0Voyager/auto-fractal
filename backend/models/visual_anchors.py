@@ -232,9 +232,11 @@ VISUAL_ANCHORS: dict[str, dict[str, object]] = {
 }
 
 
-def get_visual_anchor(aid: str) -> dict[str, object]:
-    """Return a named visual anchor or the default."""
-    anchor = VISUAL_ANCHORS.get(aid, VISUAL_ANCHORS["clifford_classic"])
+def get_visual_anchor(aid: str) -> dict[str, object] | None:
+    """Return a named visual anchor, or None if the ID is unknown."""
+    anchor = VISUAL_ANCHORS.get(aid)
+    if anchor is None:
+        return None
     return {
         "id": anchor["id"],
         "name": anchor["name"],

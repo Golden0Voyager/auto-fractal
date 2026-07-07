@@ -7,8 +7,13 @@ def test_visual_anchors_contains_classic():
 
 def test_get_visual_anchor_returns_copy():
     anchor = get_visual_anchor("clifford_classic")
+    assert anchor is not None
     assert anchor["family"] == "clifford"
     assert anchor["name"] == "Clifford 经典"
+
+
+def test_get_visual_anchor_unknown_returns_none():
+    assert get_visual_anchor("not-an-anchor") is None
 
 
 def test_list_visual_anchors_returns_all():
