@@ -6,7 +6,7 @@ const BASE_PARAMS: CliffordParams = {
   family: 'clifford',
   version: '1.0.0',
   equations: { a: -1.4, b: 1.6, c: 1.0, d: 0.7 },
-  render: {
+  view: {
     zoom: 1.0,
     offsetX: 0.0,
     offsetY: 0.0,
@@ -39,7 +39,7 @@ const TIMELINE: Timeline = {
       time: 0,
       params: {
         equations: { a: -1.4, b: 1.6, c: 1.0, d: 0.7 },
-        render: { zoom: 1.0, offsetX: 0.0, offsetY: 0.0, gamma: 1.0, exposure: 1.0 },
+        view: { zoom: 1.0, offsetX: 0.0, offsetY: 0.0, gamma: 1.0, exposure: 1.0 },
         color: { background: [0.0, 0.0, 0.0], foreground: [1.0, 1.0, 1.0] },
       },
       easing: 'linear',
@@ -48,7 +48,7 @@ const TIMELINE: Timeline = {
       time: 10,
       params: {
         equations: { a: 1.4, b: -1.6, c: -1.0, d: -0.7 },
-        render: { zoom: 2.0, offsetX: 1.0, offsetY: -1.0, gamma: 2.0, exposure: 3.0 },
+        view: { zoom: 2.0, offsetX: 1.0, offsetY: -1.0, gamma: 2.0, exposure: 3.0 },
         color: { background: [1.0, 1.0, 1.0], foreground: [0.0, 0.0, 0.0] },
       },
       easing: 'linear',
@@ -91,7 +91,7 @@ describe('interpolateKeyframes', () => {
   it('interpolates half-way values', () => {
     const result = interpolateKeyframes(TIMELINE, 5);
     expect(result.equations.a).toBeCloseTo(0, 5);
-    expect(result.render.zoom).toBeCloseTo(1.5, 5);
+    expect(result.view.zoom).toBeCloseTo(1.5, 5);
     expect(result.color.background[0]).toBeCloseTo(0.5, 5);
   });
 });
@@ -101,7 +101,7 @@ describe('paramsAtTime', () => {
     const params = paramsAtTime(TIMELINE, 5, BASE_PARAMS);
     expect(params.family).toBe('clifford');
     expect(params.outputRecipe.iterations).toBe(1_000_000);
-    expect(params.render.zoom).toBeCloseTo(1.5, 5);
+    expect(params.view.zoom).toBeCloseTo(1.5, 5);
     expect(params.family === 'clifford' && params.equations.a).toBeCloseTo(0, 5);
     expect(params.color.background[0]).toBeCloseTo(0.5, 5);
     expect(params.preview.quality).toBe('balanced');
@@ -121,7 +121,7 @@ describe('IFS interpolation', () => {
     transforms: [
       { a: 0.5, b: 0, c: 0, d: 0.5, e: 0, f: 0, prob: 1 },
     ],
-    render: {
+    view: {
       zoom: 1.0, offsetX: 0, offsetY: 0, gamma: 1, exposure: 1,
       splatMode: 'gaussian',
     },
@@ -140,7 +140,7 @@ describe('IFS interpolation', () => {
         time: 0,
         params: {
           equations: { a: 0, b: 0, c: 0, d: 0 },
-          render: { zoom: 1, offsetX: 0, offsetY: 0, gamma: 1, exposure: 1 },
+          view: { zoom: 1, offsetX: 0, offsetY: 0, gamma: 1, exposure: 1 },
           color: { background: [0, 0, 0], foreground: [1, 1, 1] },
           ifsTransforms: [{ a: 0.5, b: 0, c: 0, d: 0.5, e: 0, f: 0, prob: 1 }],
         },
@@ -150,7 +150,7 @@ describe('IFS interpolation', () => {
         time: 10,
         params: {
           equations: { a: 0, b: 0, c: 0, d: 0 },
-          render: { zoom: 2, offsetX: 0, offsetY: 0, gamma: 1, exposure: 1 },
+          view: { zoom: 2, offsetX: 0, offsetY: 0, gamma: 1, exposure: 1 },
           color: { background: [1, 1, 1], foreground: [0, 0, 0] },
           ifsTransforms: [{ a: 1.0, b: 0, c: 0, d: 1.0, e: 0.5, f: 0, prob: 1 }],
         },
@@ -171,7 +171,7 @@ describe('IFS interpolation', () => {
     const ifsParams = params as IFSSpecific;
     expect(ifsParams.family).toBe('ifs');
     expect(ifsParams.transforms[0].a).toBeCloseTo(0.75, 5);
-    expect(ifsParams.render.zoom).toBeCloseTo(1.5, 5);
+    expect(ifsParams.view.zoom).toBeCloseTo(1.5, 5);
   });
 
   it('transforms are empty by default', () => {
@@ -179,8 +179,8 @@ describe('IFS interpolation', () => {
     const tl: Timeline = {
       duration: 10, fps: 30,
       keyframes: [
-        { time: 0, params: { equations: { a: 0, b: 0, c: 0, d: 0 }, render: { zoom: 1, offsetX: 0, offsetY: 0, gamma: 1, exposure: 1 }, color: { background: [0, 0, 0], foreground: [1, 1, 1] } }, easing: 'linear' },
-        { time: 10, params: { equations: { a: 0, b: 0, c: 0, d: 0 }, render: { zoom: 1, offsetX: 0, offsetY: 0, gamma: 1, exposure: 1 }, color: { background: [0, 0, 0], foreground: [1, 1, 1] } }, easing: 'linear' },
+        { time: 0, params: { equations: { a: 0, b: 0, c: 0, d: 0 }, view: { zoom: 1, offsetX: 0, offsetY: 0, gamma: 1, exposure: 1 }, color: { background: [0, 0, 0], foreground: [1, 1, 1] } }, easing: 'linear' },
+        { time: 10, params: { equations: { a: 0, b: 0, c: 0, d: 0 }, view: { zoom: 1, offsetX: 0, offsetY: 0, gamma: 1, exposure: 1 }, color: { background: [0, 0, 0], foreground: [1, 1, 1] } }, easing: 'linear' },
       ],
     };
     const params = paramsAtTime(tl, 5, IFS_BASE);
@@ -203,7 +203,7 @@ describe('L-System interpolation', () => {
     drawSymbols: 'F',
     pushPopSymbols: '[]',
     turnSymbols: { left: '+', right: '-' },
-    render: {
+    view: {
       zoom: 1.0, offsetX: 0, offsetY: 0, gamma: 1, exposure: 1,
     },
     outputRecipe: {
@@ -223,7 +223,7 @@ describe('L-System interpolation', () => {
         time: 0,
         params: {
           equations: { a: 0, b: 0, c: 0, d: 0 },
-          render: { zoom: 1, offsetX: 0, offsetY: 0, gamma: 1, exposure: 1 },
+          view: { zoom: 1, offsetX: 0, offsetY: 0, gamma: 1, exposure: 1 },
           color: { background: [0, 0, 0], foreground: [1, 1, 1] },
           lsystemAngle: 60,
           lsystemStepLength: 10,
@@ -235,7 +235,7 @@ describe('L-System interpolation', () => {
         time: 10,
         params: {
           equations: { a: 0, b: 0, c: 0, d: 0 },
-          render: { zoom: 2, offsetX: 0, offsetY: 0, gamma: 1, exposure: 1 },
+          view: { zoom: 2, offsetX: 0, offsetY: 0, gamma: 1, exposure: 1 },
           color: { background: [1, 1, 1], foreground: [0, 0, 0] },
           lsystemAngle: 90,
           lsystemStepLength: 20,
@@ -271,8 +271,8 @@ describe('L-System interpolation', () => {
     const tl: Timeline = {
       duration: 10, fps: 30,
       keyframes: [
-        { time: 0, params: { equations: { a: 0, b: 0, c: 0, d: 0 }, render: { zoom: 1, offsetX: 0, offsetY: 0, gamma: 1, exposure: 1 }, color: { background: [0, 0, 0], foreground: [1, 1, 1] } }, easing: 'linear' },
-        { time: 10, params: { equations: { a: 0, b: 0, c: 0, d: 0 }, render: { zoom: 1, offsetX: 0, offsetY: 0, gamma: 1, exposure: 1 }, color: { background: [0, 0, 0], foreground: [1, 1, 1] } }, easing: 'linear' },
+        { time: 0, params: { equations: { a: 0, b: 0, c: 0, d: 0 }, view: { zoom: 1, offsetX: 0, offsetY: 0, gamma: 1, exposure: 1 }, color: { background: [0, 0, 0], foreground: [1, 1, 1] } }, easing: 'linear' },
+        { time: 10, params: { equations: { a: 0, b: 0, c: 0, d: 0 }, view: { zoom: 1, offsetX: 0, offsetY: 0, gamma: 1, exposure: 1 }, color: { background: [0, 0, 0], foreground: [1, 1, 1] } }, easing: 'linear' },
       ],
     };
     const params = paramsAtTime(tl, 5, LSYS_BASE);
