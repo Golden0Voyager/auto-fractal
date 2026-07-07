@@ -5,7 +5,7 @@ import type { KeyframeParams } from '../../lib/types';
 
 const dummyParams: KeyframeParams = {
   equations: { a: 0, b: 0, c: 0, d: 0 },
-  render: { zoom: 1, offsetX: 0, offsetY: 0, gamma: 2, exposure: 3 },
+  view: { zoom: 1, offsetX: 0, offsetY: 0, gamma: 2, exposure: 3 },
   color: { background: [0, 0, 0], foreground: [1, 1, 1] },
 };
 
