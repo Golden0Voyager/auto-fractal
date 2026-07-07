@@ -436,6 +436,20 @@ class AnimationRequest(BaseModel):
     output_recipe: OutputRecipe = Field(default_factory=OutputRecipe)
     color: AnimationColorSettings
 
+    # Additional L-System configuration
+    axiom: str | None = Field(default=None)
+    iterations: int | None = Field(default=None)
+    starting_angle: float | None = Field(default=None)
+    draw_symbols: str | None = Field(default=None)
+    push_pop_symbols: str | None = Field(default=None)
+    turn_symbols: LSystemTurnSymbols | None = Field(default=None)
+
+    # Additional IFS configuration
+    affine_mode: Literal["deterministic", "random"] | None = Field(default=None)
+    initial_x: float | None = Field(default=None)
+    initial_y: float | None = Field(default=None)
+    color_by_transform: bool | None = Field(default=None)
+
     @model_validator(mode="before")
     @classmethod
     def _migrate_output_recipe(cls, data: dict) -> dict:
