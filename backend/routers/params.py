@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from database import delete_preset, get_preset_by_id, get_session, list_presets
+from database import create_snapshot, delete_snapshot, get_session, get_snapshot_by_id, list_snapshots
 from fastapi import APIRouter, Depends, HTTPException
 from models import FractalParams
 from models.presets import list_presets as list_clifford_presets
@@ -24,18 +24,17 @@ class PresetCreate(BaseModel):
 @router.get("/presets")
 async def get_presets(session: Session = Depends(get_session)) -> list[dict[str, Any]]:
     """List all saved parameter presets."""
-    presets = list_presets(session)
+    snapshots = list_snapshots(session)
     return [
         {
-            "id": preset.id,
-            "name": preset.name,
-            "family": preset.family,
-            "params": preset.params,
-            "timeline": preset.timeline,
-            "is_animation": preset.is_animation,
-            "created_at": preset.created_at.isoformat() if preset.created_at else None,
+            "id": snapshot.id,
+            "name": snapshot.name,
+            "family": snapshot.family,
+            "params": snapshot.params,
+            "timeline": snapshot.timeline,
+            "created_at": snapshot.created_at.isoformat() if snapshot.created_at else None,
         }
-        for preset in presets
+        for snapshot in snapshots
     ]
 
 
@@ -45,23 +44,20 @@ async def create_preset_endpoint(
     session: Session = Depends(get_session),
 ) -> dict[str, Any]:
     """Save a new parameter preset."""
-    from database import create_preset
-
-    preset = create_preset(
+    snapshot = create_snapshot(
         session,
         name=request.name,
+        family=request.params.family,
         params=request.params.model_dump(mode="json"),
         timeline=request.timeline,
-        is_animation=request.is_animation,
     )
     return {
-        "id": preset.id,
-        "name": preset.name,
-        "family": preset.family,
-        "params": preset.params,
-        "timeline": preset.timeline,
-        "is_animation": preset.is_animation,
-        "created_at": preset.created_at.isoformat() if preset.created_at else None,
+        "id": snapshot.id,
+        "name": snapshot.name,
+        "family": snapshot.family,
+        "params": snapshot.params,
+        "timeline": snapshot.timeline,
+        "created_at": snapshot.created_at.isoformat() if snapshot.created_at else None,
     }
 
 
@@ -71,17 +67,16 @@ async def get_preset_endpoint(
     session: Session = Depends(get_session),
 ) -> dict[str, Any]:
     """Get a specific preset by ID."""
-    preset = get_preset_by_id(session, preset_id)
-    if preset is None:
+    snapshot = get_snapshot_by_id(session, preset_id)
+    if snapshot is None:
         raise HTTPException(status_code=404, detail="Preset not found")
     return {
-        "id": preset.id,
-        "name": preset.name,
-        "family": preset.family,
-        "params": preset.params,
-        "timeline": preset.timeline,
-        "is_animation": preset.is_animation,
-        "created_at": preset.created_at.isoformat() if preset.created_at else None,
+        "id": snapshot.id,
+        "name": snapshot.name,
+        "family": snapshot.family,
+        "params": snapshot.params,
+        "timeline": snapshot.timeline,
+        "created_at": snapshot.created_at.isoformat() if snapshot.created_at else None,
     }
 
 
@@ -91,7 +86,7 @@ async def delete_preset_endpoint(
     session: Session = Depends(get_session),
 ) -> dict[str, bool]:
     """Delete a preset by ID."""
-    deleted = delete_preset(session, preset_id)
+    deleted = delete_snapshot(session, preset_id)
     if not deleted:
         raise HTTPException(status_code=404, detail="Preset not found")
     return {"deleted": True}
