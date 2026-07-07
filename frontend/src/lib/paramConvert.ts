@@ -11,6 +11,12 @@ import {
   type OutputRecipe,
   type PreviewSettings,
   type RenderSettings,
+  type Timeline,
+  type KeyframeParams,
+  type Keyframe,
+  type BackendTimeline,
+  type BackendKeyframeParams,
+  type EasingType,
 } from './types';
 
 /** Default values for fields that may be absent in older backend responses. */
@@ -206,7 +212,7 @@ export function fromBackendParams(data: Record<string, unknown>): CliffordParams
     return {
       family: 'ifs',
       version: (data['version'] as IFSSpecific['version']) ?? '1.0.0',
-      transforms: (data['transforms'] as IFSTransform[]).map((t) => ({ ...t })),
+      transforms: ((data['transforms'] as IFSTransform[]) ?? []).map((t) => ({ ...t })),
       affineMode: (data['affine_mode'] as IFSSpecific['affineMode']) ?? 'random',
       iterations: (data['iterations'] as number) ?? 1_000_000,
       initialX: (data['initial_x'] as number) ?? 0,
@@ -226,7 +232,7 @@ export function fromBackendParams(data: Record<string, unknown>): CliffordParams
       family: 'lsystem',
       version: (data['version'] as LSystemSpecific['version']) ?? '1.0.0',
       axiom: (data['axiom'] as string) ?? 'F',
-      rules: (data['rules'] as LSystemRule[]).map((r) => ({ ...r })),
+      rules: ((data['rules'] as LSystemRule[]) ?? []).map((r) => ({ ...r })),
       iterations: (data['iterations'] as number) ?? 4,
       angle: (data['angle'] as number) ?? 25.0,
       stepLength: (data['step_length'] as number) ?? 10.0,
@@ -257,4 +263,117 @@ export function fromBackendParams(data: Record<string, unknown>): CliffordParams
     preview: (data['preview'] as PreviewSettings) ?? { ...DEFAULT_PREVIEW },
     color: sharedColor,
   } as CliffordParams;
+}
+
+/**
+ * Convert frontend Timeline to backend-compatible format.
+ */
+export function toBackendTimeline(timeline: Timeline): BackendTimeline {
+  return {
+    duration: timeline.duration,
+    fps: timeline.fps,
+    keyframes: timeline.keyframes.map((kf) => {
+      const { render, color, equations, ifsTransforms, lsystemAngle, lsystemStepLength, lsystemRules } = kf.params;
+      const backendRender = {
+        zoom: render.zoom,
+        offset_x: render.offsetX,
+        offset_y: render.offsetY,
+        gamma: render.gamma,
+        exposure: render.exposure,
+      };
+
+      const backendParams: Record<string, unknown> = {
+        equations,
+        render: backendRender,
+        color,
+      };
+
+      if (ifsTransforms !== undefined) {
+        backendParams['ifs_transforms'] = ifsTransforms;
+      }
+      if (lsystemAngle !== undefined) {
+        backendParams['lsystem_angle'] = lsystemAngle;
+      }
+      if (lsystemStepLength !== undefined) {
+        backendParams['lsystem_step_length'] = lsystemStepLength;
+      }
+      if (lsystemRules !== undefined) {
+        backendParams['lsystem_rules'] = lsystemRules;
+      }
+
+      return {
+        time: kf.time,
+        params: backendParams as unknown as BackendKeyframeParams,
+        easing: kf.easing,
+      };
+    }),
+  };
+}
+
+/**
+ * Convert backend Timeline to frontend Timeline format.
+ */
+export function fromBackendTimeline(data: Record<string, unknown>): Timeline {
+  const duration = (data['duration'] as number) ?? 10;
+  const fps = (data['fps'] as number) ?? 30;
+  const keyframes = ((data['keyframes'] as Record<string, unknown>[]) ?? []).map((kf) => {
+    const rawParams = (kf['params'] ?? {}) as Record<string, unknown>;
+    const rawRender = (rawParams['render'] ?? {}) as Record<string, unknown>;
+    const rawColor = (rawParams['color'] ?? {}) as Record<string, unknown>;
+
+    const render = {
+      zoom: (rawRender['zoom'] as number) ?? 1.0,
+      offsetX: (rawRender['offset_x'] as number) ?? (rawRender['offsetX'] as number) ?? 0,
+      offsetY: (rawRender['offset_y'] as number) ?? (rawRender['offsetY'] as number) ?? 0,
+      gamma: (rawRender['gamma'] as number) ?? 2.0,
+      exposure: (rawRender['exposure'] as number) ?? 1.0,
+    };
+
+    const color = {
+      background: (rawColor['background'] as [number, number, number]) ?? [0, 0, 0],
+      foreground: (rawColor['foreground'] as [number, number, number]) ?? [1, 1, 1],
+    };
+
+    const params: KeyframeParams = {
+      equations: rawParams['equations'] as AttractorEquations,
+      render,
+      color,
+    };
+
+    if (rawParams['ifs_transforms'] !== undefined) {
+      params.ifsTransforms = rawParams['ifs_transforms'] as IFSTransform[];
+    } else if (rawParams['ifsTransforms'] !== undefined) {
+      params.ifsTransforms = rawParams['ifsTransforms'] as IFSTransform[];
+    }
+
+    if (rawParams['lsystem_angle'] !== undefined) {
+      params.lsystemAngle = rawParams['lsystem_angle'] as number;
+    } else if (rawParams['lsystemAngle'] !== undefined) {
+      params.lsystemAngle = rawParams['lsystemAngle'] as number;
+    }
+
+    if (rawParams['lsystem_step_length'] !== undefined) {
+      params.lsystemStepLength = rawParams['lsystem_step_length'] as number;
+    } else if (rawParams['lsystemStepLength'] !== undefined) {
+      params.lsystemStepLength = rawParams['lsystemStepLength'] as number;
+    }
+
+    if (rawParams['lsystem_rules'] !== undefined) {
+      params.lsystemRules = rawParams['lsystem_rules'] as LSystemRule[];
+    } else if (rawParams['lsystemRules'] !== undefined) {
+      params.lsystemRules = rawParams['lsystemRules'] as LSystemRule[];
+    }
+
+    return {
+      time: (kf['time'] as number) ?? 0,
+      params,
+      easing: (kf['easing'] as EasingType) ?? 'linear',
+    };
+  });
+
+  return {
+    duration,
+    fps,
+    keyframes,
+  };
 }
