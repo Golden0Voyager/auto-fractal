@@ -129,18 +129,18 @@ def _interpolate_keyframes(keyframes: list[Keyframe], time: float) -> dict[str, 
 
             p1 = k1.params.model_dump()
             p2 = k2.params.model_dump()
-            render = p1["render"]
-            render2 = p2["render"]
+            view = p1["view"]
+            view2 = p2["view"]
             color = p1["color"]
             color2 = p2["color"]
 
             base: dict[str, object] = {
-                "render": {
-                    "zoom": _lerp(render["zoom"], render2["zoom"], t_eased),
-                    "offset_x": _lerp(render["offset_x"], render2["offset_x"], t_eased),
-                    "offset_y": _lerp(render["offset_y"], render2["offset_y"], t_eased),
-                    "gamma": _lerp(render["gamma"], render2["gamma"], t_eased),
-                    "exposure": _lerp(render["exposure"], render2["exposure"], t_eased),
+                "view": {
+                    "zoom": _lerp(view["zoom"], view2["zoom"], t_eased),
+                    "offset_x": _lerp(view["offset_x"], view2["offset_x"], t_eased),
+                    "offset_y": _lerp(view["offset_y"], view2["offset_y"], t_eased),
+                    "gamma": _lerp(view["gamma"], view2["gamma"], t_eased),
+                    "exposure": _lerp(view["exposure"], view2["exposure"], t_eased),
                 },
                 "color": {
                     "background": _lerp_tuple(
@@ -202,15 +202,15 @@ def _build_frame_params(
     )
 
     family_class = _FAMILY_CLASSES[animation.family]
-    render_dict = animation.render.model_dump()
-    interpolated_render = interpolated["render"]
-    render_dict.update(
+    view_dict = animation.view.model_dump()
+    interpolated_view = interpolated["view"]
+    view_dict.update(
         {
-            "zoom": interpolated_render["zoom"],
-            "offset_x": interpolated_render["offset_x"],
-            "offset_y": interpolated_render["offset_y"],
-            "gamma": interpolated_render["gamma"],
-            "exposure": interpolated_render["exposure"],
+            "zoom": interpolated_view["zoom"],
+            "offset_x": interpolated_view["offset_x"],
+            "offset_y": interpolated_view["offset_y"],
+            "gamma": interpolated_view["gamma"],
+            "exposure": interpolated_view["exposure"],
         }
     )
     output_recipe_dict = animation.output_recipe.model_dump()
@@ -231,7 +231,7 @@ def _build_frame_params(
             family=animation.family,
             version=animation.version,
             equations=interpolated["equations"],
-            render=render_dict,
+            view=view_dict,
             output_recipe=output_recipe_dict,
             color=color_dict,
         )
@@ -252,7 +252,7 @@ def _build_frame_params(
             initial_x=animation.initial_x if animation.initial_x is not None else 0.0,
             initial_y=animation.initial_y if animation.initial_y is not None else 0.0,
             color_by_transform=animation.color_by_transform if animation.color_by_transform is not None else True,
-            render=render_dict,
+            view=view_dict,
             output_recipe=output_recipe_dict,
             color=color_dict,
         )
@@ -276,7 +276,7 @@ def _build_frame_params(
             draw_symbols=animation.draw_symbols if animation.draw_symbols is not None else "F",
             push_pop_symbols=animation.push_pop_symbols if animation.push_pop_symbols is not None else "[]",
             turn_symbols=animation.turn_symbols if animation.turn_symbols is not None else LSystemTurnSymbols(),
-            render=render_dict,
+            view=view_dict,
             output_recipe=output_recipe_dict,
             color=color_dict,
         )
@@ -286,7 +286,7 @@ def _build_frame_params(
         family=animation.family,
         version=animation.version,
         equations=interpolated.get("equations", {"a": 0, "b": 0, "c": 0, "d": 0}),
-        render=render_dict,
+        view=view_dict,
         output_recipe=output_recipe_dict,
         color=color_dict,
     )
