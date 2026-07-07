@@ -74,12 +74,18 @@ export function AnimationPanel({
   downloadUrl,
   framesUrl,
 }: AnimationPanelProps) {
-  const { saveSnapshot } = useCreationSnapshots();
+  const { saveSnapshot, error, loading, clearError } = useCreationSnapshots();
   const [snapshotName, setSnapshotName] = useState('');
+  const [saving, setSaving] = useState(false);
   const canPlayback = timeline.keyframes.length >= 2;
 
   const handleSaveAnimationSnapshot = async (name: string) => {
-    await saveSnapshot(params, name, timeline);
+    setSaving(true);
+    try {
+      await saveSnapshot(params, name, timeline);
+    } finally {
+      setSaving(false);
+    }
   };
 
   const statusText =
@@ -152,25 +158,39 @@ export function AnimationPanel({
         {framesUrl && <a href={framesUrl} target="_blank" rel="noreferrer" style={{ display: 'block', marginTop: '0.25rem' }}>查看帧序列</a>}
       </div>
 
-      <div className="animation-snapshot-save" style={{ marginTop: '1rem', display: 'flex', gap: '0.5rem' }}>
-        <input
-          type="text"
-          placeholder="动画快照名称"
-          value={snapshotName}
-          onChange={(e) => setSnapshotName(e.target.value)}
-        />
-        <button
-          type="button"
-          onClick={() => {
-            if (snapshotName.trim()) {
-              handleSaveAnimationSnapshot(snapshotName.trim());
-              setSnapshotName('');
-            }
-          }}
-          disabled={!snapshotName.trim()}
-        >
-          保存为动画快照
-        </button>
+      <div className="animation-snapshot-save" style={{ marginTop: '1rem' }}>
+        <div style={{ display: 'flex', gap: '0.5rem' }}>
+          <input
+            type="text"
+            placeholder="动画快照名称"
+            value={snapshotName}
+            onChange={(e) => setSnapshotName(e.target.value)}
+          />
+          <button
+            type="button"
+            onClick={() => {
+              if (snapshotName.trim()) {
+                handleSaveAnimationSnapshot(snapshotName.trim());
+                setSnapshotName('');
+              }
+            }}
+            disabled={!snapshotName.trim() || saving || loading}
+          >
+            保存为动画快照
+          </button>
+        </div>
+        {error && (
+          <div className="snapshot-error" style={{ marginTop: '0.5rem', color: 'red', fontSize: '0.875rem' }}>
+            <span>{error}</span>
+            <button
+              type="button"
+              onClick={clearError}
+              style={{ marginLeft: '0.5rem', fontSize: '0.875rem' }}
+            >
+              清除
+            </button>
+          </div>
+        )}
       </div>
 
       <CollapsibleSection title="AI 生成草稿" defaultExpanded={false}>
