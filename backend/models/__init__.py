@@ -28,10 +28,6 @@ from models.schemas import (
 )
 from models.visual_anchors import VISUAL_ANCHORS, get_visual_anchor, list_visual_anchors
 
-# Backwards-compatible aliases for consumers still using legacy names.
-RenderSettings = View
-KeyframeRender = KeyframeView
-
 __all__ = [
     "AnimationColorSettings",
     "AnimationRequest",
@@ -50,12 +46,10 @@ __all__ = [
     "KeyframeColor",
     "KeyframeEquations",
     "KeyframeParams",
-    "KeyframeRender",
     "KeyframeView",
     "LSystemParams",
     "LSystemRule",
     "LSystemTurnSymbols",
-    "RenderSettings",
     "SvenssonParams",
     "Timeline",
     "View",
