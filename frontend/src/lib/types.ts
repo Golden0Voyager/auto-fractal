@@ -5,7 +5,7 @@ export interface AttractorEquations {
   d: number;
 }
 
-export interface RenderSettings {
+export interface View {
   zoom: number;
   offsetX: number;
   offsetY: number;
@@ -52,7 +52,7 @@ export interface ColorSettings {
 export interface BaseParams {
   version: '1.0.0';
   equations: AttractorEquations;
-  render: RenderSettings;
+  view: View;
   outputRecipe: OutputRecipe;
   preview: PreviewSettings;
   color: ColorSettings;
@@ -101,7 +101,7 @@ export interface IFSSpecific {
   initialX?: number;
   initialY?: number;
   colorByTransform?: boolean;
-  render: RenderSettings;
+  view: View;
   outputRecipe: OutputRecipe;
   preview: PreviewSettings;
   color: ColorSettings;
@@ -124,7 +124,7 @@ export interface LSystemSpecific {
   drawSymbols: string;
   pushPopSymbols: string;
   turnSymbols: { left: string; right: string };
-  render: Omit<RenderSettings, 'splatMode'>;
+  view: Omit<View, 'splatMode'>;
   outputRecipe: OutputRecipe;
   color: ColorSettings;
   preview: PreviewSettings;
@@ -142,7 +142,7 @@ export type CliffordParams =
   | IFSSpecific
   | LSystemSpecific;
 
-/** 基于方程 a/b/c/d 的吸引子家族（均含 equations / preview / render.splatMode）。 */
+/** 基于方程 a/b/c/d 的吸引子家族（均含 equations / preview / view.splatMode）。 */
 export type AttractorParams =
   | CliffordSpecific
   | DeJongSpecific
@@ -176,7 +176,7 @@ export interface LSystemPreviewSettings {
 
 export interface KeyframeParams {
   equations: AttractorEquations;
-  render: Pick<RenderSettings, 'zoom' | 'offsetX' | 'offsetY' | 'gamma' | 'exposure'>;
+  view: Pick<View, 'zoom' | 'offsetX' | 'offsetY' | 'gamma' | 'exposure'>;
   color: Pick<ColorSettings, 'background' | 'foreground'>;
   /** IFS keyframe: linearly interpolated transforms (same length across keyframes) */
   ifsTransforms?: IFSTransform[];
@@ -221,14 +221,14 @@ export interface CreationSnapshot {
 }
 
 /** Backend payload for /api/v1/animation/render (snake_case fields). */
-export interface BackendRenderSettings {
+export interface BackendView {
   zoom: number;
   offset_x: number;
   offset_y: number;
   gamma: number;
   exposure: number;
   /** L-System render does not include splat_mode. */
-  splat_mode?: RenderSettings['splatMode'];
+  splat_mode?: View['splatMode'];
 }
 
 /** Backend payload counterpart of {@link OutputRecipe}. */
@@ -247,8 +247,8 @@ export interface BackendColorSettings {
   blend_mode: BlendMode;
 }
 
-/** Backend payload counterpart of {@link KeyframeRender}. */
-export interface BackendKeyframeRender {
+/** Backend payload counterpart of {@link BackendKeyframeView}. */
+export interface BackendKeyframeView {
   zoom: number;
   offset_x: number;
   offset_y: number;
@@ -259,7 +259,7 @@ export interface BackendKeyframeRender {
 /** Backend payload counterpart of {@link KeyframeParams} (snake_case fields). */
 export interface BackendKeyframeParams {
   equations: AttractorEquations;
-  render: BackendKeyframeRender;
+  view: BackendKeyframeView;
   color: Pick<ColorSettings, 'background' | 'foreground'>;
   ifs_transforms?: IFSTransform[];
   lsystem_angle?: number;
@@ -286,7 +286,7 @@ export interface BackendAnimationRequest {
   family: CliffordParams['family'];
   version: '1.0.0';
   timeline: BackendTimeline;
-  render: BackendRenderSettings;
+  view: BackendView;
   output_recipe: BackendOutputRecipe;
   color: BackendColorSettings;
 
