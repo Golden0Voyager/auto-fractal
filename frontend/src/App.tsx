@@ -6,7 +6,7 @@ import { RightPanel } from './components/panels/RightPanel';
 import { WebGLCanvas } from './components/preview/WebGLCanvas';
 import { useAnimationExport } from './hooks/useAnimationExport';
 import { useAnimationPlayback } from './hooks/useAnimationPlayback';
-import { useTimeline } from './hooks/useTimeline';
+import { useTimeline, extractKeyframeParams } from './hooks/useTimeline';
 import { saveAnimationPreset } from './lib/api';
 import { DEFAULT_PARAMS, setParamValue } from './lib/paramBridge';
 import type { BackendAnimationRequest, CliffordParams } from './lib/types';
@@ -78,6 +78,35 @@ function App() {
     setParams((prev) => setParamValue(prev, path, value));
   };
 
+  const handleLeftPanelChange = useCallback((newParams: CliffordParams) => {
+    setParams(newParams);
+    if (animationMode && selectedKeyframeIndex !== null) {
+      updateKeyframe(selectedKeyframeIndex, {
+        params: extractKeyframeParams(newParams),
+      });
+    }
+  }, [animationMode, selectedKeyframeIndex, updateKeyframe]);
+
+  const handleSelectKeyframe = useCallback((index: number | null) => {
+    selectKeyframe(index);
+    if (index !== null) {
+      const kf = timeline.keyframes[index];
+      if (kf) {
+        seek(kf.time);
+      }
+    }
+  }, [selectKeyframe, timeline.keyframes, seek]);
+
+  const handleSeek = useCallback((time: number) => {
+    seek(time);
+    if (selectedKeyframeIndex !== null) {
+      const kf = timeline.keyframes[selectedKeyframeIndex];
+      if (kf && Math.abs(kf.time - time) > 0.001) {
+        selectKeyframe(null);
+      }
+    }
+  }, [seek, selectedKeyframeIndex, timeline.keyframes, selectKeyframe]);
+
   const handleExportAnimation = (request: BackendAnimationRequest) => {
     submitAnimation(request);
   };
@@ -132,7 +161,7 @@ function App() {
       </header>
 
       <main className="app-main">
-        <LeftPanel params={params} onChange={setParams} onInteractionStart={markInteracting} onRecalculateLSystem={recalculateLSystem} />
+        <LeftPanel params={params} onChange={handleLeftPanelChange} onInteractionStart={markInteracting} onRecalculateLSystem={recalculateLSystem} />
         <CenterPanel params={params} isInteractingRef={isInteractingRef} lSystemSegments={lSystemSegments} />
         {animationMode ? (
           <AnimationPanel
@@ -141,13 +170,14 @@ function App() {
             currentTime={currentTime}
             isPlaying={isPlaying}
             selectedKeyframeIndex={selectedKeyframeIndex}
+            isScrubbingRef={isScrubbingRef}
             onPlay={play}
             onPause={pause}
             onStop={stop}
-            onSeek={seek}
+            onSeek={handleSeek}
             onAddKeyframe={(time) => addKeyframe(time, params)}
             onDeleteKeyframe={deleteKeyframe}
-            onSelectKeyframe={selectKeyframe}
+            onSelectKeyframe={handleSelectKeyframe}
             onUpdateKeyframeEasing={(index, easing) => updateKeyframe(index, { easing })}
             onUpdateKeyframeTime={updateKeyframeTime}
             onUpdateKeyframeParams={(index, kp) => updateKeyframe(index, { params: kp })}
