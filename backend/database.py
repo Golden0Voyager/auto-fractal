@@ -1,32 +1,35 @@
-"""SQLite database layer for parameter presets and render jobs."""
+"""SQLite database layer for creation snapshots and render jobs."""
 
 import json
+import logging
+import shutil
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 from config import settings
-from sqlalchemy import JSON, Boolean, Column, DateTime, Float, Integer, String, create_engine
+from sqlalchemy import JSON, Column, DateTime, Float, Integer, MetaData, String, Table, create_engine, inspect
+from sqlalchemy.engine import Connection, Engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 
 class Base(DeclarativeBase):
     """SQLAlchemy declarative base."""
+
     pass
 
 
-class Preset(Base):
-    """Stored parameter preset."""
+class CreationSnapshot(Base):
+    """User-created snapshot of a fractal composition."""
 
-    __tablename__ = "presets"
+    __tablename__ = "creation_snapshots"
 
     id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
     name = Column(String, nullable=False)
-    family = Column(String, nullable=False, default="clifford")
+    family = Column(String, nullable=False)
     params = Column(JSON, nullable=False)
     timeline = Column(JSON, nullable=True)
-    is_animation = Column(Boolean, nullable=False, default=False)
     created_at = Column(DateTime, default=lambda: datetime.now(UTC))
 
 
@@ -73,12 +76,34 @@ _engine: Any = None
 _SessionLocal: Any = None
 
 
+def _current_db_path() -> Path | None:
+    """Return the filesystem path of the current engine, if any."""
+    if _engine is None:
+        return None
+    db_path_str = getattr(_engine.url, "database", None)
+    if not db_path_str:
+        return None
+    return Path(db_path_str)
+
+
 def init_database(db_path: str | None = None) -> None:
-    """Initialize the database engine and tables."""
+    """Initialize the database engine and tables.
+
+    If the engine is already bound to the requested database path, this
+    function is a no-op. Otherwise it disposes the existing engine and
+    rebuilds the session factory for the new path.
+    """
     global _engine, _SessionLocal
 
     path = Path(db_path or settings.database_url.replace("sqlite:///", ""))
     path.parent.mkdir(parents=True, exist_ok=True)
+
+    current_path = _current_db_path()
+    if current_path is not None and current_path.resolve() == path.resolve():
+        return
+
+    if _engine is not None:
+        _engine.dispose()
 
     _engine = create_engine(
         f"sqlite:///{path}",
@@ -89,54 +114,107 @@ def init_database(db_path: str | None = None) -> None:
 
     session = _SessionLocal()
     try:
-        _seed_default_presets(session)
+        _migrate_presets_to_snapshots(session)
     finally:
         session.close()
 
 
-def _seed_default_presets(session: Session) -> None:
-    """Seed default presets if the table is empty."""
-    if session.query(Preset).count() > 0:
+def reset_database() -> None:
+    """Dispose the current engine and reset module-level state.
+
+    This helper is intended for tests that need a completely fresh database.
+    """
+    global _engine, _SessionLocal
+    if _engine is not None:
+        _engine.dispose()
+    _engine = None
+    _SessionLocal = None
+
+
+def _backup_database(session: Session) -> Path | None:
+    """Back up the SQLite database file before a destructive migration.
+
+    Returns the path to the backup file, or ``None`` if the database path
+    could not be determined or the file does not exist.
+    """
+    bind = session.bind
+    engine: Engine | None
+    if isinstance(bind, Engine):
+        engine = bind
+    elif isinstance(bind, Connection):
+        engine = bind.engine
+    else:
+        logging.warning(
+            "Cannot back up database: session.bind is not an Engine or Connection (got %r)",
+            bind,
+        )
+        return None
+
+    db_path_str = getattr(engine.url, "database", None)
+    if not db_path_str:
+        return None
+
+    db_path = Path(db_path_str)
+    if not db_path.exists():
+        return None
+
+    backup_dir = db_path.parent / ".backup"
+    backup_dir.mkdir(parents=True, exist_ok=True)
+
+    timestamp = datetime.now().strftime("%Y%m%dT%H%M%S")
+    backup_name = f"{db_path.name}.backup.{timestamp}"
+    backup_path = backup_dir / backup_name
+
+    # Avoid overwriting an existing backup created in the same second.
+    counter = 1
+    original_backup_path = backup_path
+    while backup_path.exists():
+        backup_path = original_backup_path.parent / f"{original_backup_path.name}_{counter}"
+        counter += 1
+
+    shutil.copy2(db_path, backup_path)
+    return backup_path
+
+
+def _migrate_presets_to_snapshots(session: Session) -> None:
+    """Migrate legacy presets table to creation_snapshots if it exists.
+
+    A timestamped backup of the SQLite file is created in a ``.backup``
+    directory next to the database file before the legacy table is dropped.
+
+    If ``creation_snapshots`` already contains data, the legacy table is
+    dropped without re-inserting, keeping the migration idempotent.
+    """
+    if _engine is None or not inspect(_engine).has_table("presets"):
         return
 
-    from models.presets import DEFAULT_PRESETS
+    if session.query(CreationSnapshot).count() > 0:
+        # Snapshots already exist; drop the legacy table and exit.
+        metadata = MetaData()
+        old_presets = Table("presets", metadata, autoload_with=_engine)
+        old_presets.drop(_engine)
+        return
 
-    display_names = {
-        "classic": "Clifford 经典",
-        "coral": "Clifford 珊瑚 (海葵)",
-        "neural": "Clifford 神经网络",
-        "dejong_classic": "De Jong 经典",
-        "dejong_cosmic": "De Jong 宇宙螺旋",
-        "svensson_classic": "Svensson 经典",
-        "svensson_spidery": "Svensson 丝网触角",
-        "botanical_fern": "Clifford 羊齿蕨叶 (植物)",
-        "octopus_tentacle": "Svensson 卷曲吸盘 (章鱼)",
-        "gumowskimira_classic": "Gumowski-Mira 经典",
-        "gumowskimira_biomorph": "Gumowski-Mira 生物拟态",
-        "hopalong_classic": "Hopalong 经典",
-        "hopalong_nebula": "Hopalong 璀璨星云",
-        "ikeda_classic": "Ikeda 经典",
-        "ikeda_silk": "Ikeda 丝绸水墨",
-        "ifs_barnsley_fern": "IFS 巴恩斯利蕨叶",
-        "ifs_sierpinski": "IFS 谢尔宾斯基三角",
-        "ifs_dragon": "IFS 龙形曲线",
-        "lsystem_koch": "L-System 科赫雪花",
-        "lsystem_sierpinski_arrowhead": "L-System 谢尔宾斯基箭头",
-        "lsystem_plant": "L-System 分形植物",
-        "lsystem_hilbert": "L-System 希尔伯特曲线",
-        "lsystem_dragon": "L-System 龙形曲线",
-    }
+    metadata = MetaData()
+    old_presets = Table("presets", metadata, autoload_with=_engine)
+    rows = session.execute(old_presets.select()).mappings().all()
+    if not rows:
+        # Nothing to migrate; drop the empty legacy table.
+        old_presets.drop(_engine)
+        return
 
-    for key, params in DEFAULT_PRESETS.items():
-        name = display_names.get(key, key.title().replace("_", " "))
-        preset = Preset(
-            name=name,
-            family=params.family,
-            params=params.model_dump(mode="json"),
-            is_animation=False,
+    _backup_database(session)
+
+    for old in rows:
+        snapshot = CreationSnapshot(
+            name=old["name"],
+            family=old["family"],
+            params=old["params"],
+            timeline=old["timeline"],
         )
-        session.add(preset)
+        session.add(snapshot)
     session.commit()
+    old_presets.drop(_engine)
 
 
 def get_session() -> Session:
@@ -151,42 +229,42 @@ def get_session() -> Session:
         session.close()
 
 
-def create_preset(
+def create_snapshot(
     session: Session,
     name: str,
+    family: str,
     params: dict[str, Any],
     timeline: dict[str, Any] | None = None,
-    is_animation: bool = False,
-) -> Preset:
-    """Create a new preset."""
-    preset = Preset(
+) -> CreationSnapshot:
+    """Create a new creation snapshot."""
+    snapshot = CreationSnapshot(
         name=name,
+        family=family,
         params=params,
         timeline=timeline,
-        is_animation=is_animation,
     )
-    session.add(preset)
+    session.add(snapshot)
     session.commit()
-    session.refresh(preset)
-    return preset
+    session.refresh(snapshot)
+    return snapshot
 
 
-def get_preset_by_id(session: Session, preset_id: str) -> Preset | None:
-    """Retrieve a preset by ID."""
-    return session.query(Preset).filter(Preset.id == preset_id).first()
+def get_snapshot_by_id(session: Session, snapshot_id: str) -> CreationSnapshot | None:
+    """Retrieve a snapshot by ID."""
+    return session.query(CreationSnapshot).filter(CreationSnapshot.id == snapshot_id).first()
 
 
-def list_presets(session: Session) -> list[Preset]:
-    """List all presets ordered by creation time."""
-    return session.query(Preset).order_by(Preset.created_at.desc()).all()
+def list_snapshots(session: Session) -> list[CreationSnapshot]:
+    """List all snapshots ordered by creation time descending."""
+    return session.query(CreationSnapshot).order_by(CreationSnapshot.created_at.desc()).all()
 
 
-def delete_preset(session: Session, preset_id: str) -> bool:
-    """Delete a preset by ID."""
-    preset = get_preset_by_id(session, preset_id)
-    if preset is None:
+def delete_snapshot(session: Session, snapshot_id: str) -> bool:
+    """Delete a snapshot by ID."""
+    snapshot = get_snapshot_by_id(session, snapshot_id)
+    if snapshot is None:
         return False
-    session.delete(preset)
+    session.delete(snapshot)
     session.commit()
     return True
 

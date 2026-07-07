@@ -1,6 +1,5 @@
 """Backend data models."""
 
-from models.presets import DEFAULT_PRESETS, get_preset, list_presets
 from models.schemas import (
     AnimationColorSettings,
     AnimationRequest,
@@ -27,6 +26,7 @@ from models.schemas import (
     SvenssonParams,
     Timeline,
 )
+from models.visual_anchors import VISUAL_ANCHORS, get_visual_anchor, list_visual_anchors
 
 __all__ = [
     "AnimationColorSettings",
@@ -53,7 +53,7 @@ __all__ = [
     "RenderSettings",
     "SvenssonParams",
     "Timeline",
-    "DEFAULT_PRESETS",
-    "get_preset",
-    "list_presets",
+    "VISUAL_ANCHORS",
+    "get_visual_anchor",
+    "list_visual_anchors",
 ]

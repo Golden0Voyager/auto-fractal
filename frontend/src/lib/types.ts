@@ -200,22 +200,25 @@ export interface Timeline {
   keyframes: Keyframe[];
 }
 
-export interface Preset {
+export type FractalParams = CliffordParams;
+
+export type FractalFamily = FractalParams['family'];
+
+export interface VisualAnchor {
   id: string;
+  family: FractalFamily;
   name: string;
-  family: string;
-  params: CliffordParams;
-  isAnimation?: boolean;
-  timeline?: Timeline;
+  params: FractalParams;
+}
+
+export interface CreationSnapshot {
+  id: string;
+  family: FractalFamily;
+  name: string;
+  params: FractalParams;
+  timeline: Timeline | null;
   createdAt: string;
 }
-
-export interface AnimationPreset extends Preset {
-  isAnimation: true;
-  timeline: Timeline;
-}
-
-export type AnyPreset = Preset | AnimationPreset;
 
 /** Backend payload for /api/v1/animation/render (snake_case fields). */
 export interface BackendRenderSettings {

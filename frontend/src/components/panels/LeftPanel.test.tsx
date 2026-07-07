@@ -3,10 +3,19 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { LeftPanel } from './LeftPanel';
 import { DEFAULT_PARAMS } from '../../lib/paramBridge';
 
+vi.mock('../../hooks/useVisualAnchors', () => ({
+  useVisualAnchors: () => ({
+    visualAnchors: [],
+    loading: false,
+    error: null,
+  }),
+}));
+
 describe('LeftPanel', () => {
   it('renders all section titles', () => {
     render(<LeftPanel params={DEFAULT_PARAMS} onChange={vi.fn()} />);
     expect(screen.getByText('算法家族与快捷操作')).toBeInTheDocument();
+    expect(screen.getByText('视觉锚点')).toBeInTheDocument();
     expect(screen.getByText('形态参数')).toBeInTheDocument();
     expect(screen.getByText('视图参数')).toBeInTheDocument();
     expect(screen.getByText('色彩参数')).toBeInTheDocument();

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { CliffordParams } from '../../lib/types';
 import { useExport } from '../../hooks/useExport';
-import { usePresets } from '../../hooks/usePresets';
+import { useCreationSnapshots } from '../../hooks/useCreationSnapshots';
 import { DEFAULT_PARAMS, setParamValue } from '../../lib/paramBridge';
 import { OutputRecipeFields } from '../ui/OutputRecipeFields';
 
@@ -21,15 +21,16 @@ interface RightPanelProps {
 export function RightPanel({ params, onChange }: RightPanelProps) {
   const { job, submitRender, downloadUrl } = useExport();
   const {
-    serverPresets,
-    loading: presetsLoading,
-    error: presetsError,
-    saveToServer,
-    loadFromServer,
-    deleteFromServer,
-    syncToServer,
+    snapshots,
+    loading: snapshotsLoading,
+    saving: snapshotsSaving,
+    deletingId,
+    error: snapshotsError,
+    saveSnapshot,
+    loadSnapshots,
+    deleteSnapshotById,
     clearError,
-  } = usePresets();
+  } = useCreationSnapshots();
 
   const [candidates, setCandidates] = useState<Candidate[]>(() => {
     try {
@@ -39,7 +40,7 @@ export function RightPanel({ params, onChange }: RightPanelProps) {
       return [];
     }
   });
-  const [presetName, setPresetName] = useState('');
+  const [snapshotName, setSnapshotName] = useState('');
 
   useEffect(() => {
     try {
@@ -50,8 +51,8 @@ export function RightPanel({ params, onChange }: RightPanelProps) {
   }, [candidates]);
 
   useEffect(() => {
-    loadFromServer();
-  }, [loadFromServer]);
+    loadSnapshots();
+  }, [loadSnapshots]);
 
   const updateParam = <T, >(path: string, value: T) => {
     onChange(setParamValue(params, path, value));
@@ -80,14 +81,18 @@ export function RightPanel({ params, onChange }: RightPanelProps) {
       params: candidate.params,
       name: `候选 ${index + 1}`,
     }));
-    await syncToServer(payload);
+    for (const candidate of payload) {
+      await saveSnapshot(candidate.params, candidate.name);
+    }
   };
 
-  const handleSavePreset = async () => {
+  const handleSaveSnapshot = async () => {
     clearError();
-    const name = presetName.trim() || '未命名预设';
-    await saveToServer(params, name);
-    setPresetName('');
+    const name = snapshotName.trim() || '未命名快照';
+    const saved = await saveSnapshot(params, name);
+    if (saved) {
+      setSnapshotName('');
+    }
   };
 
   const formatLabel = params.outputRecipe.format === 'png' ? 'PNG' : 'TIFF';
@@ -151,12 +156,12 @@ export function RightPanel({ params, onChange }: RightPanelProps) {
           收藏当前
         </button>
 
-        <div className="preset-sync-row">
+        <div className="snapshot-sync-row">
           <button
             type="button"
             className="candidate-sync-button"
             onClick={handleSyncToServer}
-            disabled={presetsLoading || candidates.length === 0}
+            disabled={snapshotsLoading || candidates.length === 0}
           >
             同步到服务器
           </button>
@@ -165,53 +170,54 @@ export function RightPanel({ params, onChange }: RightPanelProps) {
             className="candidate-load-button"
             onClick={() => {
               clearError();
-              loadFromServer();
+              loadSnapshots();
             }}
-            disabled={presetsLoading}
+            disabled={snapshotsLoading}
           >
             从服务器加载
           </button>
         </div>
 
-        {presetsError && <div className="preset-error">{presetsError}</div>}
+        {snapshotsError && <div className="snapshot-error">{snapshotsError}</div>}
 
-        <div className="preset-save-row">
+        <div className="snapshot-save-row">
           <input
             type="text"
-            placeholder="预设名称"
-            value={presetName}
-            onChange={(event) => setPresetName(event.target.value)}
-            className="preset-name-input"
+            placeholder="快照名称"
+            value={snapshotName}
+            onChange={(event) => setSnapshotName(event.target.value)}
+            className="snapshot-name-input"
           />
           <button
             type="button"
-            className="preset-save-button"
-            onClick={handleSavePreset}
-            disabled={presetsLoading}
+            className="snapshot-save-button"
+            onClick={handleSaveSnapshot}
+            disabled={snapshotsLoading || snapshotsSaving}
           >
-            保存为预设
+            保存快照
           </button>
         </div>
 
-        {serverPresets.length > 0 && (
-          <div className="server-presets">
-            <h3>服务端预设</h3>
-            <ul className="preset-list">
-              {serverPresets.map((preset) => (
-                <li key={preset.id} className="preset-item">
-                  <span className="preset-name">{preset.name}</span>
-                  <div className="preset-actions">
+        {snapshots.length > 0 && (
+          <div className="server-snapshots">
+            <h3>我的快照</h3>
+            <ul className="snapshot-list">
+              {snapshots.map((snapshot) => (
+                <li key={snapshot.id} className="snapshot-item">
+                  <span className="snapshot-name">{snapshot.name}</span>
+                  <div className="snapshot-actions">
                     <button
                       type="button"
-                      className="preset-apply-button"
-                      onClick={() => applyCandidate({ id: preset.id, params: preset.params, createdAt: preset.createdAt })}
+                      className="snapshot-apply-button"
+                      onClick={() => applyCandidate({ id: snapshot.id, params: snapshot.params, createdAt: snapshot.createdAt })}
                     >
                       应用
                     </button>
                     <button
                       type="button"
-                      className="preset-delete-button"
-                      onClick={() => deleteFromServer(preset.id)}
+                      className="snapshot-delete-button"
+                      onClick={() => deleteSnapshotById(snapshot.id)}
+                      disabled={deletingId === snapshot.id}
                     >
                       删除
                     </button>

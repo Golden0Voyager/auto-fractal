@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { NumberSlider } from '../ui/NumberSlider';
 import { Slider } from '../ui/Slider';
-import { IFSPresetBar } from './IFSPresetBar';
+import { IFSShapeTemplateBar } from './IFSShapeTemplateBar';
 import { TransformProbabilityBar } from './TransformProbabilityBar';
 import {
   getDefaultParams,
@@ -80,7 +80,7 @@ export function IFSShapeEditor({ params, onChange }: IFSShapeEditorProps) {
 
   return (
     <div className="ifs-shape-editor">
-      <IFSPresetBar onApply={(t) => onChange('transforms', t)} />
+      <IFSShapeTemplateBar onApply={(t) => onChange('transforms', t)} />
 
       <div className="shape-quick-controls">
         {SENSORY_MAPPINGS.filter((m) => m.name === 'density' || m.name === 'chaos').map((mapping) => (

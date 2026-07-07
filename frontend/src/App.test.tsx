@@ -1,7 +1,27 @@
 import { render, screen } from '@testing-library/react';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import App from './App';
 import { ThemeProvider } from './context/ThemeProvider';
+
+vi.mock('./hooks/useVisualAnchors', () => ({
+  useVisualAnchors: () => ({
+    visualAnchors: [],
+    loading: false,
+    error: null,
+  }),
+}));
+
+vi.mock('./hooks/useCreationSnapshots', () => ({
+  useCreationSnapshots: () => ({
+    snapshots: [],
+    loading: false,
+    error: null,
+    saveSnapshot: vi.fn(),
+    loadSnapshots: vi.fn(),
+    deleteSnapshotById: vi.fn(),
+    clearError: vi.fn(),
+  }),
+}));
 
 function renderApp() {
   return render(
@@ -44,8 +64,8 @@ describe('App', () => {
     expect(screen.getByRole('button', { name: '收藏当前' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '同步到服务器' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '从服务器加载' })).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('预设名称')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '保存为预设' })).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('快照名称')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '保存快照' })).toBeInTheDocument();
   });
 
   it('renders color controls', () => {

@@ -1,5 +1,5 @@
 import { NumberSlider } from '../ui/NumberSlider';
-import { LSystemPresetBar } from './LSystemPresetBar';
+import { LSystemShapeTemplateBar } from './LSystemShapeTemplateBar';
 import type { LSystemRule, LSystemSpecific } from '../../lib/types';
 
 interface LSystemShapeEditorProps {
@@ -46,7 +46,7 @@ export function LSystemShapeEditor({ params, onChange, onRecalculate }: LSystemS
 
   return (
     <div className="lsystem-shape-editor">
-      <LSystemPresetBar onApply={applyPatch} />
+      <LSystemShapeTemplateBar onApply={applyPatch} />
 
       <NumberSlider
         label="代数"

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { BackendAnimationRequest, CliffordParams, EasingType, KeyframeParams, Timeline } from '../../lib/types';
 import { buildAnimationRequest } from '../../lib/api';
+import { useCreationSnapshots } from '../../hooks/useCreationSnapshots';
 import { KeyframeList } from '../animation/KeyframeList';
 import { TimelineScrubber } from '../animation/TimelineScrubber';
 import { AgentDraftSection } from '../animation/AgentDraftSection';
@@ -44,7 +45,6 @@ interface AnimationPanelProps {
   onExport: (request: BackendAnimationRequest) => void;
   downloadUrl: string | null;
   framesUrl: string | null;
-  onSaveAsPreset: (name: string) => void;
 }
 
 export function AnimationPanel({
@@ -73,9 +73,9 @@ export function AnimationPanel({
   onExport,
   downloadUrl,
   framesUrl,
-  onSaveAsPreset,
 }: AnimationPanelProps) {
-  const [presetName, setPresetName] = useState('');
+  const { saveSnapshot, error, saving, loading, clearError } = useCreationSnapshots();
+  const [snapshotName, setSnapshotName] = useState('');
   const canPlayback = timeline.keyframes.length >= 2;
 
   const statusText =
@@ -148,25 +148,41 @@ export function AnimationPanel({
         {framesUrl && <a href={framesUrl} target="_blank" rel="noreferrer" style={{ display: 'block', marginTop: '0.25rem' }}>查看帧序列</a>}
       </div>
 
-      <div className="animation-preset-save" style={{ marginTop: '1rem', display: 'flex', gap: '0.5rem' }}>
-        <input
-          type="text"
-          placeholder="动画预设名称"
-          value={presetName}
-          onChange={(e) => setPresetName(e.target.value)}
-        />
-        <button
-          type="button"
-          onClick={() => {
-            if (presetName.trim()) {
-              onSaveAsPreset(presetName.trim());
-              setPresetName('');
-            }
-          }}
-          disabled={!presetName.trim()}
-        >
-          保存为动画预设
-        </button>
+      <div className="animation-snapshot-save" style={{ marginTop: '1rem' }}>
+        <div style={{ display: 'flex', gap: '0.5rem' }}>
+          <input
+            type="text"
+            placeholder="动画快照名称"
+            value={snapshotName}
+            onChange={(e) => setSnapshotName(e.target.value)}
+          />
+          <button
+            type="button"
+            onClick={async () => {
+              const name = snapshotName.trim();
+              if (!name) return;
+              const saved = await saveSnapshot(params, name, timeline);
+              if (saved) {
+                setSnapshotName('');
+              }
+            }}
+            disabled={!snapshotName.trim() || saving || loading}
+          >
+            保存为动画快照
+          </button>
+        </div>
+        {error && (
+          <div className="snapshot-error" style={{ marginTop: '0.5rem', color: 'red', fontSize: '0.875rem' }}>
+            <span>{error}</span>
+            <button
+              type="button"
+              onClick={clearError}
+              style={{ marginLeft: '0.5rem', fontSize: '0.875rem' }}
+            >
+              清除
+            </button>
+          </div>
+        )}
       </div>
 
       <CollapsibleSection title="AI 生成草稿" defaultExpanded={false}>
