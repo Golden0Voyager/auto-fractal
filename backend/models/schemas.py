@@ -460,6 +460,3 @@ class AnimationRequest(BaseModel):
         return _migrate_legacy_param_fields(data)
 
 
-# Backwards-compatible aliases for consumers still using legacy names.
-RenderSettings = View
-KeyframeRender = KeyframeView
