@@ -1,3 +1,5 @@
+from typing import TypedDict
+
 from models.schemas import (
     CliffordParams,
     DeJongParams,
@@ -13,11 +15,20 @@ from models.schemas import (
 )
 
 
-def _anchor(aid: str, name: str, params: FractalParams) -> dict[str, object]:
+class VisualAnchor(TypedDict):
+    """A built-in visual anchor with typed fractal parameters."""
+
+    id: str
+    name: str
+    family: str
+    params: FractalParams
+
+
+def _anchor(aid: str, name: str, params: FractalParams) -> VisualAnchor:
     return {"id": aid, "name": name, "family": params.family, "params": params}
 
 
-VISUAL_ANCHORS: dict[str, dict[str, object]] = {
+VISUAL_ANCHORS: dict[str, VisualAnchor] = {
     "clifford_classic": _anchor("clifford_classic", "Clifford 经典", CliffordParams()),
     "clifford_coral": _anchor(
         "clifford_coral",
@@ -232,7 +243,7 @@ VISUAL_ANCHORS: dict[str, dict[str, object]] = {
 }
 
 
-def get_visual_anchor(aid: str) -> dict[str, object] | None:
+def get_visual_anchor(aid: str) -> VisualAnchor | None:
     """Return a named visual anchor, or None if the ID is unknown."""
     anchor = VISUAL_ANCHORS.get(aid)
     if anchor is None:
@@ -245,7 +256,7 @@ def get_visual_anchor(aid: str) -> dict[str, object] | None:
     }
 
 
-def list_visual_anchors() -> list[dict[str, object]]:
+def list_visual_anchors() -> list[VisualAnchor]:
     """Return all visual anchors."""
     return [
         {"id": a["id"], "name": a["name"], "family": a["family"], "params": a["params"].model_copy()}

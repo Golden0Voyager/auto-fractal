@@ -15,6 +15,7 @@ def fresh_db(tmp_path):
 
 def test_create_snapshot(fresh_db):
     from database import get_session
+
     session = next(get_session())
     snapshot = create_snapshot(
         session,
@@ -29,6 +30,7 @@ def test_create_snapshot(fresh_db):
 
 def test_create_animation_snapshot(fresh_db):
     from database import get_session
+
     session = next(get_session())
     snapshot = create_snapshot(
         session,
@@ -43,6 +45,7 @@ def test_create_animation_snapshot(fresh_db):
 
 def test_list_and_delete_snapshot(fresh_db):
     from database import get_session
+
     session = next(get_session())
     snapshot = create_snapshot(session, name="listed", family="clifford", params={"family": "clifford"})
     snapshots = list_snapshots(session)
@@ -117,12 +120,11 @@ def test_migration_from_legacy_presets_is_idempotent(tmp_path):
 def test_migration_skips_backup_when_presets_table_is_empty(tmp_path):
     """No backup is created when the legacy presets table exists but is empty."""
     from sqlalchemy import JSON, Boolean, Column, DateTime, MetaData, String, Table, create_engine
-    from sqlalchemy.orm import sessionmaker
 
     db_path = tmp_path / "empty_legacy.db"
     legacy_engine = create_engine(f"sqlite:///{db_path}")
     metadata = MetaData()
-    old_presets = Table(
+    Table(
         "presets",
         metadata,
         Column("id", String, primary_key=True),

@@ -1,6 +1,7 @@
 """SQLite database layer for creation snapshots and render jobs."""
 
 import json
+import logging
 import shutil
 import uuid
 from datetime import UTC, datetime
@@ -9,11 +10,13 @@ from typing import Any
 
 from config import settings
 from sqlalchemy import JSON, Column, DateTime, Float, Integer, MetaData, String, Table, create_engine, inspect
+from sqlalchemy.engine import Connection, Engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 
 class Base(DeclarativeBase):
     """SQLAlchemy declarative base."""
+
     pass
 
 
@@ -101,7 +104,18 @@ def _backup_database(session: Session) -> Path | None:
     could not be determined or the file does not exist.
     """
     bind = session.bind
-    engine = getattr(bind, "engine", bind)
+    engine: Engine | None
+    if isinstance(bind, Engine):
+        engine = bind
+    elif isinstance(bind, Connection):
+        engine = bind.engine
+    else:
+        logging.warning(
+            "Cannot back up database: session.bind is not an Engine or Connection (got %r)",
+            bind,
+        )
+        return None
+
     db_path_str = getattr(engine.url, "database", None)
     if not db_path_str:
         return None
@@ -133,8 +147,18 @@ def _migrate_presets_to_snapshots(session: Session) -> None:
 
     A timestamped backup of the SQLite file is created in a ``.backup``
     directory next to the database file before the legacy table is dropped.
+
+    If ``creation_snapshots`` already contains data, the legacy table is
+    dropped without re-inserting, keeping the migration idempotent.
     """
     if _engine is None or not inspect(_engine).has_table("presets"):
+        return
+
+    if session.query(CreationSnapshot).count() > 0:
+        # Snapshots already exist; drop the legacy table and exit.
+        metadata = MetaData()
+        old_presets = Table("presets", metadata, autoload_with=_engine)
+        old_presets.drop(_engine)
         return
 
     metadata = MetaData()
