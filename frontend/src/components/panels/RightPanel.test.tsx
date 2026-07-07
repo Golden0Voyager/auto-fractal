@@ -72,7 +72,7 @@ describe('RightPanel', () => {
     expect(onChange).toHaveBeenCalledTimes(1);
     const next = onChange.mock.calls[0][0] as CliffordParams;
     expect(next.outputRecipe.width).toBe(2048);
-    expect(next.render).toEqual(DEFAULT_PARAMS.render);
+    expect(next.view).toEqual(DEFAULT_PARAMS.view);
   });
 
   it('calls onChange with outputRecipe.format when format changes', () => {
