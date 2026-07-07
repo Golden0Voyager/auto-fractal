@@ -38,7 +38,7 @@ export function RightPanel({ params, onChange }: RightPanelProps) {
       return [];
     }
   });
-  const [presetName, setPresetName] = useState('');
+  const [snapshotName, setSnapshotName] = useState('');
 
   useEffect(() => {
     try {
@@ -84,11 +84,11 @@ export function RightPanel({ params, onChange }: RightPanelProps) {
     }
   };
 
-  const handleSavePreset = async () => {
+  const handleSaveSnapshot = async () => {
     clearError();
-    const name = presetName.trim() || '未命名预设';
+    const name = snapshotName.trim() || '未命名快照';
     await saveSnapshot(params, name);
-    setPresetName('');
+    setSnapshotName('');
   };
 
   const formatLabel = params.outputRecipe.format === 'png' ? 'PNG' : 'TIFF';
@@ -152,7 +152,7 @@ export function RightPanel({ params, onChange }: RightPanelProps) {
           收藏当前
         </button>
 
-        <div className="preset-sync-row">
+        <div className="snapshot-sync-row">
           <button
             type="button"
             className="candidate-sync-button"
@@ -174,44 +174,44 @@ export function RightPanel({ params, onChange }: RightPanelProps) {
           </button>
         </div>
 
-        {snapshotsError && <div className="preset-error">{snapshotsError}</div>}
+        {snapshotsError && <div className="snapshot-error">{snapshotsError}</div>}
 
-        <div className="preset-save-row">
+        <div className="snapshot-save-row">
           <input
             type="text"
-            placeholder="预设名称"
-            value={presetName}
-            onChange={(event) => setPresetName(event.target.value)}
-            className="preset-name-input"
+            placeholder="快照名称"
+            value={snapshotName}
+            onChange={(event) => setSnapshotName(event.target.value)}
+            className="snapshot-name-input"
           />
           <button
             type="button"
-            className="preset-save-button"
-            onClick={handleSavePreset}
+            className="snapshot-save-button"
+            onClick={handleSaveSnapshot}
             disabled={snapshotsLoading}
           >
-            保存为预设
+            保存快照
           </button>
         </div>
 
         {snapshots.length > 0 && (
-          <div className="server-presets">
-            <h3>服务端快照</h3>
-            <ul className="preset-list">
+          <div className="server-snapshots">
+            <h3>我的快照</h3>
+            <ul className="snapshot-list">
               {snapshots.map((snapshot) => (
-                <li key={snapshot.id} className="preset-item">
-                  <span className="preset-name">{snapshot.name}</span>
-                  <div className="preset-actions">
+                <li key={snapshot.id} className="snapshot-item">
+                  <span className="snapshot-name">{snapshot.name}</span>
+                  <div className="snapshot-actions">
                     <button
                       type="button"
-                      className="preset-apply-button"
+                      className="snapshot-apply-button"
                       onClick={() => applyCandidate({ id: snapshot.id, params: snapshot.params, createdAt: snapshot.createdAt })}
                     >
                       应用
                     </button>
                     <button
                       type="button"
-                      className="preset-delete-button"
+                      className="snapshot-delete-button"
                       onClick={() => deleteSnapshotById(snapshot.id)}
                     >
                       删除

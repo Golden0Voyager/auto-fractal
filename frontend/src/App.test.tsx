@@ -11,6 +11,18 @@ vi.mock('./hooks/useVisualAnchors', () => ({
   }),
 }));
 
+vi.mock('./hooks/useCreationSnapshots', () => ({
+  useCreationSnapshots: () => ({
+    snapshots: [],
+    loading: false,
+    error: null,
+    saveSnapshot: vi.fn(),
+    loadSnapshots: vi.fn(),
+    deleteSnapshotById: vi.fn(),
+    clearError: vi.fn(),
+  }),
+}));
+
 function renderApp() {
   return render(
     <ThemeProvider>
@@ -52,8 +64,8 @@ describe('App', () => {
     expect(screen.getByRole('button', { name: '收藏当前' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '同步到服务器' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '从服务器加载' })).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('预设名称')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '保存为预设' })).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('快照名称')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '保存快照' })).toBeInTheDocument();
   });
 
   it('renders color controls', () => {

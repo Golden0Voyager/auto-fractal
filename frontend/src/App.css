@@ -524,7 +524,7 @@
 .candidate-save-button,
 .candidate-sync-button,
 .candidate-load-button,
-.preset-save-button,
+.snapshot-save-button,
 .randomize-button,
 .undo-button,
 .mode-toggle-btn {
@@ -623,7 +623,7 @@
   text-decoration: underline;
 }
 
-/* Candidate & Preset Registry Section */
+/* Candidate & Snapshot Registry Section */
 .candidate-section {
   margin-top: 1.5rem;
   padding-top: 1.25rem;
@@ -656,7 +656,7 @@
   transform: translate(1px, 1px);
 }
 
-.preset-sync-row {
+.snapshot-sync-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.5rem;
@@ -689,13 +689,13 @@
   cursor: not-allowed;
 }
 
-.preset-save-row {
+.snapshot-save-row {
   display: flex;
   gap: 0.5rem;
   margin-bottom: 1rem;
 }
 
-.preset-name-input {
+.snapshot-name-input {
   flex: 1;
   padding: 0.35rem 0.5rem;
   background: var(--code-bg);
@@ -707,11 +707,11 @@
   border-radius: 0;
 }
 
-.preset-name-input:focus {
+.snapshot-name-input:focus {
   border-color: var(--accent);
 }
 
-.preset-save-button {
+.snapshot-save-button {
   padding: 0.35rem 0.65rem;
   background: transparent;
   color: var(--accent);
@@ -724,12 +724,12 @@
   outline: none;
 }
 
-.preset-save-button:hover:not(:disabled) {
+.snapshot-save-button:hover:not(:disabled) {
   background: var(--accent-bg);
   border-color: var(--accent);
 }
 
-.preset-save-button:disabled {
+.snapshot-save-button:disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }
@@ -803,14 +803,14 @@
   background: rgba(184, 107, 82, 0.1);
 }
 
-/* Server presets block */
-.server-presets {
+/* Server snapshots block */
+.server-snapshots {
   margin-bottom: 1rem;
   border-bottom: 1px dashed var(--border);
   padding-bottom: 1rem;
 }
 
-.server-presets h3 {
+.server-snapshots h3 {
   font-family: var(--accent-mono);
   font-size: 0.75rem;
   color: var(--accent);
@@ -819,7 +819,7 @@
   letter-spacing: 0.05em;
 }
 
-.preset-list {
+.snapshot-list {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -828,7 +828,7 @@
   gap: 0.5rem;
 }
 
-.preset-item {
+.snapshot-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -838,19 +838,19 @@
   font-size: 0.75rem;
 }
 
-.preset-name {
+.snapshot-name {
   font-family: var(--serif);
   font-size: 0.8rem;
   color: var(--text-h);
 }
 
-.preset-actions {
+.snapshot-actions {
   display: flex;
   gap: 0.4rem;
 }
 
-.preset-apply-button,
-.preset-delete-button {
+.snapshot-apply-button,
+.snapshot-delete-button {
   padding: 0.2rem 0.4rem;
   background: transparent;
   border: 1px solid var(--border);
@@ -860,25 +860,25 @@
   outline: none;
 }
 
-.preset-apply-button {
+.snapshot-apply-button {
   color: var(--accent);
   border-color: var(--accent-border);
 }
 
-.preset-apply-button:hover {
+.snapshot-apply-button:hover {
   background: var(--accent-bg);
 }
 
-.preset-delete-button {
+.snapshot-delete-button {
   color: var(--accent-rust);
   border-color: rgba(184, 107, 82, 0.4);
 }
 
-.preset-delete-button:hover {
+.snapshot-delete-button:hover {
   background: rgba(184, 107, 82, 0.1);
 }
 
-.preset-error {
+.snapshot-error {
   color: var(--accent-rust);
   font-family: var(--mono);
   font-size: 0.7rem;

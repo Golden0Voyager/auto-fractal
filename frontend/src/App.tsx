@@ -7,7 +7,6 @@ import { WebGLCanvas } from './components/preview/WebGLCanvas';
 import { useAnimationExport } from './hooks/useAnimationExport';
 import { useAnimationPlayback } from './hooks/useAnimationPlayback';
 import { useTimeline, extractKeyframeParams } from './hooks/useTimeline';
-import { saveAnimationPreset } from './lib/api';
 import { DEFAULT_PARAMS, setParamValue } from './lib/paramBridge';
 import type { BackendAnimationRequest, CliffordParams } from './lib/types';
 import { isLSystemParams } from './lib/types';
@@ -111,14 +110,6 @@ function App() {
     submitAnimation(request);
   };
 
-  const handleSaveAnimationPreset = async (name: string) => {
-    try {
-      await saveAnimationPreset(params, timeline, name);
-    } catch (err) {
-      console.error('保存动画预设失败:', err instanceof Error ? err.message : err);
-    }
-  };
-
   if (isFullscreen) {
     return (
       <div className="fullscreen-mode">
@@ -190,7 +181,6 @@ function App() {
             onExport={handleExportAnimation}
             downloadUrl={downloadUrl}
             framesUrl={framesUrl}
-            onSaveAsPreset={handleSaveAnimationPreset}
           />
         ) : (
           <RightPanel params={params} onChange={setParams} />
