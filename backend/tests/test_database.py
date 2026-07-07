@@ -19,7 +19,7 @@ def _make_render_params() -> dict:
     return {
         "family": "clifford",
         "equations": {"a": -1.4, "b": 1.6, "c": 1.0, "d": 0.7},
-        "render": {"iterations": 1_000, "width": 64, "height": 64},
+        "output_recipe": {"iterations": 1_000, "width": 64, "height": 64},
     }
 
 
@@ -34,14 +34,15 @@ def _make_animation_params() -> dict:
                     "time": 0.0,
                     "params": {
                         "equations": {"a": -1.4, "b": 1.6, "c": 1.0, "d": 0.7},
-                        "render": {},
+                        "view": {},
                         "color": {},
                     },
                     "easing": "linear",
                 },
             ],
         },
-        "render": {"iterations": 1_000, "width": 64, "height": 64},
+        "view": {},
+        "output_recipe": {"iterations": 1_000, "width": 64, "height": 64},
         "color": {"palette": "inferno", "blend_mode": "normal"},
         "total_frames": 10,
     }
