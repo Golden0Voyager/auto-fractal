@@ -32,12 +32,12 @@ describe('LeftPanel', () => {
 
   it('switches family while preserving common params', () => {
     const onChange = vi.fn();
-    const params = { ...DEFAULT_PARAMS, render: { ...DEFAULT_PARAMS.render, zoom: 1.5 } };
+    const params = { ...DEFAULT_PARAMS, view: { ...DEFAULT_PARAMS.view, zoom: 1.5 } };
     render(<LeftPanel params={params} onChange={onChange} />);
     fireEvent.change(screen.getByLabelText('算法家族'), { target: { value: 'lsystem' } });
     expect(onChange).toHaveBeenCalled();
     const next = onChange.mock.calls[0][0];
     expect(next.family).toBe('lsystem');
-    expect(next.render.zoom).toBe(1.5);
+    expect(next.view.zoom).toBe(1.5);
   });
 });
