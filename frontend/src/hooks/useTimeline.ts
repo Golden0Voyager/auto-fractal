@@ -5,7 +5,7 @@ import type { CliffordParams, EasingType, Keyframe, Timeline } from '../lib/type
 const DEFAULT_DURATION = 10;
 const DEFAULT_FPS = 30;
 
-function extractKeyframeParams(params: CliffordParams): Keyframe['params'] {
+export function extractKeyframeParams(params: CliffordParams): Keyframe['params'] {
   const base: Keyframe['params'] = {
     equations: isAttractorParams(params)
       ? { ...params.equations }
@@ -50,6 +50,12 @@ export function useTimeline(initialTimeline?: Timeline) {
     };
   });
 
+  const [selectedKeyframeIndex, setSelectedKeyframeIndex] = useState<number | null>(null);
+
+  const selectKeyframe = useCallback((index: number | null) => {
+    setSelectedKeyframeIndex(index);
+  }, []);
+
   const addKeyframe = useCallback(
     (time: number, params: CliffordParams, easing: EasingType = 'linear') => {
       setTimeline((prev) => {
@@ -58,9 +64,16 @@ export function useTimeline(initialTimeline?: Timeline) {
           params: extractKeyframeParams(params),
           easing,
         };
+        const sorted = sortByTime([...prev.keyframes, newKeyframe]);
+        setSelectedKeyframeIndex((prevSelected) => {
+          if (prevSelected === null) return null;
+          const prevSelectedObj = prev.keyframes[prevSelected];
+          const newIndex = sorted.indexOf(prevSelectedObj);
+          return newIndex !== -1 ? newIndex : null;
+        });
         return {
           ...prev,
-          keyframes: sortByTime([...prev.keyframes, newKeyframe]),
+          keyframes: sorted,
         };
       });
     },
@@ -68,19 +81,37 @@ export function useTimeline(initialTimeline?: Timeline) {
   );
 
   const deleteKeyframe = useCallback((index: number) => {
-    setTimeline((prev) => ({
-      ...prev,
-      keyframes: prev.keyframes.filter((_, i) => i !== index),
-    }));
+    setTimeline((prev) => {
+      const nextKeyframes = prev.keyframes.filter((_, i) => i !== index);
+      setSelectedKeyframeIndex((prevSelected) => {
+        if (prevSelected === null) return null;
+        if (prevSelected === index) return null;
+        if (prevSelected > index) return prevSelected - 1;
+        return prevSelected;
+      });
+      return {
+        ...prev,
+        keyframes: nextKeyframes,
+      };
+    });
   }, []);
 
   const updateKeyframe = useCallback((index: number, updates: Partial<Keyframe>) => {
-    setTimeline((prev) => ({
-      ...prev,
-      keyframes: sortByTime(
-        prev.keyframes.map((k, i) => (i === index ? { ...k, ...updates } : k))
-      ),
-    }));
+    setTimeline((prev) => {
+      const updated = prev.keyframes.map((k, i) => (i === index ? { ...k, ...updates } : k));
+      const sorted = sortByTime(updated);
+      setSelectedKeyframeIndex((prevSelected) => {
+        if (prevSelected === null) return null;
+        const prevSelectedObj = prev.keyframes[prevSelected];
+        const target = (prevSelected === index) ? updated[index] : prevSelectedObj;
+        const newIndex = sorted.indexOf(target);
+        return newIndex !== -1 ? newIndex : null;
+      });
+      return {
+        ...prev,
+        keyframes: sorted,
+      };
+    });
   }, []);
 
   const updateDuration = useCallback((duration: number) => {
@@ -97,18 +128,20 @@ export function useTimeline(initialTimeline?: Timeline) {
     }));
   }, []);
 
-  const [selectedKeyframeIndex, setSelectedKeyframeIndex] = useState<number | null>(null);
-
-  const selectKeyframe = useCallback((index: number | null) => {
-    setSelectedKeyframeIndex(index);
-  }, []);
-
   const updateKeyframeTime = useCallback((index: number, time: number) => {
     setTimeline((prev) => {
       const updated = prev.keyframes.map((k, i) =>
         i === index ? { ...k, time: Math.max(0, Math.min(prev.duration, time)) } : k
       );
-      return { ...prev, keyframes: sortByTime(updated) };
+      const sorted = sortByTime(updated);
+      setSelectedKeyframeIndex((prevSelected) => {
+        if (prevSelected === null) return null;
+        const prevSelectedObj = prev.keyframes[prevSelected];
+        const target = (prevSelected === index) ? updated[index] : prevSelectedObj;
+        const newIndex = sorted.indexOf(target);
+        return newIndex !== -1 ? newIndex : null;
+      });
+      return { ...prev, keyframes: sorted };
     });
   }, []);
 
@@ -121,7 +154,14 @@ export function useTimeline(initialTimeline?: Timeline) {
         params: structuredClone(source.params),
         easing: source.easing,
       };
-      return { ...prev, keyframes: sortByTime([...prev.keyframes, clone]) };
+      const sorted = sortByTime([...prev.keyframes, clone]);
+      setSelectedKeyframeIndex((prevSelected) => {
+        if (prevSelected === null) return null;
+        const prevSelectedObj = prev.keyframes[prevSelected];
+        const newIndex = sorted.indexOf(prevSelectedObj);
+        return newIndex !== -1 ? newIndex : null;
+      });
+      return { ...prev, keyframes: sorted };
     });
   }, []);
 
