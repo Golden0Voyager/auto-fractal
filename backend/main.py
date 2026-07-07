@@ -6,7 +6,13 @@ from config import settings
 from database import init_database
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from routers import agent_router, animation_router, params_router, render_router
+from routers import (
+    agent_router,
+    animation_router,
+    render_router,
+    snapshots_router,
+    visual_anchors_router,
+)
 from services.queue import animation_queue, render_queue
 
 
@@ -34,7 +40,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.include_router(params_router)
+app.include_router(visual_anchors_router)
+app.include_router(snapshots_router)
 app.include_router(render_router)
 app.include_router(animation_router)
 app.include_router(agent_router)
