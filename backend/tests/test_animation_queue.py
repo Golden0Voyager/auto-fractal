@@ -14,6 +14,7 @@ from models.schemas import (
     KeyframeEquations,
     KeyframeParams,
     KeyframeView,
+    OutputRecipe,
     Timeline,
     View,
 )
@@ -47,7 +48,8 @@ def _make_animation() -> AnimationRequest:
                 ),
             ],
         ),
-        view=View(iterations=1_000, width=64, height=64),
+        view=View(zoom=1.0, gamma=1.0, exposure=1.0),
+        output_recipe=OutputRecipe(iterations=1_000, width=64, height=64),
         color=AnimationColorSettings(),
     )
 
