@@ -16,7 +16,7 @@ export const DEFAULT_PARAMS: CliffordSpecific = {
     c: 1.0,
     d: 0.7,
   },
-  render: {
+  view: {
     zoom: 2.5,
     offsetX: 0.0,
     offsetY: 0.0,
@@ -68,7 +68,7 @@ export const SENSORY_MAPPINGS: SensoryMapping[] = [
     min: 0,
     max: 100,
     step: 1,
-    paramPath: 'render.gamma',
+    paramPath: 'view.gamma',
   },
   {
     name: 'exposure',
@@ -76,7 +76,7 @@ export const SENSORY_MAPPINGS: SensoryMapping[] = [
     min: 0,
     max: 100,
     step: 1,
-    paramPath: 'render.exposure',
+    paramPath: 'view.exposure',
   },
 ];
 
@@ -95,11 +95,11 @@ const TRANSFORMS: Record<
     toParam: (v) => v / 100,
     toSlider: (v) => v * 100,
   },
-  'render.gamma': {
+  'view.gamma': {
     toParam: (v) => 0.1 + (v / 100) * 2.9,
     toSlider: (v) => (v - 0.1) / 2.9 * 100,
   },
-  'render.exposure': {
+  'view.exposure': {
     toParam: (v) => 0.1 + (v / 100) * 9.9,
     toSlider: (v) => (v - 0.1) / 9.9 * 100,
   },
@@ -245,7 +245,7 @@ export function getDefaultParams(
       affineMode: 'random', iterations: 1_000_000,
       initialX: 0, initialY: 0, colorByTransform: true,
       // 默认 Barnsley 蕨 y∈[0,10]，按 orbitToScreen 可视窗口 [-2,2] 居中取景。
-      render: { ...DEFAULT_PARAMS.render, zoom: 0.4, offsetX: -0.1, offsetY: -2.0 },
+      view: { ...DEFAULT_PARAMS.view, zoom: 0.4, offsetX: -0.1, offsetY: -2.0 },
       outputRecipe: { ...DEFAULT_PARAMS.outputRecipe },
       preview: { ...DEFAULT_PARAMS.preview },
       color: { ...DEFAULT_PARAMS.color, palette: 'viridis' },
@@ -259,7 +259,7 @@ export function getDefaultParams(
       iterations: 4, angle: 60, stepLength: 10, startingAngle: 0,
       drawSymbols: 'F', pushPopSymbols: '[]',
       turnSymbols: { left: '+', right: '-' },
-      render: { ...DEFAULT_PARAMS.render, zoom: 1.0 },
+      view: { ...DEFAULT_PARAMS.view, zoom: 1.0 },
       outputRecipe: { ...DEFAULT_PARAMS.outputRecipe, width: 1920, height: 1080 },
       color: { ...DEFAULT_PARAMS.color, palette: 'viridis' },
       preview: { ...DEFAULT_PARAMS.preview },
@@ -271,7 +271,7 @@ export function getDefaultParams(
       family: 'dejong',
       version: '1.0.0',
       equations: { a: 1.4, b: -1.6, c: 1.0, d: 0.7 },
-      render: { ...DEFAULT_PARAMS.render, zoom: 1.5 },
+      view: { ...DEFAULT_PARAMS.view, zoom: 1.5 },
       outputRecipe: { ...DEFAULT_PARAMS.outputRecipe },
       preview: { ...DEFAULT_PARAMS.preview },
       color: { ...DEFAULT_PARAMS.color, palette: 'viridis' },
@@ -282,7 +282,7 @@ export function getDefaultParams(
       family: 'svensson',
       version: '1.0.0',
       equations: { a: 1.4, b: -1.6, c: 1.0, d: 0.7 },
-      render: { ...DEFAULT_PARAMS.render, zoom: 1.5 },
+      view: { ...DEFAULT_PARAMS.view, zoom: 1.5 },
       outputRecipe: { ...DEFAULT_PARAMS.outputRecipe },
       preview: { ...DEFAULT_PARAMS.preview },
       color: { ...DEFAULT_PARAMS.color, palette: 'magma' },
@@ -293,7 +293,7 @@ export function getDefaultParams(
       family: 'gumowskimira',
       version: '1.0.0',
       equations: { a: 0.01, b: 0.99, c: -0.1, d: 1.0 },
-      render: { ...DEFAULT_PARAMS.render, zoom: 1.0 },
+      view: { ...DEFAULT_PARAMS.view, zoom: 1.0 },
       outputRecipe: { ...DEFAULT_PARAMS.outputRecipe },
       preview: { ...DEFAULT_PARAMS.preview },
       color: { ...DEFAULT_PARAMS.color, palette: 'plasma' },
@@ -304,7 +304,7 @@ export function getDefaultParams(
       family: 'hopalong',
       version: '1.0.0',
       equations: { a: 2.0, b: 1.0, c: 0.0, d: 0.0 },
-      render: { ...DEFAULT_PARAMS.render, zoom: 1.5 },
+      view: { ...DEFAULT_PARAMS.view, zoom: 1.5 },
       outputRecipe: { ...DEFAULT_PARAMS.outputRecipe },
       preview: { ...DEFAULT_PARAMS.preview },
       color: { ...DEFAULT_PARAMS.color, palette: 'inferno' },
@@ -315,7 +315,7 @@ export function getDefaultParams(
       family: 'ikeda',
       version: '1.0.0',
       equations: { a: 0.4, b: 6.0, c: 1.0, d: 0.9 },
-      render: { ...DEFAULT_PARAMS.render, zoom: 1.2 },
+      view: { ...DEFAULT_PARAMS.view, zoom: 1.2 },
       outputRecipe: { ...DEFAULT_PARAMS.outputRecipe },
       preview: { ...DEFAULT_PARAMS.preview },
       color: { ...DEFAULT_PARAMS.color, palette: 'viridis' },
