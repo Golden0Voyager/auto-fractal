@@ -10,12 +10,12 @@ export function extractKeyframeParams(params: CliffordParams): Keyframe['params'
     equations: isAttractorParams(params)
       ? { ...params.equations }
       : { a: 0, b: 0, c: 0, d: 0 },
-    render: {
-      zoom: params.render.zoom,
-      offsetX: params.render.offsetX,
-      offsetY: params.render.offsetY,
-      gamma: params.render.gamma,
-      exposure: params.render.exposure,
+    view: {
+      zoom: params.view.zoom,
+      offsetX: params.view.offsetX,
+      offsetY: params.view.offsetY,
+      gamma: params.view.gamma,
+      exposure: params.view.exposure,
     },
     color: {
       background: [...params.color.background] as [number, number, number],
