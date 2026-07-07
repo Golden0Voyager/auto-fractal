@@ -30,9 +30,7 @@ describe('ViewParamsPanel', () => {
     render(
       <ViewParamsPanel params={DEFAULT_PARAMS} onChange={onChange} />
     );
-    const zoomInput = screen.getAllByRole('slider').find((el) =>
-      el.id.includes('缩放')
-    ) as HTMLInputElement;
+    const zoomInput = screen.getByLabelText(/缩放/) as HTMLInputElement;
     fireEvent.change(zoomInput, { target: { value: '2' } });
     expect(onChange).toHaveBeenCalledWith('render.zoom', 2);
   });
