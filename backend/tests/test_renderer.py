@@ -10,7 +10,7 @@ def test_render_params_returns_normalized_array() -> None:
     params = CliffordParams(
         equations={"a": -1.4, "b": 1.6, "c": 1.0, "d": 0.7},
         output_recipe={"iterations": 5_000, "width": 64, "height": 64},
-        render={
+        view={
             "zoom": 1.0,
             "offset_x": 0.0,
             "offset_y": 0.0,
@@ -32,7 +32,7 @@ def test_render_params_gaussian_splat_mode() -> None:
     params = CliffordParams(
         equations={"a": -1.4, "b": 1.6, "c": 1.0, "d": 0.7},
         output_recipe={"iterations": 5_000, "width": 64, "height": 64},
-        render={
+        view={
             "zoom": 1.0,
             "offset_x": 0.0,
             "offset_y": 0.0,
@@ -55,7 +55,7 @@ def test_render_params_binning_splat_mode() -> None:
     params = CliffordParams(
         equations={"a": -1.4, "b": 1.6, "c": 1.0, "d": 0.7},
         output_recipe={"iterations": 5_000, "width": 64, "height": 64},
-        render={
+        view={
             "zoom": 1.0,
             "offset_x": 0.0,
             "offset_y": 0.0,
