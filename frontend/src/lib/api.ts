@@ -1,10 +1,12 @@
 import type {
-  AnimationPreset,
   BackendAnimationRequest,
   BackendRenderSettings,
   CliffordParams,
-  Preset,
+  CreationSnapshot,
+  FractalFamily,
+  FractalParams,
   Timeline,
+  VisualAnchor,
 } from './types';
 import { isLSystemParams, isIFSParams } from './types';
 import {
@@ -29,77 +31,73 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-export async function savePreset(params: CliffordParams, name = '未命名预设'): Promise<Preset> {
-  const backendParams = toBackendParams(params);
-  return request<Preset>('/api/v1/params/presets', {
-    method: 'POST',
-    body: JSON.stringify({ params: backendParams, name, is_animation: false }),
-  });
+export async function listVisualAnchors(): Promise<VisualAnchor[]> {
+  const raw = await request<Record<string, unknown>[]>('/api/v1/visual-anchors');
+  return raw.map((anchor) => ({
+    id: anchor.id as string,
+    family: anchor.family as FractalFamily,
+    name: anchor.name as string,
+    params: fromBackendParams(anchor.params as Record<string, unknown>),
+  }));
 }
 
-export async function saveAnimationPreset(
-  params: CliffordParams,
-  timeline: Timeline,
-  name = '未命名动画'
-): Promise<AnimationPreset> {
-  const backendParams = toBackendParams(params);
-  return request<AnimationPreset>('/api/v1/params/presets', {
-    method: 'POST',
-    body: JSON.stringify({
-      params: backendParams,
-      name,
-      timeline: toBackendTimeline(timeline),
-      is_animation: true,
-    }),
-  });
+export async function getVisualAnchor(id: string): Promise<VisualAnchor> {
+  const raw = await request<Record<string, unknown>>(`/api/v1/visual-anchors/${id}`);
+  return {
+    id: raw.id as string,
+    family: raw.family as FractalFamily,
+    name: raw.name as string,
+    params: fromBackendParams(raw.params as Record<string, unknown>),
+  };
 }
 
-export async function listPresets(): Promise<Preset[]> {
-  const raw = await request<Record<string, unknown>[]>('/api/v1/params/presets');
-  return raw.map((preset) => {
-    const mapped: Preset = {
-      id: preset.id as string,
-      name: preset.name as string,
-      family: preset.family as string,
-      params: fromBackendParams(preset.params as Record<string, unknown>),
-      createdAt: (preset.created_at as string | undefined) || (preset.createdAt as string | undefined) || '',
+export async function listSnapshots(): Promise<CreationSnapshot[]> {
+  const raw = await request<Record<string, unknown>[]>('/api/v1/snapshots');
+  return raw.map((snapshot) => {
+    const mapped: CreationSnapshot = {
+      id: snapshot.id as string,
+      family: snapshot.family as FractalFamily,
+      name: snapshot.name as string,
+      params: fromBackendParams(snapshot.params as Record<string, unknown>),
+      timeline: snapshot.timeline
+        ? fromBackendTimeline(snapshot.timeline as Record<string, unknown>)
+        : null,
+      createdAt: (snapshot.created_at as string | undefined) || '',
     };
-    if (preset.is_animation !== undefined && preset.is_animation !== null) {
-      mapped.isAnimation = preset.is_animation as boolean;
-    }
-    if (preset.timeline !== undefined && preset.timeline !== null) {
-      mapped.timeline = fromBackendTimeline(preset.timeline as Record<string, unknown>);
-    }
     return mapped;
   });
 }
 
-export async function getPreset(id: string): Promise<Preset> {
-  const raw = await request<Record<string, unknown>>(`/api/v1/params/presets/${id}`);
-  const mapped: Preset = {
+export async function createSnapshot(
+  params: FractalParams,
+  name: string,
+  timeline: Timeline | null = null,
+): Promise<CreationSnapshot> {
+  const backendParams = toBackendParams(params);
+  const body: Record<string, unknown> = { params: backendParams, name };
+  if (timeline !== null) {
+    body.timeline = toBackendTimeline(timeline);
+  }
+  const raw = await request<Record<string, unknown>>('/api/v1/snapshots', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+  return {
     id: raw.id as string,
+    family: raw.family as FractalFamily,
     name: raw.name as string,
-    family: raw.family as string,
     params: fromBackendParams(raw.params as Record<string, unknown>),
-    createdAt: (raw.created_at as string | undefined) || (raw.createdAt as string | undefined) || '',
+    timeline: raw.timeline
+      ? fromBackendTimeline(raw.timeline as Record<string, unknown>)
+      : null,
+    createdAt: (raw.created_at as string | undefined) || '',
   };
-  if (raw.is_animation !== undefined && raw.is_animation !== null) {
-    mapped.isAnimation = raw.is_animation as boolean;
-  }
-  if (raw.timeline !== undefined && raw.timeline !== null) {
-    mapped.timeline = fromBackendTimeline(raw.timeline as Record<string, unknown>);
-  }
-  return mapped;
 }
 
-export async function deletePreset(id: string): Promise<{ deleted: boolean }> {
-  return request<{ deleted: boolean }>(`/api/v1/params/presets/${id}`, {
+export async function deleteSnapshot(id: string): Promise<{ deleted: boolean }> {
+  return request<{ deleted: boolean }>(`/api/v1/snapshots/${id}`, {
     method: 'DELETE',
   });
-}
-
-export async function listBuiltinPresets(): Promise<{ presets: string[] }> {
-  return request<{ presets: string[] }>('/api/v1/params/clifford/builtins');
 }
 
 export function buildAnimationRequest(
