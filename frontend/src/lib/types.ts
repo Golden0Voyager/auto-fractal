@@ -227,7 +227,7 @@ export interface BackendView {
   offset_y: number;
   gamma: number;
   exposure: number;
-  /** L-System render does not include splat_mode. */
+  /** L-System view does not include splat_mode. */
   splat_mode?: View['splatMode'];
 }
 

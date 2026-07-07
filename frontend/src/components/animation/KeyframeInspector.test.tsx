@@ -20,7 +20,7 @@ const KEYFRAME: KeyframeParams = {
 };
 
 describe('KeyframeInspector', () => {
-  it('updates render zoom', () => {
+  it('updates view zoom', () => {
     const onChange = vi.fn();
     render(<KeyframeInspector baseParams={BASE} keyframeParams={KEYFRAME} onChange={onChange} />);
     const zoomInput = screen.getByLabelText('缩放', { exact: false });
