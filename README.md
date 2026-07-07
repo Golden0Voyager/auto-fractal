@@ -13,7 +13,7 @@
 - **Dual-Rendering Architecture**: Native WebGL fragment shaders for instant, 60fps interactive web preview combined with parallel JIT-compiled CPU (Numba/NumPy) rendering for extreme high-fidelity capture.
 - **Shared Parametric Contract**: Consistent mathematical representation controlled by canonical schemas in `modules/<family>/schema.json` supporting Clifford, Peter de Jong, and Svensson attractor families.
 - **Sensory Technical Translation**: Interactive sliders mapped directly to technical fields (e.g., particle density, chaos perturbation, exposure, and gamma).
-- **Preset Synchronization**: Offline Preset management with bidirectional synchronization between SQLite database records and the browser's local candidate list.
+- **CreationSnapshot & VisualAnchor Management**: Offline creation snapshot and visual anchor management with bidirectional synchronization between SQLite database records and the browser's local candidate list.
 
 ## Quick Start
 
@@ -44,6 +44,6 @@ cd frontend && pnpm test --run
 ## Project Directory Layout
 
 - `frontend/` — React + TS + Vite + native WebGL progressive/single-pass canvas.
-- `backend/` — FastAPI + SQLite preset management + offline render queue.
+- `backend/` — FastAPI + SQLite creation snapshot / visual anchor management + offline render queue.
 - `modules/` — Abstract mathematical modules containing parameter schemas and offline CPU renderers.
 - `tests/` — Cross-end mathematical determinism and regression test suite.
