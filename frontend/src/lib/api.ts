@@ -6,6 +6,7 @@ import type {
   CreationSnapshot,
   FractalFamily,
   FractalParams,
+  IFSSpecific,
   Timeline,
   VisualAnchor,
 } from './types';
@@ -118,7 +119,7 @@ export function buildAnimationRequest(
     offset_y: params.view.offsetY,
   };
   if (!isLSystemParams(params)) {
-    view.splat_mode = (params as AttractorParams).view.splatMode;
+    view.splat_mode = (params as AttractorParams | IFSSpecific).view.splatMode;
   }
 
   const baseRequest: BackendAnimationRequest = {
