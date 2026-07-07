@@ -13,10 +13,10 @@ from models.schemas import (
     KeyframeEquations,
     KeyframeIFSTransform,
     KeyframeParams,
-    KeyframeRender,
+    KeyframeView,
     OutputRecipe,
-    RenderSettings,
     Timeline,
+    View,
 )
 from services.animation_renderer import (
     _build_frame_params,
@@ -48,7 +48,7 @@ def test_interpolate_keyframes_two() -> None:
         time=0.0,
         params=KeyframeParams(
             equations=KeyframeEquations(a=-1.4, b=1.6, c=1.0, d=0.7),
-            render=KeyframeRender(zoom=1.0, offset_x=0.0, offset_y=0.0),
+            view=KeyframeView(zoom=1.0, offset_x=0.0, offset_y=0.0),
             color=KeyframeColor(background=(0.0, 0.0, 0.0), foreground=(1.0, 1.0, 1.0)),
         ),
         easing=EasingType.linear,
@@ -57,7 +57,7 @@ def test_interpolate_keyframes_two() -> None:
         time=10.0,
         params=KeyframeParams(
             equations=KeyframeEquations(a=1.4, b=-1.6, c=-1.0, d=-0.7),
-            render=KeyframeRender(zoom=2.0, offset_x=1.0, offset_y=-1.0),
+            view=KeyframeView(zoom=2.0, offset_x=1.0, offset_y=-1.0),
             color=KeyframeColor(background=(1.0, 1.0, 1.0), foreground=(0.0, 0.0, 0.0)),
         ),
         easing=EasingType.linear,
@@ -66,7 +66,7 @@ def test_interpolate_keyframes_two() -> None:
 
     result = _interpolate_keyframes(timeline.keyframes, 5.0)
     assert result["equations"]["a"] == pytest.approx(0.0, abs=1e-6)
-    assert result["render"]["zoom"] == pytest.approx(1.5, abs=1e-6)
+    assert result["view"]["zoom"] == pytest.approx(1.5, abs=1e-6)
     assert result["color"]["background"] == pytest.approx((0.5, 0.5, 0.5), abs=1e-6)
 
 
@@ -81,7 +81,7 @@ def test_build_frame_params() -> None:
                     time=0.0,
                     params=KeyframeParams(
                         equations=KeyframeEquations(a=-1.4, b=1.6, c=1.0, d=0.7),
-                        render=KeyframeRender(zoom=1.0),
+                        view=KeyframeView(zoom=1.0),
                         color=KeyframeColor(),
                     ),
                     easing=EasingType.linear,
@@ -90,20 +90,20 @@ def test_build_frame_params() -> None:
                     time=1.0,
                     params=KeyframeParams(
                         equations=KeyframeEquations(a=-1.4, b=1.6, c=1.0, d=0.7),
-                        render=KeyframeRender(zoom=2.0),
+                        view=KeyframeView(zoom=2.0),
                         color=KeyframeColor(),
                     ),
                     easing=EasingType.linear,
                 ),
             ],
         ),
-        render=RenderSettings(),
+        view=View(),
         output_recipe=OutputRecipe(iterations=1_000, width=64, height=64),
         color=AnimationColorSettings(),
     )
     params = _build_frame_params(animation, 0.5)
     assert params.family == "clifford"
-    assert params.render.zoom == pytest.approx(1.5, abs=1e-6)
+    assert params.view.zoom == pytest.approx(1.5, abs=1e-6)
     assert params.output_recipe.iterations == 1_000
 
 
@@ -118,7 +118,7 @@ def test_build_frame_params_ifs_iterations_fixed() -> None:
                 Keyframe(
                     time=0.0,
                     params=KeyframeParams(
-                        render=KeyframeRender(zoom=1.0),
+                        view=KeyframeView(zoom=1.0),
                         color=KeyframeColor(),
                         ifs_transforms=[
                             KeyframeIFSTransform(
@@ -131,7 +131,7 @@ def test_build_frame_params_ifs_iterations_fixed() -> None:
                 Keyframe(
                     time=1.0,
                     params=KeyframeParams(
-                        render=KeyframeRender(zoom=2.0),
+                        view=KeyframeView(zoom=2.0),
                         color=KeyframeColor(),
                         ifs_transforms=[
                             KeyframeIFSTransform(
@@ -143,7 +143,7 @@ def test_build_frame_params_ifs_iterations_fixed() -> None:
                 ),
             ],
         ),
-        render=RenderSettings(),
+        view=View(),
         output_recipe=OutputRecipe(iterations=1_000, width=64, height=64),
         color=AnimationColorSettings(),
     )
@@ -175,7 +175,7 @@ def test_render_animation_frames_calls_progress(tmp_path: Path, monkeypatch: pyt
                     time=0.0,
                     params=KeyframeParams(
                         equations=KeyframeEquations(a=-1.4, b=1.6, c=1.0, d=0.7),
-                        render=KeyframeRender(),
+                        view=KeyframeView(),
                         color=KeyframeColor(),
                     ),
                     easing=EasingType.linear,
@@ -184,14 +184,14 @@ def test_render_animation_frames_calls_progress(tmp_path: Path, monkeypatch: pyt
                     time=0.2,
                     params=KeyframeParams(
                         equations=KeyframeEquations(a=-1.4, b=1.6, c=1.0, d=0.7),
-                        render=KeyframeRender(),
+                        view=KeyframeView(),
                         color=KeyframeColor(),
                     ),
                     easing=EasingType.linear,
                 ),
             ],
         ),
-        render=RenderSettings(),
+        view=View(),
         output_recipe=OutputRecipe(iterations=1_000, width=64, height=64),
         color=AnimationColorSettings(),
     )
