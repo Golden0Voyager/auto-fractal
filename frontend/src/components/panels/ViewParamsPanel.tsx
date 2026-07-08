@@ -30,7 +30,7 @@ export function ViewParamsPanel({ params, onChange }: ViewParamsPanelProps) {
         value={view.zoom}
         defaultValue={defaultView.zoom}
         min={0.1}
-        max={5}
+        max={10}
         step={0.01}
         onChange={(value) => onChange('view.zoom', value)}
       />
