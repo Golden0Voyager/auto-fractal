@@ -80,6 +80,34 @@ def test_schema_blend_mode_accepted() -> None:
     assert params.color.blend_mode == "screen"
 
 
+def test_lsystem_view_strips_splat_mode() -> None:
+    """L-System runtime model should not carry splat_mode even if supplied."""
+    from models.schemas import LSystemParams
+
+    params = LSystemParams(
+        axiom="F",
+        rules=[{"symbol": "F", "replacement": "F+F"}],
+        view={"zoom": 1.0, "splat_mode": "binning"},
+    )
+    assert params.view.zoom == 1.0
+    assert not hasattr(params.view, "splat_mode")
+
+
+def test_lsystem_legacy_render_migrated_without_splat_mode() -> None:
+    """Legacy L-System render payload loses splat_mode during migration."""
+    from models.schemas import LSystemParams
+
+    params = LSystemParams.model_validate(
+        {
+            "axiom": "F",
+            "rules": [{"symbol": "F", "replacement": "F+F"}],
+            "render": {"zoom": 1.5, "splat_mode": "gaussian"},
+        }
+    )
+    assert params.view.zoom == 1.5
+    assert not hasattr(params.view, "splat_mode")
+
+
 def test_keyframe_params_uses_view() -> None:
     kf = KeyframeParams()
     assert hasattr(kf, "view")

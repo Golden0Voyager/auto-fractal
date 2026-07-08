@@ -47,6 +47,26 @@ class View(BaseModel):
         return data
 
 
+class LSystemView(BaseModel):
+    """View parameters for L-System (no splat_mode)."""
+
+    zoom: float = Field(ge=0.1, le=10.0, default=1.0)
+    offset_x: float = Field(default=0.0)
+    offset_y: float = Field(default=0.0)
+    gamma: float = Field(ge=0.1, le=5.0, default=2.0)
+    exposure: float = Field(ge=0.1, le=10.0, default=3.0)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _drop_legacy_output_fields(cls, data: dict) -> dict:
+        if not isinstance(data, dict):
+            return data
+        data = dict(data)
+        for key in ("iterations", "width", "height", "format", "splat_mode"):
+            data.pop(key, None)
+        return data
+
+
 class ColorSettings(BaseModel):
     """Color and palette settings."""
 
@@ -317,7 +337,7 @@ class LSystemParams(BaseModel):
     draw_symbols: str = Field(default="F")
     push_pop_symbols: str = Field(default="[]")
     turn_symbols: LSystemTurnSymbols = Field(default_factory=LSystemTurnSymbols)
-    view: View = Field(default_factory=View)
+    view: LSystemView = Field(default_factory=LSystemView)
     output_recipe: OutputRecipe = Field(default_factory=OutputRecipe)
     color: ColorSettings = Field(default_factory=ColorSettings)
     preview: PreviewSettings = Field(default_factory=PreviewSettings)
