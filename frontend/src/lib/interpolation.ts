@@ -1,4 +1,4 @@
-import type { CliffordParams, EasingType, IFSSpecific, IFSTransform, KeyframeParams, Timeline } from './types';
+import type { CliffordParams, EasingType, IFSTransform, KeyframeParams, Timeline } from './types';
 import { isIFSParams, isLSystemParams } from './types';
 
 export function ease(t: number, easing: EasingType): number {
@@ -152,10 +152,9 @@ export function paramsAtTime(
   };
 
   if (isIFSParams(baseParams)) {
-    const ifsBase = baseParams as IFSSpecific;
     return {
-      ...ifsBase,
-      transforms: interpolated.ifsTransforms ?? ifsBase.transforms,
+      ...baseParams,
+      transforms: interpolated.ifsTransforms ?? baseParams.transforms,
       view: shared.view,
       color: shared.color,
     } as CliffordParams;

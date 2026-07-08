@@ -220,7 +220,7 @@ export interface CreationSnapshot {
   createdAt: string;
 }
 
-/** Backend payload for /api/v1/animation/render (snake_case fields). */
+/** Backend payload counterpart of {@link View} (snake_case fields). */
 export interface BackendView {
   zoom: number;
   offset_x: number;
