@@ -325,7 +325,7 @@ export function fromBackendTimeline(data: Record<string, unknown>): Timeline {
       offsetX: (rawView['offset_x'] as number) ?? (rawView['offsetX'] as number) ?? 0,
       offsetY: (rawView['offset_y'] as number) ?? (rawView['offsetY'] as number) ?? 0,
       gamma: (rawView['gamma'] as number) ?? 2.0,
-      exposure: (rawView['exposure'] as number) ?? 1.0,
+      exposure: (rawView['exposure'] as number) ?? 3.0,
     };
 
     const color = {
