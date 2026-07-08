@@ -68,6 +68,18 @@ def test_view_key_takes_precedence_over_render() -> None:
     assert params.view.zoom == 3.0
 
 
+def test_schema_blend_mode_accepted() -> None:
+    """JSON schema uses camelCase blendMode; Pydantic should accept it."""
+    payload = {
+        "family": "clifford",
+        "version": "1.0.0",
+        "equations": {"a": -1.4, "b": 1.6, "c": 1.0, "d": 0.7},
+        "color": {"palette": "inferno", "blendMode": "screen"},
+    }
+    params = CliffordParams.model_validate(payload)
+    assert params.color.blend_mode == "screen"
+
+
 def test_keyframe_params_uses_view() -> None:
     kf = KeyframeParams()
     assert hasattr(kf, "view")

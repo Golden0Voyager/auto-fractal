@@ -57,7 +57,7 @@ class ColorSettings(BaseModel):
     foreground: tuple[float, float, float] = Field(default=(1.0, 1.0, 1.0))
     blend_mode: Literal[
         "normal", "multiply", "screen", "lighten", "darken", "invert"
-    ] = Field(default="normal")
+    ] = Field(default="normal", alias="blendMode")
 
 
 PreviewQuality = Literal["draft", "balanced", "refined"]
