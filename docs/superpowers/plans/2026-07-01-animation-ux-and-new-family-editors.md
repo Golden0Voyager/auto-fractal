@@ -1,5 +1,12 @@
 # 动画模式交互优化与新算法家族参数编辑器实现计划
 
+<!--
+Historical note: This document predates the render → view rename (ADR-0004).
+References to `render`/`RenderSettings` as a canonical field or model name
+should be read as `view`/`View`. Legacy payloads are still migrated at runtime.
+-->
+
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** 重写动画模式交互（可拖拽时间轴、关键帧检查器、动画模式下输出设置可用），并优化 IFS / L-System 参数编辑器的交互体验（预设模板、概率可视化、规则外置、触发模式真正生效）。

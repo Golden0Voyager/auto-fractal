@@ -1,5 +1,12 @@
 # Output Recipe 导出配方实现计划
 
+<!--
+Historical note: This document predates the render → view rename (ADR-0004).
+References to `render`/`RenderSettings` as a canonical field or model name
+should be read as `view`/`View`. Legacy payloads are still migrated at runtime.
+-->
+
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** 将输出相关配置（尺寸、迭代次数、格式、DPI、色彩空间）从 `RenderSettings` 解耦为独立的 `OutputRecipe`，使最终印刷输出与观察/视图参数分离，符合 CONTEXT.md 中的领域模型。

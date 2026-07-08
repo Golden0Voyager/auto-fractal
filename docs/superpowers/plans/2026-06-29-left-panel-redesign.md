@@ -1,5 +1,12 @@
 # LeftPanel UI 重设计实现计划
 
+<!--
+Historical note: This document predates the render → view rename (ADR-0004).
+References to `render`/`RenderSettings` as a canonical field or model name
+should be read as `view`/`View`. Legacy payloads are still migrated at runtime.
+-->
+
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 将 `LeftPanel.tsx` 从单一家族混编面板重构为“稳定骨架 + 可折叠区块 + 家族专属编辑器”的组件化结构，解决家族切换导致的界面剧变问题。

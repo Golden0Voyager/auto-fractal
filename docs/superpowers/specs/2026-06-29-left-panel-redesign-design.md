@@ -1,5 +1,12 @@
 # 左侧面板 UI 简化设计 — 稳定面板骨架 + 可折叠高级属性
 
+<!--
+Historical note: This document predates the render → view rename (ADR-0004).
+References to `render`/`RenderSettings` as a canonical field or model name
+should be read as `view`/`View`. Legacy payloads are still migrated at runtime.
+-->
+
+
 **日期**：2026-06-29  
 **范围**：`frontend/src/components/panels/LeftPanel.tsx` 及其子组件  
 **目标**：解决算法家族切换后界面结构剧变带来的学习和操作成本，同时保留用户对高级参数的自由折叠/展开控制权。

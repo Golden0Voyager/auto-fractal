@@ -1,5 +1,12 @@
 # Preview Quality Implementation Plan
 
+<!--
+Historical note: This document predates the render → view rename (ADR-0004).
+References to `render`/`RenderSettings` as a canonical field or model name
+should be read as `view`/`View`. Legacy payloads are still migrated at runtime.
+-->
+
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Add `preview.quality` (`draft` / `balanced` / `refined`) to decouple the browser preview sampling budget from export `render.iterations`, improving real-time parameter feedback.
