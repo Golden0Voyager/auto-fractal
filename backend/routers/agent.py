@@ -87,9 +87,15 @@ def _sanitize_timeline(timeline: dict[str, Any]) -> dict[str, Any]:
     keyframes = timeline.get("keyframes", [])
     for kf in keyframes:
         params = kf.get("params", {})
-        # Normalize legacy `render` keyframes to the canonical `view` field.
+        # Normalize legacy `render` keyframes to the canonical `view` field,
+        # stripping output-only fields so they do not leak into KeyframeView.
         if "render" in params and "view" not in params:
-            params["view"] = params.pop("render")
+            view = params.pop("render")
+            if isinstance(view, dict):
+                view = dict(view)
+                for key in ("iterations", "width", "height", "format"):
+                    view.pop(key, None)
+            params["view"] = view
         equations = params.get("equations", {})
         for key in ("a", "b", "c", "d"):
             equations[key] = _clamp(float(equations.get(key, 0)), -3.0, 3.0)
