@@ -2,7 +2,7 @@
 
 from collections.abc import Callable
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 import numpy as np
 from config import settings
@@ -95,6 +95,7 @@ def render_params(
             progress_callback=progress_callback,
         )
 
+    render_fn: Any
     if params.family == "clifford":
         render_fn = render_clifford
     elif params.family == "dejong":

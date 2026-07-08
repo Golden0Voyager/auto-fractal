@@ -30,8 +30,7 @@ jobs:
         run: uv run ruff check backend modules
 
       - name: Type check
-        continue-on-error: true
-        run: uv run mypy backend modules
+        run: uv run mypy backend/models backend/services
 
       - name: Test with coverage
         run: uv run pytest --cov

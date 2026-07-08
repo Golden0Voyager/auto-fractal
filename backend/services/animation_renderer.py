@@ -2,7 +2,7 @@
 
 from collections.abc import Callable
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from config import settings
 from models.schemas import (
@@ -109,7 +109,7 @@ def _lerp_ifs_transforms(
     return result
 
 
-def _interpolate_keyframes(keyframes: list[Keyframe], time: float) -> dict[str, object]:
+def _interpolate_keyframes(keyframes: list[Keyframe], time: float) -> dict[str, Any]:
     """Find surrounding keyframes and interpolate parameters."""
     if time <= keyframes[0].time:
         return keyframes[0].params.model_dump()
@@ -134,7 +134,7 @@ def _interpolate_keyframes(keyframes: list[Keyframe], time: float) -> dict[str, 
             color = p1["color"]
             color2 = p2["color"]
 
-            base: dict[str, object] = {
+            base: dict[str, Any] = {
                 "view": {
                     "zoom": _lerp(view["zoom"], view2["zoom"], t_eased),
                     "offset_x": _lerp(view["offset_x"], view2["offset_x"], t_eased),

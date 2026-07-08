@@ -86,10 +86,10 @@ def export_tiff(
         "DocumentName": f"auto_fractal_{params.family}_{params.output_recipe.format}",
     }
 
-    extratags: list[tuple[int, int, int, bytes]] = []
+    extratags: list[tuple[int, int, int, bytes, bool]] = []
     if ADOBE_RGB_PROFILE_PATH.exists():
         icc_bytes = ADOBE_RGB_PROFILE_PATH.read_bytes()
-        extratags.append((ICC_PROFILE_TIFF_TAG, _TIFF_TYPE_UNDEFINED, len(icc_bytes), icc_bytes))
+        extratags.append((ICC_PROFILE_TIFF_TAG, _TIFF_TYPE_UNDEFINED, len(icc_bytes), icc_bytes, True))
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
     tifffile.imwrite(
