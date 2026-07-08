@@ -1,5 +1,4 @@
-import pytest
-from models.schemas import CliffordParams, View, AnimationRequest, KeyframeParams
+from models.schemas import AnimationRequest, CliffordParams, KeyframeParams, View
 
 
 def test_view_defaults() -> None:
