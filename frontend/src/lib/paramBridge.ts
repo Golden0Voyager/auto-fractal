@@ -25,6 +25,7 @@ export const DEFAULT_PARAMS: CliffordSpecific = {
     splatMode: 'gaussian',
   },
   outputRecipe: {
+    device: 'auto',
     iterations: 10_000_000,
     width: 1920,
     height: 1080,
