@@ -234,7 +234,6 @@ class MLXBackend:
             )
             max_count = int(counts.max().item())
 
-            mx.random.seed(seed_base + batch_start)
             for i in range(max_count):
                 r = mx.random.uniform(shape=(batch_n,))
                 idx = select_transform(r)
