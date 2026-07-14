@@ -1,6 +1,5 @@
 # backend/tests/test_output_recipe.py
 import pytest
-from pydantic import ValidationError
 from models.schemas import (
     AnimationRequest,
     CliffordParams,
@@ -13,6 +12,7 @@ from models.schemas import (
     OutputRecipe,
     SvenssonParams,
 )
+from pydantic import ValidationError
 
 MIGRATION_CASES = [
     ("clifford", CliffordParams),
