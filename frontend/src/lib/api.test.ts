@@ -42,6 +42,7 @@ function backendCliffordParams(overrides: Record<string, unknown> = {}) {
       splat_mode: 'gaussian',
     },
     output_recipe: {
+      device: 'auto',
       iterations: 20_000_000,
       width: 2048,
       height: 1080,
@@ -101,6 +102,7 @@ function frontendCliffordParams(): CliffordParams {
       splatMode: 'gaussian',
     },
     outputRecipe: {
+      device: 'auto',
       iterations: 20_000_000,
       width: 2048,
       height: 1080,
@@ -136,6 +138,7 @@ describe('buildAnimationRequest', () => {
       splatMode: 'gaussian',
     },
     outputRecipe: {
+      device: 'auto',
       iterations: 20_000_000,
       width: 2048,
       height: 1080,

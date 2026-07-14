@@ -24,6 +24,7 @@ class OutputRecipe(BaseModel):
     dpi: int = Field(ge=72, le=600, default=300)
     format: Literal["tiff", "png"] = Field(default="tiff")
     color_space: Literal["sRGB", "AdobeRGB", "DisplayP3"] = Field(default="sRGB")
+    device: Literal["auto", "cpu", "cuda", "mlx"] = Field(default="auto")
 
 
 class View(BaseModel):

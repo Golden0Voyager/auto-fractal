@@ -237,6 +237,16 @@
             "DisplayP3"
           ],
           "default": "sRGB"
+        },
+        "device": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "cpu",
+            "cuda",
+            "mlx"
+          ],
+          "default": "auto"
         }
       }
     }

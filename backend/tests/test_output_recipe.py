@@ -12,6 +12,7 @@ from models.schemas import (
     OutputRecipe,
     SvenssonParams,
 )
+from pydantic import ValidationError
 
 MIGRATION_CASES = [
     ("clifford", CliffordParams),
@@ -116,3 +117,16 @@ def test_legacy_ifs_top_level_iterations_preserved() -> None:
     }
     params = IFSParams.model_validate(payload)
     assert params.output_recipe.iterations == 25_000_000
+
+
+def test_output_recipe_defaults_to_auto() -> None:
+    recipe = OutputRecipe()
+    assert recipe.device == "auto"
+
+
+def test_output_recipe_device_validation() -> None:
+    recipe = OutputRecipe(device="cuda")
+    assert recipe.device == "cuda"
+
+    with pytest.raises(ValidationError):
+        OutputRecipe(device="opencl")

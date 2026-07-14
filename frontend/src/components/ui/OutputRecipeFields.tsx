@@ -77,6 +77,21 @@ export function OutputRecipeFields({
           <option value="DisplayP3">Display P3</option>
         </select>
       </div>
+      <div className="setting-row">
+        <label htmlFor="output-device">渲染设备</label>
+        <select
+          id="output-device"
+          value={outputRecipe.device}
+          disabled={disabled}
+          onChange={(e) => update('device', e.target.value)}
+          className="setting-input"
+        >
+          <option value="auto">自动</option>
+          <option value="cpu">CPU</option>
+          <option value="cuda">CUDA</option>
+          <option value="mlx">MLX</option>
+        </select>
+      </div>
     </div>
   );
 }
