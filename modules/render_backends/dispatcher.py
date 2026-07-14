@@ -116,5 +116,19 @@ def render_with_backend(
     progress_callback: Callable[[float], None] | None = None,
 ) -> np.ndarray:
     """Convenience dispatcher that reads device from params."""
-    backend = dispatch_backend(params.output_recipe.device)
-    return backend.render(params, progress_callback)
+    requested = params.output_recipe.device
+    backend = dispatch_backend(requested)
+    try:
+        return backend.render(params, progress_callback)
+    except NotImplementedError:
+        if requested == "auto":
+            # Try next available backend.
+            available = _available_backends()
+            for b in available:
+                if b.name == backend.name:
+                    continue
+                try:
+                    return b.render(params, progress_callback)
+                except NotImplementedError:
+                    continue
+        raise
