@@ -2,7 +2,7 @@
 
 import numpy as np
 import pytest
-from models.schemas import CliffordParams
+from models.schemas import CliffordParams, IFSParams
 
 from modules.render_backends.cpu import CPUBackend
 from modules.render_backends.mlx import MLXBackend
@@ -87,3 +87,29 @@ def test_mlx_renders_ifs_shape() -> None:
     hist = backend.render(params)
     assert hist.shape == (64, 64)
     assert hist.sum() == params.output_recipe.iterations
+
+
+@pytest.mark.skipif(not _mlx_available(), reason="MLX not available")
+def test_mlx_cpu_ifs_visual_consistency() -> None:
+    pytest.importorskip("skimage.metrics")
+    from skimage.metrics import structural_similarity as ssim
+
+    params = IFSParams(
+        transforms=[
+            {"a": 0.5, "b": 0.0, "c": 0.0, "d": 0.5, "e": 0.0, "f": 0.0, "prob": 0.33},
+            {"a": 0.5, "b": 0.0, "c": 0.0, "d": 0.5, "e": 0.5, "f": 0.0, "prob": 0.33},
+            {"a": 0.5, "b": 0.0, "c": 0.0, "d": 0.5, "e": 0.25, "f": 0.5, "prob": 0.34},
+        ],
+        view={"zoom": 1.0, "offset_x": 0.0, "offset_y": 0.0, "gamma": 1.0, "exposure": 1.0},
+        output_recipe={"iterations": 50_000, "width": 128, "height": 128, "device": "mlx"},
+    )
+    cpu_hist = CPUBackend().render(params)
+    mlx_hist = MLXBackend().render(params)
+    assert cpu_hist.shape == mlx_hist.shape
+
+    combined_max = max(float(cpu_hist.max()), float(mlx_hist.max()), 1.0)
+    cpu_img = cpu_hist.astype(np.float64) / combined_max
+    mlx_img = mlx_hist.astype(np.float64) / combined_max
+    score = ssim(cpu_img, mlx_img, data_range=1.0)
+
+    assert score > 0.99
