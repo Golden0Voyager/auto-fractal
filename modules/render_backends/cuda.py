@@ -312,6 +312,10 @@ class CUDABackend:
         applied later by backend.services.renderer.py, so the backend contract
         deliberately stays at raw uint32 histograms.
         """
+        if params.family == "lsystem":
+            raise NotImplementedError(
+                "L-System rendering is CPU-only in this phase; use device='cpu' or 'auto'"
+            )
         if params.family in CUDA_STEP_TEMPLATES:
             return self._render_orbit_family(params, progress_callback)
         if params.family == "ifs":
