@@ -16,6 +16,7 @@ describe('paramConvert', () => {
       splatMode: 'gaussian',
     },
     outputRecipe: {
+      device: 'auto',
       iterations: 10_000_000,
       width: 1920,
       height: 1080,
@@ -45,6 +46,7 @@ describe('paramConvert', () => {
     it('serializes outputRecipe separately from view', () => {
       const backend = toBackendParams(sampleParams);
       expect(backend['output_recipe']).toEqual({
+        device: sampleParams.outputRecipe.device,
         iterations: sampleParams.outputRecipe.iterations,
         width: sampleParams.outputRecipe.width,
         height: sampleParams.outputRecipe.height,
@@ -110,6 +112,7 @@ describe('paramConvert', () => {
           exposure: 1.0,
         },
         output_recipe: {
+          device: 'auto',
           iterations: 10_000_000,
           width: 1920,
           height: 1080,
@@ -319,6 +322,7 @@ describe('paramConvert', () => {
           splat_mode: 'gaussian',
         },
         output_recipe: {
+          device: 'auto',
           iterations: 10_000_000,
           width: 1920,
           height: 1080,
@@ -382,6 +386,7 @@ describe('paramConvert', () => {
           exposure: 3.0,
         },
         output_recipe: {
+          device: 'auto',
           iterations: 10_000_000,
           width: 1920,
           height: 1080,
