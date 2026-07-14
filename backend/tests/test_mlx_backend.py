@@ -72,8 +72,6 @@ def test_mlx_cpu_gpu_visual_consistency() -> None:
 
 @pytest.mark.skipif(not _mlx_available(), reason="MLX GPU not available")
 def test_mlx_renders_ifs_shape() -> None:
-    from models.schemas import IFSParams
-
     params = IFSParams(
         transforms=[
             {"a": 0.5, "b": 0.0, "c": 0.0, "d": 0.5, "e": 0.0, "f": 0.0, "prob": 0.33},
