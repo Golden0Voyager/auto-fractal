@@ -34,14 +34,6 @@ void render_orbit(
     int seed_idx = blockIdx.x * blockDim.x + threadIdx.x;
     if (seed_idx >= n_seeds) return;
 
-    unsigned int rng_state = (unsigned int)(seed_base + seed_idx);
-    auto rand01 = [&]() -> float {
-        rng_state ^= rng_state << 13;
-        rng_state ^= rng_state >> 17;
-        rng_state ^= rng_state << 5;
-        return rng_state / 4294967295.0f;
-    };
-
     double x = seeds[seed_idx * 2];
     double y = seeds[seed_idx * 2 + 1];
 
@@ -64,6 +56,11 @@ void render_orbit(
 
 def _family_param_args(params: FractalParams) -> dict[str, Any]:
     """Return kernel arguments specific to the attractor family."""
+    family = params.family
+    if family == "ifs":
+        raise NotImplementedError(
+            f"CUDA backend does not yet support family '{family}'"
+        )
     eq = params.equations.model_dump()
     return {
         "a": eq["a"],
