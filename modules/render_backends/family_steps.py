@@ -76,6 +76,8 @@ def ikeda_step(x: float, y: float, eq: dict[str, float]) -> tuple[float, float]:
 
 
 def ifs_select_transform(r: float, cumsum: tuple[float, ...]) -> int:
+    if not cumsum:
+        raise ValueError("Empty transform cumsum")
     for i, p in enumerate(cumsum):
         if r < p:
             return i
@@ -140,6 +142,8 @@ CUDA_STEP_TEMPLATES: dict[str, str] = {
 
 
 def normalize_ifs_probs(transforms: list[dict[str, float]]) -> list[float]:
+    if not transforms:
+        return []
     probs = [t.get("prob", 0.25) for t in transforms]
     total = sum(probs)
     if total <= 0:
