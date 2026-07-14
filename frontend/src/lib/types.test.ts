@@ -37,6 +37,7 @@ describe('View types', () => {
         splatMode: 'gaussian',
       },
       outputRecipe: {
+        device: 'auto',
         iterations: 10_000_000,
         width: 1920,
         height: 1080,
@@ -70,6 +71,7 @@ describe('View types', () => {
         splatMode: 'binning',
       },
       outputRecipe: {
+        device: 'auto',
         iterations: 10_000_000,
         width: 1920,
         height: 1080,
@@ -109,6 +111,7 @@ describe('View types', () => {
         exposure: 1.0,
       },
       outputRecipe: {
+        device: 'auto',
         iterations: 10_000_000,
         width: 1920,
         height: 1080,
@@ -184,6 +187,7 @@ describe('View types', () => {
         exposure: 1.0,
       },
       output_recipe: {
+        device: 'auto',
         iterations: 10_000_000,
         width: 1920,
         height: 1080,
