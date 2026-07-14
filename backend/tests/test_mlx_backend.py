@@ -70,7 +70,7 @@ def test_mlx_cpu_gpu_visual_consistency() -> None:
     assert score > 0.99
 
 
-@pytest.mark.skipif(not _mlx_available(), reason="MLX GPU not available")
+@pytest.mark.skipif(not _mlx_available(), reason="MLX not available")
 def test_mlx_renders_ifs_shape() -> None:
     params = IFSParams(
         transforms=[
