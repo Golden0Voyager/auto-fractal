@@ -15,6 +15,7 @@ const BASE_PARAMS: CliffordParams = {
     splatMode: 'gaussian',
   },
   outputRecipe: {
+    device: 'auto',
     iterations: 1_000_000,
     width: 1920,
     height: 1080,
@@ -126,6 +127,7 @@ describe('IFS interpolation', () => {
       splatMode: 'gaussian',
     },
     outputRecipe: {
+      device: 'auto',
       iterations: 1_000_000, width: 1920, height: 1080,
       dpi: 300, format: 'tiff', colorSpace: 'sRGB',
     },
@@ -207,6 +209,7 @@ describe('L-System interpolation', () => {
       zoom: 1.0, offsetX: 0, offsetY: 0, gamma: 1, exposure: 1,
     },
     outputRecipe: {
+      device: 'auto',
       width: 1920, height: 1080,
       dpi: 300, format: 'tiff', colorSpace: 'sRGB',
       iterations: 0,
