@@ -287,6 +287,10 @@ class MLXBackend:
         params: FractalParams,
         progress_callback: Callable[[float], None] | None = None,
     ) -> np.ndarray:
+        if params.family == "lsystem":
+            raise NotImplementedError(
+                "L-System rendering is CPU-only in this phase; use device='cpu' or 'auto'"
+            )
         mlx_families = _cached_mlx_step_functions()
         if params.family in mlx_families:
             return self._render_orbit_family(
