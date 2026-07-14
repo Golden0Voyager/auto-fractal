@@ -169,6 +169,15 @@ class CUDABackend:
         params: FractalParams,
         progress_callback: Callable[[float], None] | None = None,
     ) -> np.ndarray:
+        """Render a raw uint32 density histogram.
+
+        Like CPUBackend, this returns the un-normalized orbit hit count for the
+        requested family. Gaussian blur, normalization, gamma and exposure are
+        applied later by backend.services.renderer.py, so the backend contract
+        deliberately stays at raw uint32 histograms.
+        """
+        if params.family == "ifs":
+            raise NotImplementedError("IFS is handled in Task 5")
         if params.family in CUDA_STEP_TEMPLATES:
             return self._render_orbit_family(params, progress_callback)
         raise NotImplementedError(
