@@ -24,12 +24,7 @@ void render_orbit(
     double zoom,
     double offset_x,
     double offset_y,
-    int seed_base,
-    double a,
-    double b,
-    double c,
-    double d,
-    double scale
+    {{FAMILY_PARAMS}}
 ) {
     int seed_idx = blockIdx.x * blockDim.x + threadIdx.x;
     if (seed_idx >= n_seeds) return;
@@ -54,9 +49,8 @@ void render_orbit(
 '''
 
 
-def _family_param_args(params: FractalParams) -> dict[str, Any]:
+def _family_param_args(family: str, params: FractalParams) -> dict[str, Any]:
     """Return kernel arguments specific to the attractor family."""
-    family = params.family
     if family == "ifs":
         raise NotImplementedError(
             f"CUDA backend does not yet support family '{family}'"
@@ -70,10 +64,14 @@ def _family_param_args(params: FractalParams) -> dict[str, Any]:
     }
 
 
+_FAMILY_PARAM_DECL = "double a, double b, double c, double d, double scale"
+
+
 def _build_kernel(family: str) -> str:
     step = CUDA_STEP_TEMPLATES[family]
     return (
         _CUDA_ORBIT_KERNEL
+        .replace("{{FAMILY_PARAMS}}", _FAMILY_PARAM_DECL)
         .replace("{{STEP}}", step)
     )
 
@@ -104,15 +102,24 @@ class CUDABackend:
         zoom = params.view.zoom
         offset_x = params.view.offset_x
         offset_y = params.view.offset_y
+
+        # ORBIT_SCALES keeps GPU coordinate mapping consistent with the CPU
+        # renderers: Gumowski-Mira values are divided by 20 and Hopalong values
+        # by 25 before pixel mapping. A family with a CUDA step template but no
+        # scale entry would silently mis-render, so fail fast here.
+        if family not in ORBIT_SCALES:
+            raise ValueError(
+                f"Family '{family}' has a CUDA step template but is missing "
+                f"from ORBIT_SCALES"
+            )
         scale = ORBIT_SCALES[family]
 
         n_seeds = seed_count_for_iterations(iterations)
         base_iters = iterations // n_seeds
         remainder = iterations - base_iters * n_seeds
         warmup = 100
-        seed_base = 42
 
-        rng = np.random.default_rng(seed_base)
+        rng = np.random.default_rng(42)
         seeds = rng.uniform(-1.0, 1.0, size=(n_seeds, 2)).astype(np.float64)
 
         try:
@@ -126,7 +133,7 @@ class CUDABackend:
 
         block = 256
         grid = (n_seeds + block - 1) // block
-        extra = _family_param_args(params)
+        extra = _family_param_args(family, params)
 
         render_kernel(
             (grid,),
@@ -143,7 +150,6 @@ class CUDABackend:
                 np.float64(zoom),
                 np.float64(offset_x),
                 np.float64(offset_y),
-                np.int32(seed_base),
                 np.float64(extra["a"]),
                 np.float64(extra["b"]),
                 np.float64(extra["c"]),
