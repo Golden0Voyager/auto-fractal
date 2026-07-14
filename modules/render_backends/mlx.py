@@ -17,6 +17,16 @@ from modules.render_backends.base import GPUMemoryError
 from modules.render_backends.family_steps import ORBIT_SCALES, normalize_ifs_probs
 from modules.render_backends.mlx_family_steps import _mlx_step_functions
 
+# Cache the MLX step-function mapping so it is built only once per process.
+_mlx_step_functions_cache: dict[str, Callable] | None = None
+
+
+def _cached_mlx_step_functions() -> dict[str, Callable]:
+    global _mlx_step_functions_cache
+    if _mlx_step_functions_cache is None:
+        _mlx_step_functions_cache = _mlx_step_functions()
+    return _mlx_step_functions_cache
+
 
 class MLXBackend:
     """MLX backend for Apple Silicon CPU/GPU acceleration."""
@@ -155,6 +165,9 @@ class MLXBackend:
         transforms = [t.model_dump() for t in params.transforms]
         n_t = len(transforms)
         probs = normalize_ifs_probs(transforms)
+        # MLX float64 is CPU-only, so keep IFS probabilities and coordinates in
+        # float32. Cumulative probabilities are bounded in [0, 1] and the small
+        # precision loss is negligible for transform selection.
         cumsum = np.cumsum(probs).astype(np.float32)
 
         n_seeds = seed_count_for_iterations(iterations)
@@ -206,11 +219,14 @@ class MLXBackend:
             points_x = []
             points_y = []
             active_masks = []
-            counts = [
-                base_iters + (1 if idx < remainder else 0)
-                for idx in range(batch_start, batch_end)
-            ]
-            max_count = max(counts)
+            counts = mx.array(
+                [
+                    base_iters + (1 if idx < remainder else 0)
+                    for idx in range(batch_start, batch_end)
+                ],
+                dtype=mx.int32,
+            )
+            max_count = int(counts.max().item())
 
             for i in range(max_count):
                 r = mx.random.uniform(shape=(batch_n,))
@@ -218,7 +234,7 @@ class MLXBackend:
                 nx = t_a[idx] * xs + t_b[idx] * ys + t_e[idx]
                 ny = t_c[idx] * xs + t_d[idx] * ys + t_f[idx]
                 xs, ys = nx, ny
-                active = mx.array(counts) > i
+                active = counts > i
                 points_x.append(xs)
                 points_y.append(ys)
                 active_masks.append(active)
@@ -267,7 +283,7 @@ class MLXBackend:
         params: FractalParams,
         progress_callback: Callable[[float], None] | None = None,
     ) -> np.ndarray:
-        mlx_families = _mlx_step_functions()
+        mlx_families = _cached_mlx_step_functions()
         if params.family in mlx_families:
             return self._render_orbit_family(
                 params, progress_callback, mlx_families
