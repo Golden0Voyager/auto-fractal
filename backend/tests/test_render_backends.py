@@ -7,7 +7,7 @@ from models.schemas import CliffordParams
 from modules.render_backends import dispatcher as dispatcher_mod
 from modules.render_backends.base import DeviceNotAvailableError
 from modules.render_backends.cpu import CPUBackend
-from modules.render_backends.dispatcher import dispatch_backend
+from modules.render_backends.dispatcher import dispatch_backend, render_with_backend
 
 
 def test_cpu_backend_is_available() -> None:
@@ -58,3 +58,19 @@ def test_cpu_backend_renders_clifford() -> None:
     assert img.shape == (64, 64)
     assert img.dtype == np.uint32
     assert np.any(img > 0)
+
+
+def test_auto_fallback_to_cpu_for_lsystem() -> None:
+    from models.schemas import LSystemParams
+
+    params = LSystemParams(
+        axiom="F",
+        rules=[{"symbol": "F", "replacement": "F+F-F"}],
+        iterations=3,
+        angle=90.0,
+        step_length=1.0,
+        view={"zoom": 1.0, "offset_x": 0.0, "offset_y": 0.0, "gamma": 1.0, "exposure": 1.0},
+        output_recipe={"iterations": 1_000, "width": 64, "height": 64, "device": "auto"},
+    )
+    img = render_with_backend(params)
+    assert img.shape == (64, 64, 3)
