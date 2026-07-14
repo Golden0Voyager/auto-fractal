@@ -134,6 +134,7 @@ export function buildAnimationRequest(
       dpi: params.outputRecipe.dpi,
       format: params.outputRecipe.format,
       color_space: params.outputRecipe.colorSpace,
+      device: params.outputRecipe.device,
     },
     color: {
       palette: params.color.palette,
