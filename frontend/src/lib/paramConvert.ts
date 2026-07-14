@@ -29,6 +29,7 @@ const DEFAULT_FOREGROUND: [number, number, number] = [1.0, 1.0, 1.0];
 const DEFAULT_BLEND_MODE: ColorSettings['blendMode'] = 'normal';
 
 const DEFAULT_OUTPUT_RECIPE: OutputRecipe = {
+  device: 'auto',
   iterations: 10_000_000,
   width: 1920,
   height: 1080,
@@ -91,6 +92,10 @@ function isOutputFormat(value: unknown): value is OutputRecipe['format'] {
 
 function isColorSpace(value: unknown): value is OutputRecipe['colorSpace'] {
   return isString(value) && (value === 'sRGB' || value === 'AdobeRGB' || value === 'DisplayP3');
+}
+
+function isDevice(value: unknown): value is OutputRecipe['device'] {
+  return isString(value) && ['auto', 'cpu', 'cuda', 'mlx'].includes(value);
 }
 
 function isPreviewQuality(value: unknown): value is PreviewSettings['quality'] {
@@ -163,6 +168,7 @@ function toBackendPreview(preview: PreviewSettings): Record<string, unknown> {
  */
 function toBackendOutputRecipe(outputRecipe: OutputRecipe): Record<string, unknown> {
   return {
+    device: outputRecipe.device,
     iterations: outputRecipe.iterations,
     width: outputRecipe.width,
     height: outputRecipe.height,
@@ -297,6 +303,9 @@ export function fromBackendParams(data: Record<string, unknown>): CliffordParams
     colorSpace: isColorSpace(rawOutputRecipe['color_space'])
       ? rawOutputRecipe['color_space']
       : DEFAULT_OUTPUT_RECIPE.colorSpace,
+    device: isDevice(rawOutputRecipe['device'])
+      ? rawOutputRecipe['device']
+      : DEFAULT_OUTPUT_RECIPE.device,
   };
 
   const rawColor = isRecord(data['color']) ? data['color'] : {};
