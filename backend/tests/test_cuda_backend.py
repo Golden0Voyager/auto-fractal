@@ -2,7 +2,7 @@
 
 import numpy as np
 import pytest
-from models.schemas import CliffordParams
+from models.schemas import CliffordParams, IFSParams
 
 from modules.render_backends.cpu import CPUBackend
 from modules.render_backends.cuda import CUDABackend
@@ -65,3 +65,20 @@ def test_cuda_cpu_gpu_visual_consistency() -> None:
         data_range=float(max(cpu_hist.max(), gpu_hist.max(), 1)),
     )
     assert score > 0.99
+
+
+@pytest.mark.skipif(not _CUPY_AVAILABLE, reason="CuPy/CUDA not available")
+def test_cuda_renders_ifs_shape() -> None:
+    params = IFSParams(
+        transforms=[
+            {"a": 0.5, "b": 0.0, "c": 0.0, "d": 0.5, "e": 0.0, "f": 0.0, "prob": 0.33},
+            {"a": 0.5, "b": 0.0, "c": 0.0, "d": 0.5, "e": 0.5, "f": 0.0, "prob": 0.33},
+            {"a": 0.5, "b": 0.0, "c": 0.0, "d": 0.5, "e": 0.25, "f": 0.5, "prob": 0.34},
+        ],
+        view={"zoom": 1.0, "offset_x": 0.0, "offset_y": 0.0, "gamma": 1.0, "exposure": 1.0},
+        output_recipe={"iterations": 10_000, "width": 64, "height": 64, "device": "cuda"},
+    )
+    backend = CUDABackend()
+    hist = backend.render(params)
+    assert hist.shape == (64, 64)
+    assert hist.sum() == params.output_recipe.iterations
