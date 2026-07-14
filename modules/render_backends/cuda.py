@@ -119,8 +119,8 @@ void render_ifs(
 
 def _family_param_args(family: str, params: FractalParams) -> dict[str, Any]:
     """Return kernel arguments specific to the attractor family."""
-    if family == "ifs":
-        raise NotImplementedError(f"CUDA backend does not yet support family '{family}'")
+    if family not in CUDA_STEP_TEMPLATES:
+        raise ValueError(f"Unknown orbit family for CUDA backend: '{family}'")
     eq = params.equations.model_dump()
     return {
         "a": eq["a"],
