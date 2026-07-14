@@ -143,7 +143,7 @@ class CUDABackend:
 
     name = "cuda"
 
-    def is_available(self) -> bool:
+    def is_available(self) -> bool:  # pragma: no cover
         try:
             import cupy as cp
 
@@ -151,7 +151,7 @@ class CUDABackend:
         except Exception:
             return False
 
-    def _render_orbit_family(
+    def _render_orbit_family(  # pragma: no cover
         self,
         params: FractalParams,
         progress_callback: Callable[[float], None] | None,
@@ -224,7 +224,7 @@ class CUDABackend:
             progress_callback(1.0)
         return hist
 
-    def _render_ifs(
+    def _render_ifs(  # pragma: no cover
         self,
         params: FractalParams,
         progress_callback: Callable[[float], None] | None,

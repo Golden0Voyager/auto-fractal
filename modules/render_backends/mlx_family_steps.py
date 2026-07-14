@@ -24,7 +24,7 @@ if TYPE_CHECKING:
 def _mlx_step_functions() -> dict[str, Callable]:
     """Return a mapping of family names to MLX-native step functions."""
 
-    def _clifford_step(
+    def _clifford_step(  # pragma: no cover
         x: mx.array, y: mx.array, eq: dict[str, float]
     ) -> tuple[mx.array, mx.array]:
         import mlx.core as mx
@@ -34,7 +34,7 @@ def _mlx_step_functions() -> dict[str, Callable]:
         ny = mx.sin(b * x) + d * mx.cos(b * y)
         return nx, ny
 
-    def _dejong_step(
+    def _dejong_step(  # pragma: no cover
         x: mx.array, y: mx.array, eq: dict[str, float]
     ) -> tuple[mx.array, mx.array]:
         import mlx.core as mx
@@ -44,7 +44,7 @@ def _mlx_step_functions() -> dict[str, Callable]:
         ny = mx.sin(c * x) - mx.cos(d * y)
         return nx, ny
 
-    def _svensson_step(
+    def _svensson_step(  # pragma: no cover
         x: mx.array, y: mx.array, eq: dict[str, float]
     ) -> tuple[mx.array, mx.array]:
         import mlx.core as mx
@@ -54,7 +54,7 @@ def _mlx_step_functions() -> dict[str, Callable]:
         ny = c * mx.cos(a * x) + mx.cos(b * y)
         return nx, ny
 
-    def _gumowskimira_step(
+    def _gumowskimira_step(  # pragma: no cover
         x: mx.array, y: mx.array, eq: dict[str, float]
     ) -> tuple[mx.array, mx.array]:
         import mlx.core as mx
@@ -70,7 +70,7 @@ def _mlx_step_functions() -> dict[str, Callable]:
         ny = -x + f_nx
         return nx, ny
 
-    def _hopalong_step(
+    def _hopalong_step(  # pragma: no cover
         x: mx.array, y: mx.array, eq: dict[str, float]
     ) -> tuple[mx.array, mx.array]:
         import mlx.core as mx
@@ -81,7 +81,7 @@ def _mlx_step_functions() -> dict[str, Callable]:
         ny = a - x + d
         return nx, ny
 
-    def _ikeda_step(
+    def _ikeda_step(  # pragma: no cover
         x: mx.array, y: mx.array, eq: dict[str, float]
     ) -> tuple[mx.array, mx.array]:
         import mlx.core as mx

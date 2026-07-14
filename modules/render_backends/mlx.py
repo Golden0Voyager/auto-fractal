@@ -33,7 +33,7 @@ class MLXBackend:
 
     name = "mlx"
 
-    def is_available(self) -> bool:
+    def is_available(self) -> bool:  # pragma: no cover
         try:
             import mlx.core as mx
 
@@ -44,7 +44,7 @@ class MLXBackend:
         except (ImportError, AttributeError):
             return False
 
-    def _render_orbit_family(
+    def _render_orbit_family(  # pragma: no cover
         self,
         params: FractalParams,
         progress_callback: Callable[[float], None] | None,
@@ -148,7 +148,7 @@ class MLXBackend:
 
         return hist
 
-    def _render_ifs(
+    def _render_ifs(  # pragma: no cover
         self,
         params: FractalParams,
         progress_callback: Callable[[float], None] | None,
