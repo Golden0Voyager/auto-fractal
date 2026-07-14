@@ -62,9 +62,9 @@ def test_mlx_cpu_gpu_visual_consistency() -> None:
     mlx_hist = MLXBackend().render(params)
     assert cpu_hist.shape == mlx_hist.shape
 
-    cpu_norm = cpu_hist.astype(np.float32) / max(float(cpu_hist.max()), 1.0)
-    mlx_norm = mlx_hist.astype(np.float32) / max(float(mlx_hist.max()), 1.0)
-
-    score = ssim(cpu_norm, mlx_norm, data_range=1.0)
+    combined_max = max(float(cpu_hist.max()), float(mlx_hist.max()), 1.0)
+    cpu_img = cpu_hist.astype(np.float64) / combined_max
+    mlx_img = mlx_hist.astype(np.float64) / combined_max
+    score = ssim(cpu_img, mlx_img, data_range=1.0)
 
     assert score > 0.99
