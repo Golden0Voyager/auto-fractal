@@ -68,3 +68,22 @@ def test_mlx_cpu_gpu_visual_consistency() -> None:
     score = ssim(cpu_img, mlx_img, data_range=1.0)
 
     assert score > 0.99
+
+
+@pytest.mark.skipif(not _mlx_available(), reason="MLX GPU not available")
+def test_mlx_renders_ifs_shape() -> None:
+    from models.schemas import IFSParams
+
+    params = IFSParams(
+        transforms=[
+            {"a": 0.5, "b": 0.0, "c": 0.0, "d": 0.5, "e": 0.0, "f": 0.0, "prob": 0.33},
+            {"a": 0.5, "b": 0.0, "c": 0.0, "d": 0.5, "e": 0.5, "f": 0.0, "prob": 0.33},
+            {"a": 0.5, "b": 0.0, "c": 0.0, "d": 0.5, "e": 0.25, "f": 0.5, "prob": 0.34},
+        ],
+        view={"zoom": 1.0, "offset_x": 0.0, "offset_y": 0.0, "gamma": 1.0, "exposure": 1.0},
+        output_recipe={"iterations": 5_000, "width": 64, "height": 64, "device": "mlx"},
+    )
+    backend = MLXBackend()
+    hist = backend.render(params)
+    assert hist.shape == (64, 64)
+    assert hist.sum() == params.output_recipe.iterations
