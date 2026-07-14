@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from routers import (
     agent_router,
     animation_router,
+    colab,
     render_router,
     snapshots_router,
     visual_anchors_router,
@@ -45,6 +46,7 @@ app.include_router(snapshots_router)
 app.include_router(render_router)
 app.include_router(animation_router)
 app.include_router(agent_router)
+app.include_router(colab.router)
 
 
 @app.get("/health")
