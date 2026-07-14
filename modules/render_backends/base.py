@@ -36,6 +36,6 @@ class RenderBackend(Protocol):
         """Render a fractal and return the raw rendered image data.
 
         The exact dtype and shape are family-specific (e.g. a ``uint32``
-        density histogram for attractors, or an RGB array for L-Systems).
+        density histogram for orbit families, or an RGB array for L-Systems).
         """
         ...
