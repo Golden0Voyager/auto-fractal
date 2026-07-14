@@ -8,7 +8,7 @@ const BASE: CliffordParams = {
   version: '1.0.0',
   equations: { a: 0, b: 0, c: 0, d: 0 },
   view: { zoom: 1, offsetX: 0, offsetY: 0, gamma: 2, exposure: 3, splatMode: 'gaussian' },
-  outputRecipe: { iterations: 10_000_000, width: 1920, height: 1080, dpi: 300, format: 'tiff', colorSpace: 'sRGB' },
+  outputRecipe: { device: 'auto', iterations: 10_000_000, width: 1920, height: 1080, dpi: 300, format: 'tiff', colorSpace: 'sRGB' },
   preview: { density: 5, chaos: 0.5, quality: 'balanced' },
   color: { palette: 'inferno', background: [0,0,0], foreground: [1,1,1], blendMode: 'normal' },
 };
