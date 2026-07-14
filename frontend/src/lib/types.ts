@@ -15,6 +15,7 @@ export interface View {
 }
 
 export interface OutputRecipe {
+  device: 'auto' | 'cpu' | 'cuda' | 'mlx';
   iterations: number;
   width: number;
   height: number;
@@ -239,6 +240,7 @@ export interface BackendOutputRecipe {
   dpi: number;
   format: OutputRecipe['format'];
   color_space: OutputRecipe['colorSpace'];
+  device: OutputRecipe['device'];
 }
 
 /** Backend payload counterpart of color settings sent to the animation endpoint. */
