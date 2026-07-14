@@ -3,6 +3,7 @@
 import math
 
 import numpy as np
+import pytest
 
 from modules.gumowskimira.offline import _gumowskimira_step
 from modules.hopalong.offline import _hopalong_step
@@ -13,6 +14,7 @@ from modules.render_backends.family_steps import (
     clifford_step,
     gumowskimira_step,
     hopalong_step,
+    ifs_select_transform,
     ikeda_step,
     normalize_ifs_probs,
 )
@@ -63,6 +65,15 @@ def test_normalize_ifs_probs_equal_when_no_prob() -> None:
     transforms = [{"a": 1.0, "b": 0.0, "c": 0.0, "d": 1.0, "e": 0.0, "f": 0.0}] * 4
     probs = normalize_ifs_probs(transforms)
     assert probs == [0.25, 0.25, 0.25, 0.25]
+
+
+def test_normalize_ifs_probs_empty_transforms_returns_empty() -> None:
+    assert normalize_ifs_probs([]) == []
+
+
+def test_ifs_select_transform_empty_cumsum_raises() -> None:
+    with pytest.raises(ValueError):
+        ifs_select_transform(0.0, ())
 
 
 def test_cuda_templates_cover_all_orbit_families() -> None:
