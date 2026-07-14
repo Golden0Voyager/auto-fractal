@@ -1,9 +1,21 @@
 """Family-specific iteration step functions shared across backends."""
 
 import math
-from typing import Callable
+from collections.abc import Callable
 
 StepFn = Callable[[float, float, dict[str, float]], tuple[float, float]]
+
+# Coordinate scaling applied by the CPU renderers before mapping orbit points to
+# histogram pixels.  Backends that generate their own pixel coordinates should
+# divide raw step outputs by these values to stay visually consistent.
+ORBIT_SCALES: dict[str, float] = {
+    "clifford": 1.0,
+    "dejong": 1.0,
+    "svensson": 1.0,
+    "gumowskimira": 20.0,
+    "hopalong": 25.0,
+    "ikeda": 1.0,
+}
 
 
 def clifford_step(x: float, y: float, eq: dict[str, float]) -> tuple[float, float]:
@@ -29,25 +41,37 @@ def svensson_step(x: float, y: float, eq: dict[str, float]) -> tuple[float, floa
 
 def gumowskimira_step(x: float, y: float, eq: dict[str, float]) -> tuple[float, float]:
     a, b, c, d = eq["a"], eq["b"], eq["c"], eq["d"]
-    # f(x) = a*x + (2*(1-a)*x*x)/(1+x*x)
-    fx = a * x + (2.0 * (1.0 - a) * x * x) / (1.0 + x * x)
-    nx = y + fx
-    ny = -x + fx + b * y + c * y * y / (1.0 + d * y * y)
+    denom = abs(d) + x * x
+    if denom < 1e-9:
+        denom = 1e-9
+    f_x = a * x + (c * x * x) / denom
+    nx = b * y + f_x
+
+    denom_nx = abs(d) + nx * nx
+    if denom_nx < 1e-9:
+        denom_nx = 1e-9
+    f_nx = a * nx + (c * nx * nx) / denom_nx
+    ny = -x + f_nx
     return nx, ny
 
 
 def hopalong_step(x: float, y: float, eq: dict[str, float]) -> tuple[float, float]:
-    a, b, c = eq["a"], eq["b"], eq["c"]
-    nx = y - math.copysign(math.sqrt(abs(b * x - c)), x)
-    ny = a - x
+    a, b, c, d = eq["a"], eq["b"], eq["c"], eq["d"]
+    sgn = 1.0 if x >= 0.0 else -1.0
+    nx = y - sgn * math.sqrt(abs(b * x - c))
+    ny = a - x + d
     return nx, ny
 
 
 def ikeda_step(x: float, y: float, eq: dict[str, float]) -> tuple[float, float]:
     a, b, c, d = eq["a"], eq["b"], eq["c"], eq["d"]
-    t = c - 6.0 / (1.0 + x * x + y * y)
-    nx = a + b * (x * math.cos(t) - y * math.sin(t))
-    ny = b * (x * math.sin(t) + y * math.cos(t))
+    r2 = x * x + y * y
+    denom = r2 + abs(c)
+    if denom < 1e-9:
+        denom = 1e-9
+    t = a - b / denom
+    nx = 1.0 + d * (x * math.cos(t) - y * math.sin(t))
+    ny = d * (x * math.sin(t) + y * math.cos(t))
     return nx, ny
 
 
@@ -87,20 +111,29 @@ CUDA_STEP_TEMPLATES: dict[str, str] = {
     x = nx; y = ny;
     """,
     "gumowskimira": """
-    double fx = a * x + (2.0 * (1.0 - a) * x * x) / (1.0 + x * x);
-    double nx = y + fx;
-    double ny = -x + fx + b * y + c * y * y / (1.0 + d * y * y);
+    double denom = fabs(d) + x*x;
+    if (denom < 1e-9) denom = 1e-9;
+    double f_x = a*x + (c*x*x) / denom;
+    double nx = b*y + f_x;
+    double denom_nx = fabs(d) + nx*nx;
+    if (denom_nx < 1e-9) denom_nx = 1e-9;
+    double f_nx = a*nx + (c*nx*nx) / denom_nx;
+    double ny = -x + f_nx;
     x = nx; y = ny;
     """,
     "hopalong": """
-    double nx = y - (b * x - c >= 0.0 ? 1.0 : -1.0) * sqrt(fabs(b * x - c));
-    double ny = a - x;
+    double sgn = (x >= 0.0) ? 1.0 : -1.0;
+    double nx = y - sgn * sqrt(fabs(b*x - c));
+    double ny = a - x + d;
     x = nx; y = ny;
     """,
     "ikeda": """
-    double t = c - 6.0 / (1.0 + x * x + y * y);
-    double nx = a + b * (x * cos(t) - y * sin(t));
-    double ny = b * (x * sin(t) + y * cos(t));
+    double r2 = x*x + y*y;
+    double denom = r2 + fabs(c);
+    if (denom < 1e-9) denom = 1e-9;
+    double t = a - b / denom;
+    double nx = 1.0 + d * (x*cos(t) - y*sin(t));
+    double ny = d * (x*sin(t) + y*cos(t));
     x = nx; y = ny;
     """,
 }
