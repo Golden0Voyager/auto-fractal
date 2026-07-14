@@ -153,6 +153,11 @@ class MLXBackend:
         params: FractalParams,
         progress_callback: Callable[[float], None] | None,
     ) -> np.ndarray:
+        """Render an iterated function system using MLX.
+
+        Seeded transform random selection and per-batch coordinate generation
+        make the output deterministic for a given parameter set.
+        """
         import mlx.core as mx
 
         width = params.output_recipe.width
@@ -209,6 +214,7 @@ class MLXBackend:
                 return mx.argmax(masks, axis=0)
 
             # Warmup
+            mx.random.seed(seed_base + batch_start)
             for _ in range(warmup):
                 r = mx.random.uniform(shape=(batch_n,))
                 idx = select_transform(r)
@@ -228,6 +234,7 @@ class MLXBackend:
             )
             max_count = int(counts.max().item())
 
+            mx.random.seed(seed_base + batch_start)
             for i in range(max_count):
                 r = mx.random.uniform(shape=(batch_n,))
                 idx = select_transform(r)
@@ -274,8 +281,6 @@ class MLXBackend:
             if progress_callback is not None:
                 progress_callback(min(1.0, batch_end / n_seeds))
 
-        if progress_callback is not None:
-            progress_callback(1.0)
         return hist
 
     def render(
