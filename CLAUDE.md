@@ -61,15 +61,6 @@ pnpm build
 - 使用 conventional commits：`feat:`, `fix:`, `docs:`, `refactor:`, `test:`。
 - 不主动提交，等待用户指令。
 
-## RTK 指令
-
-```bash
-rtk uv sync
-rtk uv run pytest --cov
-rtk pnpm install
-rtk pnpm dev
-```
-
 ## Agent skills
 
 ### Issue tracker

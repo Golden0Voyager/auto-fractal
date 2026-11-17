@@ -1,10 +1,9 @@
 # Assets
 
-本目录用于存放项目运行时的可选外部资源。
+本目录存放导出所需的标准 ICC 色彩配置文件：
 
-## Adobe RGB ICC Profile
+- `sRGB.icc`：sRGB IEC61966-2.1。
+- `AdobeRGB1998.icc`：Adobe RGB (1998)。
+- `DisplayP3.icc`：Display P3。
 
-将 `AdobeRGB1998.icc` 放入此目录，导出 TIFF 时将自动嵌入该色彩配置文件。
-未提供时，系统将回退到 sRGB 配置文件。
-
-可从 Adobe 官方网站或色彩管理资源站点下载 Adobe RGB (1998) ICC profile。
+导出器始终先把内部 sRGB 图像转换到所选色彩空间，再将匹配的 ICC 配置嵌入 PNG 或 TIFF；不会仅替换色彩标签。
