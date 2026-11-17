@@ -6,12 +6,16 @@ float hash(vec2 p) {
 vec2 hash2(vec2 p) {
   return vec2(hash(p), hash(p + vec2(1.0, 0.0)));
 }
+
+vec2 hash2(float p) {
+  return hash2(vec2(p));
+}
 `;
 
 export const GLSL_ORBIT_TO_SCREEN = `
 vec2 orbitToScreen(vec2 orbit) {
   float px = (orbit.x * u_zoom + u_offset.x) * u_resolution.x / 4.0 + u_resolution.x / 2.0;
-  float py = (orbit.y * u_zoom + u_offset.y) * u_resolution.y / 4.0 + u_resolution.y / 2.0;
+  float py = u_resolution.y / 2.0 - (orbit.y * u_zoom + u_offset.y) * u_resolution.y / 4.0;
   return vec2(px, py);
 }
 `;

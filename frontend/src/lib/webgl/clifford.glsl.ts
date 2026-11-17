@@ -50,7 +50,7 @@ void main() {
 
   for (int s = 0; s < SAMPLES; s++) {
     // Frame-dependent seed so each frame explores different orbit seeds.
-    vec2 seed = hash2(v_uv * 123.456 + float(s) * 37.719 + float(u_frame) * 0.173);
+    vec2 seed = hash2(float(s) * 37.719 + float(u_frame) * 0.173);
     seed = seed * 4.0 - 2.0;
 
     vec2 p = seed;
@@ -70,7 +70,7 @@ void main() {
       float d = length(screenPos - fragPos);
 
       // Splat mode: Gaussian (soft) or binning (sharp).
-      float sigma = 0.5 + u_chaos * 7.5;
+      float sigma = 1.0;
       if (u_splatMode == 0) {
         density += exp(-(d * d) / (2.0 * sigma * sigma));
       } else {
@@ -101,6 +101,7 @@ uniform vec3 u_background;
 uniform vec3 u_foreground;
 uniform int u_palette;
 uniform int u_blendMode;
+uniform int u_splatMode;
 
 ${GLSL_PALETTES}
 
@@ -113,8 +114,9 @@ void main() {
     intensity = intensity / float(u_sampleCount);
   }
 
-  // Reinhard-like tone mapping: smooth rolloff and stable gamma/exposure.
-  float x = intensity * u_exposure * 30.0;
+  // Binning needs a larger scale because exact pixel hits are sparser.
+  float toneScale = u_splatMode == 0 ? 300.0 : 3000.0;
+  float x = intensity * u_exposure * toneScale;
   float t = x / (x + 1.0);
   intensity = pow(t, 1.0 / u_gamma);
   intensity = clamp(intensity, 0.0, 1.0);
@@ -177,7 +179,7 @@ void main() {
   int effectiveIterations = u_iterations > 0 ? u_iterations : 1;
 
   for (int s = 0; s < SAMPLES; s++) {
-    vec2 seed = hash2(v_uv * 123.456 + float(s) * 37.719);
+    vec2 seed = hash2(float(s) * 37.719);
     seed = seed * 4.0 - 2.0;
 
     vec2 p = seed;
@@ -197,7 +199,7 @@ void main() {
       float d = length(screenPos - fragPos);
 
       // Splat mode: Gaussian (soft) or binning (sharp).
-      float sigma = 0.5 + u_chaos * 7.5;
+      float sigma = 1.0;
       if (u_splatMode == 0) {
         density += exp(-(d * d) / (2.0 * sigma * sigma));
       } else {
@@ -212,7 +214,8 @@ void main() {
   density *= u_density;
 
   // Reinhard-like tone mapping: smooth rolloff and stable gamma/exposure.
-  float x = density * u_exposure * 30.0;
+  float toneScale = u_splatMode == 0 ? 300.0 : 3000.0;
+  float x = density * u_exposure * toneScale;
   float t = x / (x + 1.0);
   float intensity = pow(t, 1.0 / u_gamma);
   intensity = clamp(intensity, 0.0, 1.0);

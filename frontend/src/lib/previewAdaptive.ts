@@ -19,8 +19,8 @@ export const ACCUMULATION_BASE_ITERATIONS = 200;
  */
 export const QUALITY_TARGET_SAMPLES: Record<PreviewQuality, number> = {
   draft: 30,
-  balanced: 90,
-  refined: 240,
+  balanced: 240,
+  refined: 720,
 };
 
 /**

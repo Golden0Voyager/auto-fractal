@@ -34,7 +34,7 @@ export const DEFAULT_PARAMS: CliffordSpecific = {
   },
   preview: {
     density: 5.0,
-    chaos: 0.5,
+    chaos: 0.0,
     quality: 'balanced',
   },
   color: {

@@ -83,7 +83,7 @@ void main() {
 
   for (int s = 0; s < SAMPLES; s++) {
     // Frame-dependent seed so each frame explores different chaos-game paths.
-    vec2 p = hash2(v_uv * 123.456 + float(s) * 37.719 + float(u_frame) * 0.173);
+    vec2 p = hash2(float(s) * 37.719 + float(u_frame) * 0.173);
     p = p * 4.0 - 2.0;
 
     for (int w = 0; w < WARMUP; w++) {
@@ -100,7 +100,7 @@ void main() {
       float d = length(screenPos - fragPos);
 
       // Splat mode: Gaussian (soft) or binning (sharp).
-      float sigma = 0.5 + u_chaos * 7.5;
+      float sigma = 1.0;
       if (u_splatMode == 0) {
         density += exp(-(d * d) / (2.0 * sigma * sigma));
       } else {
@@ -153,7 +153,7 @@ void main() {
   int effectiveIterations = u_iterations > 0 ? u_iterations : 1;
 
   for (int s = 0; s < SAMPLES; s++) {
-    vec2 p = hash2(v_uv * 123.456 + float(s) * 37.719);
+    vec2 p = hash2(float(s) * 37.719);
     p = p * 4.0 - 2.0;
 
     for (int w = 0; w < WARMUP; w++) {
@@ -169,7 +169,7 @@ void main() {
       vec2 screenPos = orbitToScreen(p);
       float d = length(screenPos - fragPos);
 
-      float sigma = 0.5 + u_chaos * 7.5;
+      float sigma = 1.0;
       if (u_splatMode == 0) {
         density += exp(-(d * d) / (2.0 * sigma * sigma));
       } else {
@@ -184,7 +184,8 @@ void main() {
   density *= u_density;
 
   // Reinhard-like tone mapping: smooth rolloff and stable gamma/exposure.
-  float x = density * u_exposure * 30.0;
+  float toneScale = u_splatMode == 0 ? 300.0 : 3000.0;
+  float x = density * u_exposure * toneScale;
   float t = x / (x + 1.0);
   float intensity = pow(t, 1.0 / u_gamma);
   intensity = clamp(intensity, 0.0, 1.0);

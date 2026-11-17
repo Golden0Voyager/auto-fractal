@@ -252,6 +252,7 @@ export function WebGLCanvas({ params, className, isInteractingRef, lSystemSegmen
         u_foreground: getUniformLocation(gl, displayProgram, 'u_foreground'),
         u_palette: getUniformLocation(gl, displayProgram, 'u_palette'),
         u_blendMode: getUniformLocation(gl, displayProgram, 'u_blendMode'),
+        u_splatMode: getUniformLocation(gl, displayProgram, 'u_splatMode'),
       };
 
       const families = ['clifford', 'dejong', 'svensson', 'gumowskimira', 'hopalong', 'ikeda', 'ifs'] as const;
@@ -502,6 +503,10 @@ export function WebGLCanvas({ params, className, isInteractingRef, lSystemSegmen
         gl.uniform1i(
           displayUniformsRef.current.u_blendMode,
           BLEND_MODE_INDEX[p.color.blendMode]
+        );
+        gl.uniform1i(
+          displayUniformsRef.current.u_splatMode,
+          SPLAT_MODE_INDEX[p.view.splatMode]
         );
 
         drawQuad();

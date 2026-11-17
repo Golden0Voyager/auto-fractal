@@ -21,7 +21,7 @@ import {
 /** Default values for fields that may be absent in older backend responses. */
 const DEFAULT_PREVIEW: PreviewSettings = {
   density: 5.0,
-  chaos: 0.5,
+  chaos: 0.0,
   quality: 'balanced',
 };
 
