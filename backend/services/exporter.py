@@ -7,10 +7,7 @@ import numpy as np
 import tifffile
 from models.schemas import FractalParams
 from PIL import Image
-
-# Adobe RGB (1998) profile bytes in compressed form are large; we embed an
-# optional external profile file so the project can stay lightweight.
-ADOBE_RGB_PROFILE_PATH = Path(__file__).parent.parent.parent / "assets" / "AdobeRGB1998.icc"
+from services.color_management import convert_srgb_to, load_icc_profile
 
 # TIFF tag number for embedded ICC profile data (TIFF spec tag 34675).
 ICC_PROFILE_TIFF_TAG = 34675
@@ -62,40 +59,32 @@ def export_tiff(
     params: FractalParams,
     output_path: Path,
 ) -> Path:
-    """Export a 16-bit TIFF file with optional Adobe RGB ICC profile.
-
-    Args:
-        intensity: Grayscale intensity array in [0, 1].
-        params: Canonical Clifford parameters (used for palette/background).
-        output_path: Destination file path.
-
-    Returns:
-        The output file path.
-    """
+    """Export a 16-bit TIFF with real color conversion, DPI, and ICC metadata."""
+    recipe = params.output_recipe
     rgb = _apply_palette(
         intensity,
         params.color.palette,
         params.color.background,
     )
-
-    # Convert to 16-bit per channel (RGB, contiguous)
-    uint16 = (rgb * 65535.0).astype(np.uint16)
+    converted = convert_srgb_to(rgb, recipe.color_space)
+    uint16 = (converted * 65535.0).astype(np.uint16)
+    icc_bytes = load_icc_profile(recipe.color_space)
 
     metadata: dict[str, object] = {
         "Software": "auto_fractal",
-        "DocumentName": f"auto_fractal_{params.family}_{params.output_recipe.format}",
+        "DocumentName": f"auto_fractal_{params.family}_{recipe.format}",
     }
-
-    extratags: list[tuple[int, int, int, bytes, bool]] = []
-    if ADOBE_RGB_PROFILE_PATH.exists():
-        icc_bytes = ADOBE_RGB_PROFILE_PATH.read_bytes()
-        extratags.append((ICC_PROFILE_TIFF_TAG, _TIFF_TYPE_UNDEFINED, len(icc_bytes), icc_bytes, True))
+    extratags = [
+        (ICC_PROFILE_TIFF_TAG, _TIFF_TYPE_UNDEFINED, len(icc_bytes), icc_bytes, True),
+    ]
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
     tifffile.imwrite(
         output_path,
         uint16,
         photometric="rgb",
+        resolution=(recipe.dpi, recipe.dpi),
+        resolutionunit="INCH",
         metadata=metadata,
         extratags=extratags,
     )
@@ -107,25 +96,22 @@ def export_png(
     params: FractalParams,
     output_path: Path,
 ) -> Path:
-    """Export an 8-bit sRGB PNG file.
-
-    Args:
-        intensity: Grayscale intensity array in [0, 1].
-        params: Canonical Clifford parameters (used for palette/background).
-        output_path: Destination file path.
-
-    Returns:
-        The output file path.
-    """
+    """Export an 8-bit PNG with real color conversion, DPI, and ICC metadata."""
+    recipe = params.output_recipe
     rgb = _apply_palette(
         intensity,
         params.color.palette,
         params.color.background,
     )
-
-    uint8 = (np.clip(rgb, 0.0, 1.0) * 255.0).astype(np.uint8)
+    converted = convert_srgb_to(rgb, recipe.color_space)
+    uint8 = (np.clip(converted, 0.0, 1.0) * 255.0).astype(np.uint8)
     image = Image.fromarray(uint8)
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    image.save(output_path, format="PNG")
+    image.save(
+        output_path,
+        format="PNG",
+        dpi=(recipe.dpi, recipe.dpi),
+        icc_profile=load_icc_profile(recipe.color_space),
+    )
     return output_path
