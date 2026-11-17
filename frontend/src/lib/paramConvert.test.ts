@@ -199,7 +199,7 @@ describe('paramConvert', () => {
       };
 
       const result = fromBackendParams(backendData) as AttractorParams;
-      expect(result.preview).toEqual({ density: 5.0, chaos: 0.5, quality: 'balanced' });
+      expect(result.preview).toEqual({ density: 5.0, chaos: 0.0, quality: 'balanced' });
     });
 
     it('fills in default foreground and blendMode when missing from older backend', () => {
@@ -355,7 +355,7 @@ describe('paramConvert', () => {
       expect(result.affineMode).toBe('random');
       expect(result.iterations).toBe(1_000_000);
       expect(result.colorByTransform).toBe(true);
-      expect(result.preview).toEqual({ density: 5.0, chaos: 0.5, quality: 'balanced' });
+      expect(result.preview).toEqual({ density: 5.0, chaos: 0.0, quality: 'balanced' });
       expect(result.outputRecipe.format).toBe('tiff');
     });
   });

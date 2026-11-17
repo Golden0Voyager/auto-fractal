@@ -18,6 +18,7 @@ describe('paramBridge', () => {
     expect(DEFAULT_PARAMS.equations.a).toBe(-1.4);
     expect(DEFAULT_PARAMS.color.blendMode).toBe('normal');
     expect(DEFAULT_PARAMS.view.splatMode).toBe('gaussian');
+    expect(DEFAULT_PARAMS.preview.chaos).toBe(0.0);
   });
 
   it('reads nested parameter values', () => {

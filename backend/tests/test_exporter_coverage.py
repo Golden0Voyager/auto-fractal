@@ -1,12 +1,13 @@
 """Supplementary tests for exporter.py to improve coverage."""
 
+from io import BytesIO
 from pathlib import Path
-from unittest.mock import patch
 
 import numpy as np
+import pytest
 import tifffile
 from models.schemas import CliffordParams
-from PIL import Image
+from PIL import Image, ImageCms
 from services.exporter import _apply_palette, export_png, export_tiff
 
 
@@ -90,36 +91,29 @@ def test_export_tiff_creates_parent_dirs(tmp_path: Path) -> None:
     assert result.exists()
 
 
-def test_export_tiff_with_icc_profile(tmp_path: Path) -> None:
-    intensity = _make_intensity()
+@pytest.mark.parametrize(
+    ("color_space", "profile_name"),
+    [("sRGB", "sRGB"), ("AdobeRGB", "Adobe RGB"), ("DisplayP3", "Display P3")],
+)
+def test_export_tiff_writes_dpi_and_selected_icc(
+    tmp_path: Path, color_space: str, profile_name: str
+) -> None:
     params = _make_params()
-    output = tmp_path / "with_icc.tiff"
+    params.output_recipe = params.output_recipe.model_copy(
+        update={"dpi": 240, "color_space": color_space}
+    )
+    output = tmp_path / f"{color_space}.tiff"
+    result = export_tiff(_make_intensity(), params, output)
 
-    fake_icc = b"fake-icc-profile-bytes"
-    with patch("services.exporter.ADOBE_RGB_PROFILE_PATH") as mock_path:
-        mock_path.exists.return_value = True
-        mock_path.read_bytes.return_value = fake_icc
-        result = export_tiff(intensity, params, output)
-
-    assert result.exists()
     with tifffile.TiffFile(result) as tif:
         tags = tif.pages[0].tags
-        assert 34675 in {tag.code for tag in tags.values()}
-
-
-def test_export_tiff_no_icc_profile(tmp_path: Path) -> None:
-    intensity = _make_intensity()
-    params = _make_params()
-    output = tmp_path / "no_icc.tiff"
-
-    with patch("services.exporter.ADOBE_RGB_PROFILE_PATH") as mock_path:
-        mock_path.exists.return_value = False
-        result = export_tiff(intensity, params, output)
-
-    assert result.exists()
-    with tifffile.TiffFile(result) as tif:
-        tags = tif.pages[0].tags
-        assert 34675 not in {tag.code for tag in tags.values()}
+        x_resolution = tags["XResolution"].value
+        y_resolution = tags["YResolution"].value
+        assert x_resolution[0] / x_resolution[1] == 240
+        assert y_resolution[0] / y_resolution[1] == 240
+        assert tags["ResolutionUnit"].value == 2
+        profile = ImageCms.ImageCmsProfile(BytesIO(tags[34675].value))
+        assert profile_name in ImageCms.getProfileDescription(profile)
 
 
 def test_export_png_creates_valid_file(tmp_path: Path) -> None:
@@ -135,3 +129,23 @@ def test_export_png_creates_valid_file(tmp_path: Path) -> None:
         assert image.format == "PNG"
         assert image.mode == "RGB"
         assert image.size == (32, 32)
+
+
+@pytest.mark.parametrize(
+    ("color_space", "profile_name"),
+    [("sRGB", "sRGB"), ("AdobeRGB", "Adobe RGB"), ("DisplayP3", "Display P3")],
+)
+def test_export_png_writes_dpi_and_selected_icc(
+    tmp_path: Path, color_space: str, profile_name: str
+) -> None:
+    params = _make_params()
+    params.output_recipe = params.output_recipe.model_copy(
+        update={"dpi": 240, "color_space": color_space}
+    )
+    output = tmp_path / f"{color_space}.png"
+    result = export_png(_make_intensity(), params, output)
+
+    with Image.open(result) as image:
+        assert image.info["dpi"] == pytest.approx((240, 240), abs=0.02)
+        profile = ImageCms.ImageCmsProfile(BytesIO(image.info["icc_profile"]))
+        assert profile_name in ImageCms.getProfileDescription(profile)

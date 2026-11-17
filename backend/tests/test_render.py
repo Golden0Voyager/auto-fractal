@@ -1,8 +1,13 @@
 """Tests for the render API endpoints."""
 
+from io import BytesIO
+from pathlib import Path
 from unittest.mock import patch
 
+import pytest
+import tifffile
 from fastapi.testclient import TestClient
+from PIL import Image, ImageCms
 from services.queue import render_queue
 
 
@@ -138,3 +143,56 @@ def test_submit_render_persists_to_database(client: TestClient) -> None:
         assert record is not None
         assert record.status == "queued"
         assert record.params["family"] == "clifford"
+
+
+@pytest.mark.parametrize(
+    ("output_format", "color_space", "profile_name"),
+    [("png", "AdobeRGB", "Adobe RGB"), ("tiff", "DisplayP3", "Display P3")],
+)
+def test_render_api_download_preserves_dpi_and_icc(
+    client: TestClient,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    output_format: str,
+    color_space: str,
+    profile_name: str,
+) -> None:
+    """The complete API render/download path preserves output metadata."""
+    def output_path(job_id: str, format: str) -> Path:
+        return tmp_path / f"{job_id}.{format}"
+
+    monkeypatch.setattr("routers.render.get_output_path", output_path)
+    response = client.post(
+        "/api/v1/render",
+        json={
+            "family": "clifford",
+            "version": "1.0.0",
+            "equations": {"a": -1.4, "b": 1.6, "c": 1.0, "d": 0.7},
+            "output_recipe": {
+                "iterations": 1_000,
+                "width": 64,
+                "height": 64,
+                "dpi": 240,
+                "format": output_format,
+                "color_space": color_space,
+            },
+        },
+    )
+    assert response.status_code == 200
+    job_id = response.json()["job_id"]
+
+    download = client.get(f"/api/v1/render/{job_id}/download")
+    assert download.status_code == 200
+    if output_format == "png":
+        with Image.open(BytesIO(download.content)) as image:
+            assert image.info["dpi"] == pytest.approx((240, 240), abs=0.02)
+            icc_bytes = image.info["icc_profile"]
+    else:
+        with tifffile.TiffFile(BytesIO(download.content)) as tif:
+            tags = tif.pages[0].tags
+            x_resolution = tags["XResolution"].value
+            assert x_resolution[0] / x_resolution[1] == 240
+            icc_bytes = tags[34675].value
+
+    profile = ImageCms.ImageCmsProfile(BytesIO(icc_bytes))
+    assert profile_name in ImageCms.getProfileDescription(profile)
