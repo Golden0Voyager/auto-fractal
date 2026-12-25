@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-本仓库是 `auto_fractal` 项目的前端子仓库（React + TypeScript + Vite + 原生 WebGL2），继承 `/Users/hainingyu/Code/auto_fractal/CLAUDE.md` 与 `/Users/hainingyu/Code/CLAUDE.md` 的全局规范。
+本仓库是 `auto_fractal` 项目的前端子仓库（React + TypeScript + Vite + 原生 WebGL2），继承 `~/Code/auto_fractal/CLAUDE.md` 与 `~/Code/CLAUDE.md` 的全局规范。
 
 ## 常用命令
 

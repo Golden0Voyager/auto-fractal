@@ -1,6 +1,6 @@
 # CLAUDE.md - auto_fractal 项目级规范
 
-本文件为 Claude Code 在 `auto_fractal` 项目操作的最高规范，继承并细化 `/Users/hainingyu/Code/CLAUDE.md` 的核心准则。
+本文件为 Claude Code 在 `auto_fractal` 项目操作的最高规范，继承并细化工作区 `~/Code/CLAUDE.md` 的核心准则。
 
 ## 项目概述
 
